@@ -44,6 +44,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local forwardSpeed = velocity:Dot(forward)
     local throttle = math.clamp(player:GetAttribute("DriveThrottle") or 0, -1, 1)
     local steer = math.clamp(player:GetAttribute("DriveSteer") or 0, -1, 1)
+    local brake = math.clamp(player:GetAttribute("DriveBrake") or 0, 0, 1)
     local now = os.clock()
 
     local driftUntil = vehicleModel:GetAttribute("DriftUntil") or 0
@@ -55,10 +56,18 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     if drifting then acceleration *= 1.25; maxSpeed *= 1.15 end
     if now < (vehicleModel:GetAttribute("TurboUntil") or 0) then acceleration *= 2.1 end
 
-    local longitudinal = math.clamp(mass * acceleration * throttle, -tractionLimit, tractionLimit)
-    if math.abs(forwardSpeed) > maxSpeed and throttle * forwardSpeed > 0 then
-        longitudinal = -math.sign(forwardSpeed) * math.min(tractionLimit, mass * config.BrakingAcceleration)
+    local requestedLongitudinal = mass * acceleration * throttle
+    if brake > 0 then
+        if math.abs(forwardSpeed) > 0.35 then
+            requestedLongitudinal = -math.sign(forwardSpeed) * mass * config.BrakingAcceleration * brake
+        else
+            requestedLongitudinal = 0
+        end
+    elseif math.abs(forwardSpeed) > maxSpeed and throttle * forwardSpeed > 0 then
+        requestedLongitudinal = -math.sign(forwardSpeed) * mass * config.BrakingAcceleration
     end
+    local longitudinal = math.clamp(requestedLongitudinal, -tractionLimit, tractionLimit)
+    longitudinal -= forwardSpeed * mass * 0.08
     local lateralVelocity = velocity - forward * forwardSpeed
     local lateralGrip = drifting and 0.35 or 2.2
     local lateralForce = -lateralVelocity * mass * lateralGrip
