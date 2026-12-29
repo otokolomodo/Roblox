@@ -107,7 +107,7 @@ local function spawnRagdoll(player, character)
     humanoid.MaxHealth = 100
     humanoid.Health = 100
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
-    task.wait(0.35)
+    RunService.Heartbeat:Wait()
     if player.Character ~= character or humanoid.Health <= 0 then return end
 
     local drivePart = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
