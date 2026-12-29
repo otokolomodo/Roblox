@@ -29,6 +29,9 @@ jobs:
           path: candidate
           fetch-depth: 1
 
+      - name: Run candidate structural tests
+        run: python3 -m unittest discover -s candidate/tests -v
+
       - name: Install Rojo
         uses: notthebestdev/setup-rojo@v1
         with:
