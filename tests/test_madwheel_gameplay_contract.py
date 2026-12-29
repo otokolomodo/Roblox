@@ -71,7 +71,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('object.Anchored = false', source)
         self.assertIn('object.CanCollide = object ~= root', source)
         self.assertIn('object.Massless = object == root', source)
-        self.assertIn('root:SetNetworkOwner(nil)', source)
+        self.assertIn('object:SetNetworkOwner(nil)', source)
 
     def test_r6_and_r15_joints_have_loose_limits(self):
         source = (SERVER / "RagdollController.lua").read_text()
