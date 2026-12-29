@@ -139,7 +139,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         elseif config.DisplayName == "Sitting Closet" then
             wheelRadius = 0.75
         end
-        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.24 or 0.42
+        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.24 or (config.DisplayName == "Wheelchair" and corner.name:sub(1, 1) == "F" and 0.22 or 0.42)
         local wheelCenter = Vector3.new(corner.x, wheelRadius - (config.ChassisSize.Y / 2 + 1.0), corner.z)
         local carrier = Instance.new("Part")
         carrier.Name = "WheelCarrier_" .. corner.name
