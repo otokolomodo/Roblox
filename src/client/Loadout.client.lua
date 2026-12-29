@@ -128,7 +128,7 @@ previewText.Font = Enum.Font.GothamSemibold
 previewText.Parent = right
 
 local function refreshText()
-    previewText.Text = "VEHICLE: " .. selectedVehicle .. "   |   WEAPON: " .. selectedWeapon
+    previewText.Text = "VEHICLE: " .. selectedVehicle .. "   |   WEAPON: " .. selectedWeapon .. "\nSAVE LOADOUT TO APPLY CHANGES"
 end
 
 local function makeLabel(text, y)
