@@ -185,6 +185,8 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         main = read_source(SERVER / "main.server.lua")
         self.assertIn('player:GetAttribute("VehicleDestroyed") == true', main)
         self.assertIn('player:SetAttribute("DriveBrake", 1)', main)
+        self.assertIn("noChassisCollision.Part0 = bodyPart", main)
+        self.assertIn("noChassisCollision.Part1 = chassis", main)
         self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius", physics)
         self.assertIn('steeringServo.TargetAngle = steer * 30', physics)
         self.assertIn("local speedLimited =", physics)
