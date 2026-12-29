@@ -316,7 +316,13 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
             end
         end
     else
-        chassis:SetNetworkOwner(nil)
+        -- Keep every independent tire/knuckle assembly server-authoritative too.
+        for _, item in ipairs(model:GetDescendants()) do
+            if item:IsA("BasePart") and not item.Anchored then
+                local canSetOwnership = item:CanSetNetworkOwnership()
+                if canSetOwnership then item:SetNetworkOwner(nil) end
+            end
+        end
     end
     return model, chassis
 end
