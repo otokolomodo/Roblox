@@ -411,3 +411,9 @@ class IndividualDeathFlowTests(unittest.TestCase):
         self.assertIn('Workspace:GetAttribute("MatchState") == "Finished"', main)
         self.assertIn('SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())', match)
         self.assertIn('SetAttribute("Eliminated", false)', match)
+
+
+class DeathActionDebounceTests(unittest.TestCase):
+    def test_first_death_action_is_not_rejected_by_initial_debounce(self):
+        source = read_source(SERVER / "main.server.lua")
+        self.assertIn("(deathActionAt[player] or -math.huge)", source)

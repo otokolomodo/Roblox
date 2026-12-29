@@ -272,7 +272,7 @@ handleDeathAction = function(player, action)
     if player.Parent ~= Players or player:GetAttribute("Eliminated") ~= true then return end
     if player:GetAttribute("InLobby") == true then return end
     local now = os.clock()
-    if now - (deathActionAt[player] or 0) < 1 then return end
+    if now - (deathActionAt[player] or -math.huge) < 1 then return end
     if action ~= "Respawn" and action ~= "Lobby" then return end
     deathActionAt[player] = now
 
