@@ -59,7 +59,7 @@ function VehiclePhysics.applyDrive(vehicleModel, seat, config)
     local rayLength = halfHeight + 2.5
     local groundHit = Workspace:Raycast(chassis.Position, Vector3.new(0, -rayLength, 0), rayParams)
     local suspensionForce = Vector3.zero
-    if groundHit then
+    if groundHit and groundHit.Instance.Name == "ArenaFloor" then
         local targetDistance = halfHeight + 0.8
         local compression = math.clamp(targetDistance - groundHit.Distance, 0, 0.7)
         local springAcceleration = compression * 50 - velocity.Y * 8
