@@ -26,7 +26,7 @@ local function measureLimbResponse(referencePart, movingPart, impulsePart, impul
     return relativeAngleDegrees(referencePart, movingPart, before)
 end
 
-local ragdollBridge = ServerScriptService:WaitForChild("MadWheelPhysicsTestBridge", 10)
+local ragdollBridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(ragdollBridge ~= nil, "Unsandboxed production ragdoll bridge missing from test place")
 
 expect(RunService:IsRunning(), "Physics test is not running in an active Roblox server")
