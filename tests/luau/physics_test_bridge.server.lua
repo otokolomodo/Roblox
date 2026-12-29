@@ -5,7 +5,7 @@ local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
 local RagdollController = require(serverFolder:WaitForChild("RagdollController"))
 
 local bridge = Instance.new("BindableFunction")
-bridge.Name = "MadWheelPhysicsTestBridge"
+bridge.Name = "MadWheelPhysicsInvoke"
 bridge.OnInvoke = function(character)
     return RagdollController.EnableRagdoll(character)
 end
