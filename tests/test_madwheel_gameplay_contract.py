@@ -129,6 +129,7 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn('makeButton("reverse", "REV"', controls)
         self.assertIn("held.reverse and -1", controls)
         self.assertIn("local steer = (held.left and 1 or 0) - (held.right and 1 or 0)", controls)
+        self.assertIn('(player:GetAttribute("DriverHP") or 100) > 0', controls)
         self.assertIn('[Enum.KeyCode.Space] = "brake"', controls)
         self.assertIn("ActiveDuration", read_source(SERVER / "VehicleDefinitions.lua"))
         hud = read_source(CLIENT / "HUD.client.lua")
