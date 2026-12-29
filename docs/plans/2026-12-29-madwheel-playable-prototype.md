@@ -13,7 +13,7 @@
 - Arena is a flat circle with no obstacles, cover, walls, ramps, or center objects. Only the floor and lethal circular boundary define the play space.
 - Use one shared hybrid physics model; vehicle-specific configuration changes mass, acceleration, maximum speed, turning, traction, stability, and durability.
 - Character health and vehicle durability remain separate in the full design.
-- Do not publish automatically. Any Roblox upload must use `versionType=Saved`; publication requires a separate explicit request.
+- Version 3 was explicitly published on 2026-12-29 (Roblox response `versionNumber: 3`). Future development uploads must use `versionType=Saved`; further publication requires a separate explicit request.
 - Never expose `ROBLOX_API` in source, logs, commits, or chat.
 - Do not change GitHub repository visibility or Roblox experience privacy.
 - A successful Rojo build is not proof of in-game playability; require Android playtesting before claiming the milestone is gameplay-verified.
