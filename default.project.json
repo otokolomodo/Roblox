@@ -1,25 +1,19 @@
 {
-  "name": "RobloxGame",
+  "name": "MadWheelRagdollTest",
   "tree": {
     "$className": "DataModel",
-    "ReplicatedStorage": {
-      "$className": "ReplicatedStorage",
-      "MadWheelShared": {
-        "$path": "src/shared"
-      }
-    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "GameServer": {
-        "$path": "src/server"
+      "MadWheelServer": {
+        "$path": "src/server/main.server.lua"
       }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "MadWheelClient": {
-          "$path": "src/client"
+        "MadWheelRagdollClient": {
+          "$path": "src/client/RagdollClient.client.lua"
         }
       }
     }
