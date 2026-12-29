@@ -1,25 +1,14 @@
--- Persistent physical ragdoll for R6 and R15 avatars.
--- Motor6D joints are replaced by BallSocketConstraints; there is no get-up path.
+-- Full-body, persistent physics ragdoll for R6 and R15.
+-- Every Motor6D is replaced by a freely rotating BallSocketConstraint.
 local RagdollController = {}
 
-local function normalizedJointName(name)
-    return (name:gsub("%s+", ""))
-end
-
-local function limitsForJoint(name)
-    name = normalizedJointName(name)
-    if name == "Neck" then
-        return 55, -55, 55
-    elseif name == "Waist" or name == "Root" or name == "RootJoint" then
-        return 65, -60, 60
-    elseif name == "LeftShoulder" or name == "RightShoulder"
-        or name == "LeftHip" or name == "RightHip" then
-        return 105, -85, 85
-    elseif name == "LeftElbow" or name == "RightElbow"
-        or name == "LeftKnee" or name == "RightKnee" then
-        return 125, -25, 25
-    end
-    return 100, -75, 75
+local function jointLimits(name)
+    local n = name:gsub("%s+", "")
+    if n == "Neck" then return 65, -80, 80 end
+    if n == "Waist" or n == "RootJoint" or n == "Root" then return 75, -80, 80 end
+    if n:find("Shoulder") or n:find("Hip") then return 140, -120, 120 end
+    if n:find("Elbow") or n:find("Knee") then return 145, -10, 145 end
+    return 150, -140, 140
 end
 
 function RagdollController.EnableRagdoll(character)
@@ -28,85 +17,98 @@ function RagdollController.EnableRagdoll(character)
     end
 
     local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if not humanoid or humanoid.Health <= 0 then
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or humanoid.Health <= 0 then
+        return false
+    end
+
+    local motors = {}
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("Motor6D") and object.Part0 and object.Part1 then
+            table.insert(motors, object)
+        end
+    end
+    if #motors == 0 then
+        warn("[MadWheel] Ragdoll aborted: no Motor6D joints in " .. character.Name)
         return false
     end
 
     character:SetAttribute("MadWheelRagdoll", true)
+
+    -- Stop the Humanoid controller from trying to stand, walk, or animate the rig.
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
     humanoid.PlatformStand = true
     humanoid.JumpPower = 0
     humanoid.JumpHeight = 0
-    humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    humanoid.EvaluateStateMachine = false
 
     local animate = character:FindFirstChild("Animate")
-    if animate and animate:IsA("LocalScript") then
-        animate.Disabled = true
-    end
+    if animate then animate:Destroy() end
 
-    for _, item in ipairs(character:GetDescendants()) do
-        if item:IsA("BasePart") then
-            local accessory = item:FindFirstAncestorOfClass("Accessory")
+    -- Give the limbs physical mass and collision; keep only the invisible root non-collidable.
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") then
+            local accessory = object:FindFirstAncestorOfClass("Accessory")
             if accessory then
-                item.CanCollide = false
-                item.CanTouch = false
-                item.Massless = true
+                object.CanCollide = false
+                object.CanTouch = false
+                object.Massless = true
             else
-                item.CanCollide = item.Name ~= "HumanoidRootPart"
-                item.CanTouch = true
-                item.Massless = item.Name == "HumanoidRootPart"
+                object.Anchored = false
+                object.CanCollide = object ~= root
+                object.CanTouch = true
+                object.Massless = object == root
+                object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.05, 1, 1)
             end
         end
     end
 
-    local converted = 0
-    for _, joint in ipairs(character:GetDescendants()) do
-        if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
-            local attachment0 = Instance.new("Attachment")
-            attachment0.Name = "RagdollA0_" .. joint.Name
-            attachment0.CFrame = joint.C0
-            attachment0.Parent = joint.Part0
+    -- Create all physical joints before removing the animation-driven Motor6Ds.
+    for _, motor in ipairs(motors) do
+        local part0, part1 = motor.Part0, motor.Part1
+        local a0 = Instance.new("Attachment")
+        a0.Name = "MW_RagdollA0_" .. motor.Name
+        a0.CFrame = motor.C0
+        a0.Parent = part0
 
-            local attachment1 = Instance.new("Attachment")
-            attachment1.Name = "RagdollA1_" .. joint.Name
-            attachment1.CFrame = joint.C1
-            attachment1.Parent = joint.Part1
+        local a1 = Instance.new("Attachment")
+        a1.Name = "MW_RagdollA1_" .. motor.Name
+        a1.CFrame = motor.C1
+        a1.Parent = part1
 
-            local noCollision = Instance.new("NoCollisionConstraint")
-            noCollision.Name = "RagdollNoCollision_" .. joint.Name
-            noCollision.Part0 = joint.Part0
-            noCollision.Part1 = joint.Part1
-            noCollision.Parent = joint.Parent
+        local noCollision = Instance.new("NoCollisionConstraint")
+        noCollision.Name = "MW_RagdollNoCollision_" .. motor.Name
+        noCollision.Part0 = part0
+        noCollision.Part1 = part1
+        noCollision.Parent = character
 
-            local upperAngle, twistLower, twistUpper = limitsForJoint(joint.Name)
-            local socket = Instance.new("BallSocketConstraint")
-            socket.Name = "RagdollSocket_" .. joint.Name
-            socket.Attachment0 = attachment0
-            socket.Attachment1 = attachment1
-            socket.LimitsEnabled = true
-            socket.UpperAngle = upperAngle
-            socket.TwistLimitsEnabled = true
-            socket.TwistLowerAngle = twistLower
-            socket.TwistUpperAngle = twistUpper
-            socket.MaxFrictionTorque = 0
-            socket.Restitution = 0
-            socket.Parent = joint.Parent
+        local upper, lowerTwist, upperTwist = jointLimits(motor.Name)
+        local socket = Instance.new("BallSocketConstraint")
+        socket.Name = "MW_RagdollSocket_" .. motor.Name
+        socket.Attachment0 = a0
+        socket.Attachment1 = a1
+        socket.LimitsEnabled = true
+        socket.UpperAngle = upper
+        socket.TwistLimitsEnabled = true
+        socket.TwistLowerAngle = lowerTwist
+        socket.TwistUpperAngle = upperTwist
+        socket.MaxFrictionTorque = 0
+        socket.Restitution = 0
+        socket.RigidityEnabled = false
+        socket.Parent = character
 
-            joint.Enabled = false
-            converted += 1
-        end
+        motor:Destroy()
     end
 
-    if converted == 0 then
-        character:SetAttribute("MadWheelRagdoll", false)
-        warn("[MadWheel] No Motor6D joints found; ragdoll conversion skipped for " .. character.Name)
-        return false
-    end
-
+    -- Server owns the ragdoll assembly so client-side Humanoid control cannot hold it upright.
+    pcall(function()
+        root:SetNetworkOwner(nil)
+    end)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+
+    print("[MadWheel] Full-body ragdoll enabled for " .. character.Name .. " (" .. #motors .. " joints).")
     return true
 end
 
