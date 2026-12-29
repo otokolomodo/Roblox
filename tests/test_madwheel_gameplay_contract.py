@@ -63,6 +63,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         for name in ("Neck", "Waist", "RootJoint", "Shoulder", "Hip", "Elbow", "Knee"):
             self.assertIn(name, source)
 
+    def test_arena_and_ragdoll_body_share_a_collidable_collision_group(self):
+        server = (SERVER / "main.server.lua").read_text()
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
+        self.assertIn('object.CollisionGroup = "Default"', ragdoll)
+
     def test_client_camera_tracks_humanoid(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('camera.CameraSubject = humanoid', source)
