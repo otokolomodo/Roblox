@@ -19,7 +19,9 @@ local function useWaterSpill(player, chassis)
     local puddle = Instance.new("Part")
     puddle.Name = "MadWheelWaterSpill"
     puddle.Size = Vector3.new(8, 0.12, 8)
-    puddle.CFrame = chassis.CFrame * CFrame.new(0, -chassis.Size.Y / 2 + 0.1, -5)
+    local spillOffset = chassis.CFrame:VectorToWorldSpace(Vector3.new(0, 0, 5))
+    local spillPosition = chassis.Position + spillOffset
+    puddle.CFrame = CFrame.new(spillPosition.X, 0.06, spillPosition.Z)
     puddle.Anchored = true
     puddle.CanCollide = false
     puddle.CanTouch = true
