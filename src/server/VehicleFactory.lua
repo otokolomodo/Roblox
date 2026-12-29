@@ -9,18 +9,18 @@ local ServerStorage = game:GetService("ServerStorage")
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
     ["Trash Can"] = 5018305314,
-    Lawnmower = 4855391219,
+    Lawnmower = 404730882,
     ["Gaming Chair"] = 9435226454,
-    ["Sitting Closet"] = 18321570807,
+    ["Sitting Closet"] = 961375507,
     ["Shopping Cart"] = 14425133205,
 }
 
 local VISUAL_TARGET_SIZE = {
     Wheelchair = Vector3.new(5.8, 4.6, 6.2),
     ["Trash Can"] = Vector3.new(7.2, 4.4, 7.0),
-    Lawnmower = Vector3.new(7.0, 4.4, 7.0),
+    Lawnmower = Vector3.new(6.8, 3.4, 7.2),
     ["Gaming Chair"] = Vector3.new(5.4, 7.6, 6.4),
-    ["Sitting Closet"] = Vector3.new(6.4, 7.8, 6.2),
+    ["Sitting Closet"] = Vector3.new(6.2, 6.4, 6.2),
     ["Shopping Cart"] = Vector3.new(5.4, 5.8, 7.4),
 }
 
@@ -34,12 +34,12 @@ local function loadCreatorStoreTemplate(vehicleName)
     end
 
     local loaded
-    if AssetService.AllowInsertFreeAssets then
-        local ok, result = pcall(function()
-            return AssetService:LoadAssetAsync(assetId)
-        end)
-        if ok then loaded = result end
-    end
+    -- Do not read AssetService.AllowInsertFreeAssets from game code: its access is
+    -- restricted. Attempt the load inside pcall and handle disabled permissions.
+    local ok, result = pcall(function()
+        return AssetService:LoadAssetAsync(assetId)
+    end)
+    if ok then loaded = result end
 
     -- If third-party loading is disabled, InsertService can still load models
     -- the experience creator has already added to their Roblox inventory.
@@ -142,11 +142,10 @@ end
 
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
-    if CREATOR_STORE_ASSETS[name] then
-        if not attachCreatorStoreVisual(model, chassis, config) then
-            warn("[MadWheel] Visual asset unavailable for " .. name .. "; procedural placeholder intentionally disabled.")
-        end
+    if CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, chassis, config) then
         return
+    elseif CREATOR_STORE_ASSETS[name] then
+        warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using visible procedural fallback.")
     end
     if name == "Trash Can" then
         -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
@@ -156,13 +155,14 @@ local function addVehicleBody(model, chassis, config)
         makeVisualPart(model, chassis, "DumpsterLid", Vector3.new(5.8, 0.2, 5.5), Vector3.new(0, 3.38, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal)
         makeVisualPart(model, chassis, "DumpsterFrontPanel", Vector3.new(5.4, 0.35, 0.16), Vector3.new(0, 0.25, -2.72), Color3.fromRGB(75, 82, 90), Enum.Material.Metal)
     elseif name == "Sitting Closet" then
-        makeVisualPart(model, chassis, "ClosetCabinet", Vector3.new(5, 5, 4.5), Vector3.new(0, -0.25, 0), config.BodyColor, Enum.Material.Wood)
-        makeVisualPart(model, chassis, "ClosetDoorLeft", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, -1), Color3.fromRGB(115, 77, 48), Enum.Material.Wood)
-        makeVisualPart(model, chassis, "ClosetDoorRight", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, 1), Color3.fromRGB(130, 88, 54), Enum.Material.Wood)
-        for _, z in ipairs({-1.55, 1.55}) do
-            makeVisualPart(model, chassis, "DoorHandle", Vector3.new(0.18, 0.55, 0.18), Vector3.new(2.72, -0.25, z), Color3.fromRGB(220, 185, 95), Enum.Material.Metal, Enum.PartType.Ball)
-        end
-        makeVisualPart(model, chassis, "ClosetTop", Vector3.new(5.35, 0.25, 4.8), Vector3.new(0, 2.4, 0), Color3.fromRGB(95, 62, 40), Enum.Material.Wood)
+        -- "Sitting Closet" is the portable toilet / porta-potty vehicle, not a wardrobe.
+        makeVisualPart(model, chassis, "PortaPottyCabin", Vector3.new(5.0, 4.8, 4.8), Vector3.new(0, 1.0, 0), Color3.fromRGB(35, 115, 175), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "PortaPottyRoof", Vector3.new(5.35, 0.35, 5.2), Vector3.new(0, 3.55, 0), Color3.fromRGB(24, 82, 132), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "PortaPottyDoor", Vector3.new(0.12, 4.0, 2.2), Vector3.new(0, 1.05, -2.46), Color3.fromRGB(20, 92, 148), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "PortaPottyDoorVent", Vector3.new(0.14, 0.55, 1.25), Vector3.new(0, 2.45, -2.54), Color3.fromRGB(12, 56, 90), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "ToiletBowl", Vector3.new(2.0, 1.05, 2.0), Vector3.new(0, 0.35, 0.35), Color3.fromRGB(238, 240, 242), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "ToiletSeat", Vector3.new(2.1, 0.18, 2.1), Vector3.new(0, 0.95, 0.35), Color3.fromRGB(250, 250, 248), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "ToiletTank", Vector3.new(2.0, 1.5, 0.65), Vector3.new(0, 1.0, 1.55), Color3.fromRGB(238, 240, 242), Enum.Material.SmoothPlastic)
     elseif name == "Shopping Cart" then
         for _, x in ipairs({-2, 2}) do
             makeVisualPart(model, chassis, "CartSideRail", Vector3.new(0.22, 2.5, 0.22), Vector3.new(x, 2, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
@@ -176,6 +176,17 @@ local function addVehicleBody(model, chassis, config)
             makeVisualPart(model, chassis, "CartHandleSupport", Vector3.new(0.14, 1.5, 0.14), Vector3.new(x, 3, -2.4), Color3.fromRGB(65, 70, 75), Enum.Material.Metal)
         end
         makeVisualPart(model, chassis, "CartHandle", Vector3.new(4.1, 0.22, 0.25), Vector3.new(0, 3.75, -2.4), Color3.fromRGB(45, 48, 52), Enum.Material.Metal)
+    elseif name == "Lawnmower" then
+        -- Walk-behind push mower: compact deck, engine, rear grass catcher and long push handle.
+        makeVisualPart(model, chassis, "PushMowerDeck", Vector3.new(5.4, 0.72, 4.3), Vector3.new(0, 0.8, -0.15), Color3.fromRGB(45, 145, 58), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "PushMowerEngine", Vector3.new(2.5, 1.45, 2.2), Vector3.new(0, 1.75, -0.2), Color3.fromRGB(38, 55, 38), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "PushMowerEngineTop", Vector3.new(1.7, 0.22, 1.5), Vector3.new(0, 2.58, -0.2), Color3.fromRGB(28, 35, 30), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "GrassCatcher", Vector3.new(3.0, 1.45, 1.25), Vector3.new(0, 1.45, 1.8), Color3.fromRGB(35, 65, 38), Enum.Material.Fabric)
+        for _, x in ipairs({-1.45, 1.45}) do
+            makeVisualPart(model, chassis, "PushHandleLeg", Vector3.new(0.16, 2.9, 0.16), Vector3.new(x, 2.05, 2.45), Color3.fromRGB(45, 50, 45), Enum.Material.Metal)
+        end
+        makeVisualPart(model, chassis, "PushHandleGrip", Vector3.new(3.1, 0.2, 0.24), Vector3.new(0, 3.45, 2.45), Color3.fromRGB(25, 30, 25), Enum.Material.Rubber)
+        makeVisualPart(model, chassis, "HandleCrossbar", Vector3.new(2.4, 0.12, 0.14), Vector3.new(0, 2.9, 2.45), Color3.fromRGB(55, 60, 55), Enum.Material.Metal)
     elseif name == "Gaming Chair" then
         makeVisualPart(model, chassis, "ChairSeat", Vector3.new(3.8, 0.7, 3.5), Vector3.new(0, 1.5, 0), config.BodyColor)
         makeVisualPart(model, chassis, "ChairBack", Vector3.new(3.5, 4.4, 0.8), Vector3.new(0, 3.7, 1.7), config.BodyColor)
