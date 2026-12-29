@@ -377,3 +377,14 @@ class MobileDrivingControlRegressionTests(unittest.TestCase):
         self.assertIn('GetAttribute("DriveCameraLock") == true', physics)
         self.assertIn("targetForward", physics)
         self.assertIn("headingError", physics)
+
+
+class ResponsiveLoadoutUXTests(unittest.TestCase):
+    def test_loadout_reflows_for_portrait_and_highlights_selected_choices(self):
+        source = read_source(CLIENT / "Loadout.client.lua")
+        self.assertIn("local function updateLayout()", source)
+        self.assertIn("local portrait =", source)
+        self.assertIn('right.Size = UDim2.new(1, -32, 0.30, -4)', source)
+        self.assertIn("refreshChoiceStyles()", source)
+        self.assertIn("button.BackgroundColor3 = selected", source)
+        self.assertIn('Name = "CharacterPreview"', source)
