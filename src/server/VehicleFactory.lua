@@ -211,6 +211,12 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CFrame = carrier.CFrame
         wheel.Parent = model
 
+        local chassisNoCollision = Instance.new("NoCollisionConstraint")
+        chassisNoCollision.Name = "NoChassisTireCollision_" .. corner.name
+        chassisNoCollision.Part0 = chassis
+        chassisNoCollision.Part1 = wheel
+        chassisNoCollision.Parent = model
+
         local wheelMount = carrier
         local isFrontWheel = corner.name:sub(1, 1) == "F"
         local isWheelchair = config.DisplayName == "Wheelchair"
