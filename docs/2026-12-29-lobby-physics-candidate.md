@@ -109,3 +109,13 @@
 
 ### Wheel rotation sign correction
 The recent experimental motor sign flip was reverted. With the axle along +X and the contact point below it (-Y), positive angular velocity produces -Z tangential velocity at the tire's bottom point. Since forward travel is -Z, the rolling contact-point velocity must oppose the chassis velocity (+Z), so the original negative motor target is consistent. Do not change it without checking the actual hinge/attachment coordinate frame.
+
+
+### Creator Store visual integration pass
+- VehicleFactory now maps each of the six roster entries to a Creator Store asset ID and loads the model through AssetService:LoadAssetAsync.
+- The returned model is cloned as a visual shell, scaled to a per-vehicle target bounding box, centered over the chassis, and welded to the shared physics chassis.
+- Imported descendants that are scripts, sounds, animations, seats, tools, humanoids, constraints, or joints are removed. All visual BaseParts are massless and non-collidable. Roblox documents that LoadAssetAsync returns sandboxed models with no script capabilities by default.
+- Procedural block placeholders are intentionally bypassed for all six roster entries. If an asset cannot load, the server logs a warning instead of silently substituting the old primitive vehicle.
+- **Required experience setting:** Experience Settings > Security > **Allow Loading Third Party Assets** must be enabled for public Creator Store assets. Roblox documents this as disabled by default; without it, AssetService.LoadAssetAsync will not load third-party models. This setting cannot be toggled by a normal runtime Script.
+- Closet visual candidate: https://create.roblox.com/store/asset/18321570807/wardrobe (single MeshPart) is used as the initial wardrobe shell.
+- This is source integration only. Model orientation, scale, wheel overlap, texture delivery, and mount alignment still require engine-side validation after the setting is enabled. No publish has been made.
