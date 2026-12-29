@@ -1,6 +1,7 @@
 -- Two-column loadout selection: controls on the left, live character preview on the right.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local event = ReplicatedStorage:WaitForChild("SelectLoadout")
@@ -46,7 +47,7 @@ left.BackgroundColor3 = Color3.fromRGB(27, 34, 46)
 left.BackgroundTransparency = 0.08
 left.BorderSizePixel = 0
 left.ScrollBarThickness = 5
-left.CanvasSize = UDim2.new(0, 0, 0, 520)
+left.CanvasSize = UDim2.new(0, 0, 0, 590)
 left.Parent = background
 Instance.new("UICorner", left).CornerRadius = UDim.new(0, 12)
 
@@ -64,7 +65,7 @@ local previewTitle = Instance.new("TextLabel")
 previewTitle.Size = UDim2.new(1, -20, 0, 42)
 previewTitle.Position = UDim2.fromOffset(10, 12)
 previewTitle.BackgroundTransparency = 1
-previewTitle.Text = "CHARACTER PREVIEW"
+previewTitle.Text = "CHARACTER + VEHICLE PREVIEW"
 previewTitle.TextColor3 = Color3.new(1, 1, 1)
 previewTitle.TextScaled = true
 previewTitle.Font = Enum.Font.GothamBold
@@ -88,19 +89,32 @@ local function refreshPreview()
     end
     local character = player.Character
     if character then
+        local previousArchivable = character.Archivable
+        character.Archivable = true
         local clone = character:Clone()
-        clone.Name = "PreviewCharacter"
-        for _, item in ipairs(clone:GetDescendants()) do
-            if item:IsA("Script") or item:IsA("LocalScript") then item:Destroy() end
-            if item:IsA("BasePart") then item.Anchored = true end
-        end
-        clone.Parent = viewport
-        local root = clone:FindFirstChild("HumanoidRootPart")
-        if root then
-            clone:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
-            camera.CFrame = CFrame.lookAt(Vector3.new(0, 2.4, 8), Vector3.new(0, 1.5, 0))
+        character.Archivable = previousArchivable
+        if clone then
+            clone.Name = "PreviewCharacter"
+            for _, item in ipairs(clone:GetDescendants()) do
+                if item:IsA("Script") or item:IsA("LocalScript") then item:Destroy() end
+                if item:IsA("BasePart") then item.Anchored = true; item.CanCollide = false end
+            end
+            clone.Parent = viewport
+            clone:PivotTo(CFrame.new(-2.6, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
         end
     end
+    local showcase = Workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
+    if showcase then
+        local vehicleClone = showcase:Clone()
+        vehicleClone.Name = "PreviewVehicle"
+        for _, item in ipairs(vehicleClone:GetDescendants()) do
+            if item:IsA("BasePart") then item.Anchored = true; item.CanCollide = false; item.CanTouch = false end
+            if item:IsA("Script") or item:IsA("LocalScript") then item:Destroy() end
+        end
+        vehicleClone.Parent = viewport
+        vehicleClone:PivotTo(CFrame.new(2.7, 0, 0) * CFrame.Angles(0, math.rad(180), 0))
+    end
+    camera.CFrame = CFrame.lookAt(Vector3.new(0, 4.5, 14), Vector3.new(0, 2.4, 0))
 end
 
 local previewText = Instance.new("TextLabel")
