@@ -100,7 +100,7 @@ Run: `rojo build default.project.json --output build/roblox-game.rbxlx`
 
 Expected: valid non-empty place file.
 
-### Task 3: Android test handoff and saved-place delivery
+### Task 3: Initial vertical slice release and Android test handoff
 
 **Files:**
 - Modify: `README.md`
@@ -116,7 +116,7 @@ Expected: structural tests and Rojo build pass; artifact `roblox-place-rbxlx` is
 
 - [x] **Step 3: Save unpublished place only after build passes**
 
-A one-time push trigger ran the `Save Place to Roblox (unpublished)` workflow after verifying the endpoint contains `versionType=Saved`; the workflow was then restored to manual-only.
+The initial vertical slice was saved as Roblox Version 3 and then explicitly published after the user's approval. The save workflow was restored to manual-only with `versionType=Saved`; future candidate uploads must remain unpublished.
 
 Expected: Roblox responds with a saved version number; no Published endpoint is called.
 
@@ -126,9 +126,26 @@ User joins the experience and verifies the arena is circular and unobstructed, s
 
 ---
 
+### Task 4: Complete the first gameplay systems pass
+
+**Files:**
+- Create: `src/server/VehicleDefinitions.lua`, `DamageController.lua`, `RagdollController.lua`, `CombatController.lua`, `LoadoutController.lua`, `SkillController.lua`, `MatchController.lua`
+- Create: `src/client/Loadout.client.lua`, `CombatControls.client.lua`, `HUD.client.lua`
+- Modify: `src/server/main.server.lua`, `VehicleFactory.lua`, `VehiclePhysics.lua`, `default.project.json`, `tests/test_madwheel_gameplay_contract.py`
+
+- [x] Define the six vehicle configs and shared physics fields, including mass, braking, traction, stability, durability, skill, and seat height.
+- [x] Add separate driver HP and vehicle durability, velocity-based impact damage, destruction, and on-foot recovery.
+- [x] Add physical ragdoll joints and physical-contact melee weapon props.
+- [x] Add symmetric lasso rope, server cooldowns, and server-side loadout validation.
+- [x] Add all five vehicle skills, contextual mobile controls, mobile loadout UI, and separate HP/durability HUD.
+- [x] Add FFA elimination, last-survivor detection, solo-safe behavior, and round reset.
+- [x] Observe expected red for missing gameplay modules, then green after implementation. Latest CI run #52495045760 passed all structural tests and Rojo build.
+- [ ] Upload this gameplay candidate as a Saved/unpublished Roblox version.
+- [ ] Verify live behavior on Roblox Android and tune from observed results.
+
 ## Unresolved implementation seams
 
-- Whether native VehicleSeat touch controls are sufficient on the user's Android device; if not, add an explicit mobile input GUI and RemoteEvent without moving authoritative physics or damage decisions to the client.
-- Exact circular arena radius and spawn spacing; initial recommended radius is 100 studs, subject to Android visibility and vehicle handling tests.
+- Whether native VehicleSeat touch controls are sufficient on the user's Android device; the contextual skill/lasso controls and loadout UI exist, but driving still requires live device validation.
+- Tune the 100-stud circular arena and spawn spacing after live device playtesting.
 - Exact vehicle dimensions and physics values; use conservative provisional values and tune from in-game observations.
-- Ragdoll sway, health/durability, destruction, weapons, lasso, six vehicle abilities, and loadout selection are subsequent milestones, not acceptance criteria for this first vertical slice.
+- Final physics, impact damage, and ability balance remain provisional until live multiplayer testing.
