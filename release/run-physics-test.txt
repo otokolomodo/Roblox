@@ -51,3 +51,5 @@ Drive response raised to 12; test mirrors server feedback controller for 0.8s.
 Evaluate distributed drive and jump across all physical assemblies.
 
 Production movement and jump now distribute forces across all physical assemblies.
+
+Red test: custom per-player avatar ragdoll creation pipeline.
