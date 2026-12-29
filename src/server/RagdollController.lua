@@ -130,7 +130,14 @@ function RagdollController.EnableRagdoll(character)
         motor:Destroy()
     end
 
-    pcall(function() root:SetNetworkOwner(nil) end)
+    -- Each BallSocket-connected body segment is its own physics assembly.
+    -- Keep every segment server-owned so server-applied forces and collisions
+    -- are authoritative and consistent.
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") and not object.Anchored then
+            pcall(function() object:SetNetworkOwner(nil) end)
+        end
+    end
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
     print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | sockets=%d",
         character.Name, #animationJoints, #motors, #physicalSockets + #motors))
