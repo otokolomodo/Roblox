@@ -6,27 +6,28 @@ Target experience:
 
 ## Release state
 
-- **Previous live baseline:** Roblox Version 5, previously confirmed by the user as published and tested on Android.
-- **Current published version:** Roblox Version 15, published successfully in [run #52572307994](https://github.com/otokolomodo/Roblox/actions/runs/52572307994).
+- **Current published version:** Roblox Version 31, published successfully in [publish run #52591628320](https://github.com/otokolomodo/Roblox/actions/runs/52591628320).
 - **Active source:** [PR #5](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
-- **Current unpublished candidate:** distributed AJU ragdoll + physical locomotion on branch `feature/madwheel-release-candidate`, tested source commit `3cd36f63823dd6f86ebdccd79a4b95b494b4a601`.
-- **Roblox saved test version:** Version 30, created as `Saved` (not published) and exercised on a real `TEAM_TEST` GameServer in [physics run #52590029402](https://github.com/otokolomodo/Roblox/actions/runs/52590029402).
-- **Build and structural tests:** Rojo build succeeded in [run #52590029440](https://github.com/otokolomodo/Roblox/actions/runs/52590029440); 26 structural tests passed in the physics workflow.
-- The candidate is **not published**. Roblox Version 15 remains live until the user explicitly approves a separate publish.
+- **Current tested candidate:** per-player avatar ragdoll model factory + physical ragdoll conversion + spawn-collapse impulse, source commit `82db876da6bec56f4c1803ffcbd72852a8430d52`.
+- **Roblox saved test version:** Version 33, created as `Saved` (not published) and exercised on a real `TEAM_TEST` GameServer in [physics run #52596159032](https://github.com/otokolomodo/Roblox/actions/runs/52596159032).
+- **Build and structural tests:** Rojo build succeeded in [run #52596146599](https://github.com/otokolomodo/Roblox/actions/runs/52596146599); 28 structural tests passed.
+- The current candidate is **not published**. Roblox Version 31 remains live pending the next release decision.
 
 
 ## Current active scope — ragdoll-only vertical slice
 
 The active work is deliberately limited to the physical ragdoll arena. The older lobby, vehicle, weapon, and round-flow plan below is deferred until the ragdoll is validated in a live Roblox session.
 
-- R15 Avatar Joint Upgrade support: retain AJU's BallSocketConstraints and keep each AnimationConstraint enabled, set `IsKinematic = false`, and zero `MaxForce`/`MaxTorque`; stop animation tracks, set `PlatformStand = true`, disable `EvaluateStateMachine` and `GettingUp`, then enter `HumanoidStateType.Physics`. This follows the force-free AJU pattern in the EasyRagdoll reference.
+- Player spawning no longer calls the default `Player:LoadCharacter()` path. `AvatarRagdollFactory` fetches each player's own `HumanoidDescription`, creates a fresh R15 character model with `CreateHumanoidModelFromDescriptionAsync`, and assigns that generated avatar model to `Player.Character`; the player's own body package, clothing, colors, face, and accessories come from their description.
+- Every generated player avatar is converted to a persistent physical ragdoll at spawn: AJU BallSocketConstraints remain active, AnimationConstraints are force-free/non-kinematic, animation tracks are stopped, `PlatformStand` is enabled, `EvaluateStateMachine` and `GettingUp` are disabled, and the Humanoid enters `Physics`.
+- A deterministic per-player spawn-collapse impulse applies linear and angular momentum to the pelvis so the avatar does not simply remain in its upright idle pose.
 - Legacy Motor6D rigs receive BallSocketConstraints with loose anatomical limits.
 - Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned. Two welded, massless foot contact proxies supplement the thin R15 foot colliders.
 - Movement force and jump impulse are distributed across the unique physical body assemblies, not only the torso or massless HumanoidRootPart. `DRIVE_RESPONSE = 12` is tuned to overcome measured floor friction.
 - Mobile jump uses an explicit ContextActionService touch button because Humanoid jump is disabled.
 - Spawn checks that a downward raycast actually hits ArenaFloor. Ragdoll readiness is signalled only after physical joints, collisions, and Physics state are configured.
 - Ragdoll activation occurs on the first physics frame after spawn.
-- Live GameServer verification (unpublished version 30): AJU=15, Motor6D=0, active BallSocket=17, collidable body parts=15; impulse response arm=39.95°, knee=7.43°, head=68.85°; lowest collidable point=-0.16 studs; distributed drive displacement=6.98 studs/0.8s; jump rise=2.05 studs/0.25s. This proves server-side physical articulation, floor contact, drive translation, and jump response. It does not prove a natural walking gait, mobile client controls, or Half Sword parity.
+- Live GameServer verification (unpublished version 33): the production avatar factory successfully generated an R15 model from a real Roblox user HumanoidDescription (test UserId 1; AJU=15). Ragdoll test metrics: AJU=15, Motor6D=0, active BallSocket=17, collidable body parts=15; impulse response arm=39.95°, leg=7.43°, head=71.37°; lowest collidable point=-0.156 studs; distributed drive displacement=7.28 studs/0.8s; jump rise=0.63 studs/0.25s; spawn-collapse angular speed=7.221 rad/s. This proves server-side avatar-model creation, physical articulation, floor contact, translation, jump response, and initial tumble. It does not prove live Android thumbstick/camera behavior, player Character assignment in a connected client, multiplayer replication, natural walking gait, or Half Sword parity.
 
 ## Deferred gameplay plan (not current active slice)
 
