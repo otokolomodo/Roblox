@@ -13,9 +13,9 @@ Target experience:
 
 ## Current candidate changes
 
-- Full-screen lobby scene with compact Loadout / Setting / Store tabs overlaid at the top edge and a large Play button at the lower corner.
+- Full-screen lobby stage with a camera framing the player avatar and their selected, anchored 3D vehicle showcase; compact Loadout / Setting / Store tabs overlay the top edge and a large Play button sits in the lower corner.
 - Loadout opens a two-column selection and character-preview screen with Back and Save Loadout actions.
-- Setting and Store open centered overlays with Close controls.
+- Setting and Store open centered overlays with Close controls. Combat HUD and in-match action buttons are hidden in the lobby.
 - Players spawn in the lobby first; the server starts their arena entry only after an explicit Play request.
 - VehicleSeat is removed from the driving path. Server-validated throttle/steer attributes are driven by touch controls and keyboard fallback.
 - Four-corner raycast suspension forces replace the previous single center raycast.
