@@ -259,6 +259,14 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn('Instance.new("PrismaticConstraint")', factory)
         self.assertNotIn('makeVisualPart(\n                    model, chassis, "RoadWheel"', factory)
 
+    def test_suspension_damping_and_driver_support_do_not_fight_the_tires(self):
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        self.assertIn(") * 1.1", factory)
+        self.assertIn('hinge.MotorMaxAcceleration = 45', factory)
+        self.assertIn('supportNoCollision.Part0 = seatSupport', factory)
+        self.assertIn('supportNoCollision.Part1 = wheel', factory)
+        self.assertIn('supportNoCollision.Name = "NoSeatSupportTireCollision_" .. corner.name', factory)
+
     def test_upright_torque_restores_tilt_and_jump_is_grounded_and_bounded(self):
         physics = read_source(SERVER / "VehiclePhysics.lua")
         skill = read_source(SERVER / "SkillController.lua")
