@@ -117,7 +117,6 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     -- spring/damper support, and powered axle hinges for real tire contact.
     local halfWheelX = config.ChassisSize.X * 0.48
     local halfWheelZ = config.ChassisSize.Z * 0.36
-    local wheelY = wheelRadius - (config.ChassisSize.Y / 2 + 1.0)
     local springStiffness = config.Mass * workspace.Gravity / 0.6
     local springDamping = 2 * math.sqrt(springStiffness * config.Mass / 4) * 0.85
     for _, corner in ipairs({
