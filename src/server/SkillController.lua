@@ -87,7 +87,6 @@ function SkillController.Init(vehicles)
             cooldownUntil[player] = now + 8
         elseif name == "Turbo" then
             model:SetAttribute("TurboUntil", now + 2.5)
-            chassis:ApplyImpulse(chassis.CFrame.LookVector * mass * 42)
             cooldownUntil[player] = now + 8
         elseif name == "WaterSpill" then
             useWaterSpill(player, chassis)
