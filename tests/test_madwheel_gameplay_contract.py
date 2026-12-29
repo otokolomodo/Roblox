@@ -1,5 +1,4 @@
 import pathlib
-import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -7,9 +6,15 @@ SERVER = ROOT / "src/server"
 CLIENT = ROOT / "src/client"
 
 
+def read_source(path):
+    if not path.exists():
+        raise AssertionError(f"Expected gameplay implementation file is missing: {path.relative_to(ROOT)}")
+    return path.read_text()
+
+
 class VehicleRosterTests(unittest.TestCase):
     def test_all_six_vehicle_definitions_share_the_common_physics_contract(self):
-        source = (SERVER / "VehicleDefinitions.lua").read_text()
+        source = read_source(SERVER / "VehicleDefinitions.lua")
         for vehicle in ("Wheelchair", "TrashCan", "Lawnmower", "GamingChair", "SittingCloset", "ShoppingCart"):
             with self.subTest(vehicle=vehicle):
                 self.assertIn(vehicle, source)
@@ -18,7 +23,7 @@ class VehicleRosterTests(unittest.TestCase):
                 self.assertIn(field, source)
 
     def test_vehicle_skills_and_cooldowns_match_the_design(self):
-        source = (SERVER / "VehicleDefinitions.lua").read_text()
+        source = read_source(SERVER / "VehicleDefinitions.lua")
         for skill in ("WheelieGuard", "Jump", "Turbo", "WaterSpill", "Drift"):
             with self.subTest(skill=skill):
                 self.assertIn(skill, source)
@@ -28,14 +33,14 @@ class VehicleRosterTests(unittest.TestCase):
 
 class IndependentDamageTests(unittest.TestCase):
     def test_vehicle_durability_and_driver_health_are_separate(self):
-        source = (SERVER / "DamageController.lua").read_text()
-        self.assertIn("vehicle:GetAttribute(\"Durability\")", source)
+        source = read_source(SERVER / "DamageController.lua")
+        self.assertIn('vehicle:GetAttribute("Durability")', source)
         self.assertIn("humanoid:TakeDamage", source)
         self.assertIn("VehicleFactory.destroy", source)
         self.assertIn("DriverUserId", source)
 
     def test_impact_damage_is_velocity_based_and_rate_limited(self):
-        source = (SERVER / "DamageController.lua").read_text()
+        source = read_source(SERVER / "DamageController.lua")
         self.assertIn("AssemblyLinearVelocity", source)
         self.assertIn("ImpactThreshold", source)
         self.assertIn("lastHitAt", source)
@@ -43,7 +48,7 @@ class IndependentDamageTests(unittest.TestCase):
 
 class RagdollTests(unittest.TestCase):
     def test_driver_ragdoll_uses_ball_socket_constraints(self):
-        source = (SERVER / "RagdollController.lua").read_text()
+        source = read_source(SERVER / "RagdollController.lua")
         self.assertIn("BallSocketConstraint", source)
         self.assertIn("Motor6D", source)
         self.assertIn("EnableRagdoll", source)
@@ -51,7 +56,7 @@ class RagdollTests(unittest.TestCase):
 
 class CombatTests(unittest.TestCase):
     def test_melee_loadouts_are_physical_and_lasso_uses_rope_constraint(self):
-        source = (SERVER / "CombatController.lua").read_text()
+        source = read_source(SERVER / "CombatController.lua")
         for weapon in ("DualSwords", "DualAxes", "Staff", "Lasso"):
             with self.subTest(weapon=weapon):
                 self.assertIn(weapon, source)
@@ -60,8 +65,8 @@ class CombatTests(unittest.TestCase):
         self.assertIn("ApplyImpulse", source)
 
     def test_loadout_selection_is_server_validated(self):
-        server = (SERVER / "LoadoutController.lua").read_text()
-        client = (CLIENT / "Loadout.client.lua").read_text()
+        server = read_source(SERVER / "LoadoutController.lua")
+        client = read_source(CLIENT / "Loadout.client.lua")
         self.assertIn("OnServerEvent", server)
         self.assertIn("FireServer", client)
         self.assertIn("VehicleDefinitions", server)
@@ -71,7 +76,7 @@ class CombatTests(unittest.TestCase):
 
 class SkillAndMatchTests(unittest.TestCase):
     def test_vehicle_skills_have_server_cooldown_and_effects(self):
-        source = (SERVER / "SkillController.lua").read_text()
+        source = read_source(SERVER / "SkillController.lua")
         self.assertIn("OnServerEvent", source)
         self.assertIn("cooldownUntil", source)
         self.assertIn("WaterSpill", source)
@@ -79,7 +84,7 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("Drift", source)
 
     def test_match_eliminates_on_hp_or_out_of_bounds_and_tracks_winner(self):
-        source = (SERVER / "MatchController.lua").read_text()
+        source = read_source(SERVER / "MatchController.lua")
         self.assertIn("Humanoid.Died", source)
         self.assertIn("ARENA_RADIUS", source)
         self.assertIn("LastSurvivor", source)
