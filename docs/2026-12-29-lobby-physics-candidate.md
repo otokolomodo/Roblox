@@ -58,3 +58,11 @@
 - Combat HUD now has a clear status header, separate driver HP and vehicle durability bars, responsive width, and low-health/low-durability warning colors.
 - Camera Lock toggle was moved above the skill and lasso action buttons to avoid overlap on short mobile screens.
 - A regression test initially caught that the layout offset had been changed in the wrong source file. The control script was corrected and the test now passes in Actions run #285.
+
+
+## Suspension stability pass
+- Added a NoCollisionConstraint between each road tire and the invisible DriverSeatSupport platform. This prevents tire/support overlap from creating an unintended collision impulse, especially on vehicles with larger wheels.
+- Increased suspension damping from 0.85 to 1.1 of the estimated critical damping coefficient to reduce repeated bounce after landing/impact.
+- Reduced wheel hinge MotorMaxAcceleration from 120 to 45 so wheel angular velocity ramps less abruptly instead of snapping toward target speed.
+- Added structural regression coverage for all three changes.
+- These are controlled tuning changes based on the current constraint geometry. They are not a claim that handling is fixed: the next Android runtime test must check straight-line acceleration, reverse, steering, braking, suspension settling, and rollover recovery for at least the Wheelchair and Lawnmower.
