@@ -1,2 +1,4 @@
 # Trigger the save-raycer-candidate workflow to save the current branch as an unpublished Roblox place version.
 # This does not publish the experience.
+
+Arena + persistent ragdoll-only test candidate. Vehicle/Raycer runtime mappings removed.
