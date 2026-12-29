@@ -70,7 +70,7 @@ function MatchController.OnSpawn(player, humanoid)
 
     if aliveCount() >= 2 then
         Workspace:SetAttribute("MatchState", "Active")
-    elseif Workspace:GetAttribute("MatchState") ~= "Finished" then
+    else
         Workspace:SetAttribute("MatchState", "WaitingForPlayers")
     end
 
