@@ -3,6 +3,7 @@ local VehicleFactory = {}
 local weldParts
 
 local AssetService = game:GetService("AssetService")
+local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CREATOR_STORE_ASSETS = {
@@ -32,16 +33,25 @@ local function loadCreatorStoreTemplate(vehicleName)
         return assetTemplates[vehicleName]
     end
 
-    if not AssetService.AllowInsertFreeAssets then
-        warn("[MadWheel] Creator Store assets are disabled. Enable Experience Settings > Security > Allow Loading Third Party Assets.")
-        return nil
+    local loaded
+    if AssetService.AllowInsertFreeAssets then
+        local ok, result = pcall(function()
+            return AssetService:LoadAssetAsync(assetId)
+        end)
+        if ok then loaded = result end
     end
 
-    local ok, loaded = pcall(function()
-        return AssetService:LoadAssetAsync(assetId)
-    end)
-    if not ok or not loaded then
-        warn("[MadWheel] Failed to load Creator Store asset " .. tostring(assetId) .. " for " .. vehicleName)
+    -- If third-party loading is disabled, InsertService can still load models
+    -- the experience creator has already added to their Roblox inventory.
+    if not loaded then
+        local ok, result = pcall(function()
+            return InsertService:LoadAsset(assetId)
+        end)
+        if ok then loaded = result end
+    end
+    if not loaded then
+        warn("[MadWheel] Cannot load Creator Store asset " .. tostring(assetId)
+            .. " for " .. vehicleName .. ". Add it to the experience creator inventory or enable Allow Loading Third Party Assets.")
         return nil
     end
 
