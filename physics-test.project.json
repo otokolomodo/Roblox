@@ -1,0 +1,21 @@
+{
+  "name": "MadWheelPhysicsTest",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MadWheelServer": {
+        "$path": "src/server"
+      },
+      "MadWheelPhysicsTestBridge": {
+        "$path": "tests/luau/physics_test_bridge.server.lua"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$path": "src/client"
+      }
+    }
+  }
+}
