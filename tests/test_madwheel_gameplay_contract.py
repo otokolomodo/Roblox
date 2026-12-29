@@ -176,3 +176,30 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("RagdollController.EnableRagdoll(character)", main)
         self.assertNotIn("task.wait(0.15)", main)
         self.assertNotIn("seat:Sit(humanoid)", main)
+
+
+
+class VehicleMechanicsRegressionTests(unittest.TestCase):
+    def test_wheels_are_independent_hinged_motor_assemblies(self):
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        physics = read_source(SERVER / "VehiclePhysics.lua")
+        self.assertIn('Instance.new("HingeConstraint")', factory)
+        self.assertIn('hinge.ActuatorType = Enum.ActuatorType.Motor', factory)
+        self.assertIn('wheel.CanCollide = not isPreview', factory)
+        self.assertIn('wheel.Massless = true', factory)
+        self.assertIn('motor.AngularVelocity = -forwardSpeed / wheelRadius', physics)
+        self.assertNotIn('makeVisualPart(\n                    model, chassis, "RoadWheel"', factory)
+
+    def test_upright_torque_restores_tilt_and_jump_is_grounded_and_bounded(self):
+        physics = read_source(SERVER / "VehiclePhysics.lua")
+        skill = read_source(SERVER / "SkillController.lua")
+        self.assertIn('Vector3.yAxis:Cross(chassis.CFrame.UpVector)', physics)
+        self.assertIn('chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5', physics)
+        self.assertIn('mass * 22', skill)
+        self.assertIn('ground.Instance.Name ~= "ArenaFloor"', skill)
+        self.assertNotIn('mass * 72', skill)
+
+    def test_vehicle_chassis_are_low_profile_for_stability(self):
+        source = read_source(SERVER / "VehicleDefinitions.lua")
+        self.assertIn('ChassisSize = Vector3.new(6.5, 1.8, 6.5)', source)
+        self.assertNotIn('ChassisSize = Vector3.new(6, 5, 6)', source)
