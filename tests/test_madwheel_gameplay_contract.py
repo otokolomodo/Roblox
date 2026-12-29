@@ -74,10 +74,9 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('humanoid.EvaluateStateMachine = false', source)
-        self.assertIn('humanoid.PlatformStand = true', source)
         self.assertIn('humanoid.AutoRotate = false', source)
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
+        self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertIn('animate:Destroy()', source)
         self.assertIn('animator:Destroy()', source)
 
@@ -119,9 +118,11 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_aju_animation_constraints_are_disabled_after_physics_sockets_are_ready(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('joint.Enabled = false', source)
+        self.assertIn('joint.IsKinematic = false', source)
+        self.assertIn('joint.MaxForce = 0', source)
+        self.assertIn('joint.MaxTorque = 0', source)
+        self.assertNotIn('joint.Enabled = false', source)
         self.assertIn('socket.Enabled = true', source)
-        self.assertLess(source.index('socket.Enabled = true'), source.index('joint.Enabled = false'))
 
     def test_mobile_jump_has_an_explicit_touch_action_when_humanoid_jump_is_disabled(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
