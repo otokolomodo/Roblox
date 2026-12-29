@@ -75,3 +75,9 @@
 - Apply the seated driver pose before ragdoll conversion: waist recline, forward-folded hips, and bent knees. Explicitly position each downstream limb before Motor6Ds are disabled so the pose is not merely a joint-angle setting.
 - Added structural regression assertions for the single-stick control path and seated pose ordering. This does not prove runtime mobile touch behavior or avatar pose quality; both still need Roblox Android validation.
 - Vehicle propulsion/physics remains a separate unresolved runtime defect reported by the player; no claim that this pass fixes inability to drive.
+
+## Wheel propulsion direction correction
+
+- Audited the wheel hinge coordinate frame: the wheel axle is +X, and the contact point is -Y from the axle. Positive angular velocity about +X produces a contact-point tangential velocity toward chassis forward (-Z). The previous negative motor target commanded the opposite rolling direction.
+- Corrected the motor target sign so positive joystick throttle drives forward and negative throttle drives reverse. Structural regression expectations were updated.
+- This is a source-level coordinate derivation, not proof of actual traction or handling on Roblox physics. Runtime test remains required.
