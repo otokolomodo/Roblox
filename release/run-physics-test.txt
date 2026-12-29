@@ -21,3 +21,5 @@ Test independent floor collider and direct knee/ankle articulation.
 Try platform-stand + disabled Humanoid state machine for physical ragdoll and floor contact.
 
 Rerun after aligning static tests with Physics state.
+
+Log AJU NoCollisionConstraint pairs and leg geometry to diagnose floor penetration.
