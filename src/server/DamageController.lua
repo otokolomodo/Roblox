@@ -134,6 +134,26 @@ function DamageController.BindVehicle(vehicle)
 
         local damageToVehicle = applyCartSideProtection(vehicle, chassis, directionToOther, damage)
         local damageToOther = applyCartSideProtection(otherVehicle, otherChassis, -directionToOther, damage)
+
+        if vehicle:GetAttribute("VehicleName") == "Lawnmower" and chassis.CFrame.LookVector:Dot(directionToOther) > 0.6 then
+            damageToOther *= 1.5
+        end
+        if otherVehicle:GetAttribute("VehicleName") == "Lawnmower" and otherChassis.CFrame.LookVector:Dot(-directionToOther) > 0.6 then
+            damageToVehicle *= 1.5
+        end
+
+        local function cartDriftSideBonus(sourceVehicle, sourceChassis, towardTarget, targetDamage)
+            if sourceVehicle:GetAttribute("VehicleName") ~= "Shopping Cart" then return targetDamage end
+            local driftUntil = sourceVehicle:GetAttribute("DriftUntil") or 0
+            local sideImpact = math.abs(sourceChassis.CFrame.RightVector:Dot(towardTarget)) > 0.6
+            if os.clock() < driftUntil and sideImpact then
+                return targetDamage * 1.6
+            end
+            return targetDamage
+        end
+        damageToOther = cartDriftSideBonus(vehicle, chassis, directionToOther, damageToOther)
+        damageToVehicle = cartDriftSideBonus(otherVehicle, otherChassis, -directionToOther, damageToVehicle)
+
         DamageController.DamageVehicle(vehicle, damageToVehicle)
         DamageController.DamageVehicle(otherVehicle, damageToOther)
     end)
