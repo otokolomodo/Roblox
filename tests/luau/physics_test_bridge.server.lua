@@ -6,11 +6,13 @@ local RagdollController = require(serverFolder:WaitForChild("RagdollController")
 local AvatarRagdollFactory = require(serverFolder:WaitForChild("AvatarRagdollFactory"))
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke")
 
-bridge.OnInvoke = function(action, payload)
+bridge.OnInvoke = function(action, payload, seed)
     if action == "createAvatar" then
         return AvatarRagdollFactory.Create(payload)
     elseif action == "ragdoll" then
         return RagdollController.EnableRagdoll(payload)
+    elseif action == "collapse" then
+        return RagdollController.ApplySpawnCollapse(payload, seed)
     end
     error("Unknown physics test bridge action: " .. tostring(action))
 end
