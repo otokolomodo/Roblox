@@ -1,0 +1,17 @@
+-- MadWheel tune overrides for Raycer. Keep the Raycer physics core unchanged.
+return {
+  "MAX_SPEED": 68,
+  "REVERSE_SPEED": 28,
+  "ACCELERATION": 42,
+  "BRAKE_DECELERATION": 58,
+  "COAST_DECELERATION": 14,
+  "STEER_ANGLE": 34,
+  "HIGH_SPEED_STEER_ANGLE": 13,
+  "STEER_SPEED": 5,
+  "GRIP": 1.05,
+  "SLIP_RATE": 22,
+  "SUSPENSION_TRAVEL": 0.42,
+  "SUSPENSION_FREQUENCY": 3.4,
+  "SUSPENSION_DAMPING": 0.72,
+  "FLIP_DELAY": 9999
+}
