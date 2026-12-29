@@ -216,7 +216,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertNotIn("- chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5", physics)
         self.assertIn("local rollingDrag = -forward * forwardSpeed * mass * 0.012", physics)
         self.assertIn("uprightAxis = chassis.CFrame.RightVector", physics)
-        self.assertIn('chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5', physics)
+        self.assertIn("tiltAngularVelocity * mass * config.Stability * 1.5", physics)
         self.assertIn('mass * 22', skill)
         self.assertIn('ground.Instance.Name ~= "ArenaFloor"', skill)
         self.assertNotIn('mass * 72', skill)
