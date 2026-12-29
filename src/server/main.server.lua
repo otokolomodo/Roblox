@@ -96,6 +96,8 @@ local function spawnPlayerVehicle(player, character)
     local config = VehicleDefinitions.get(vehicleName)
     humanoid.MaxHealth = 100
     humanoid.Health = 100
+    player:SetAttribute("DriverHP", 100)
+    player:SetAttribute("VehicleDestroyed", false)
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local baseSpawnCFrame = spawnPositions[spawnIndex]
     local spawnCFrame = baseSpawnCFrame * CFrame.new(0, config.ChassisSize.Y / 2 - 0.5, 0)
@@ -165,6 +167,7 @@ RunService.Heartbeat:Connect(function()
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         local root = character and character:FindFirstChild("HumanoidRootPart")
         if humanoid and humanoid.Health > 0 then
+            player:SetAttribute("DriverHP", humanoid.Health)
             local function isOutside(position)
                 if not position then return false end
                 local flat = Vector3.new(position.X, 0, position.Z)
