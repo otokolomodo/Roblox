@@ -44,10 +44,12 @@ lassoButton.Activated:Connect(function()
 end)
 
 local function refresh()
-    skillButton.Visible = player:GetAttribute("ActiveSkill") ~= nil
-    lassoButton.Visible = player:GetAttribute("SelectedWeapon") == "Lasso"
+    local inMatch = player:GetAttribute("InLobby") ~= true
+    skillButton.Visible = inMatch and player:GetAttribute("ActiveSkill") ~= nil
+    lassoButton.Visible = inMatch and player:GetAttribute("SelectedWeapon") == "Lasso"
 end
 
+player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 player:GetAttributeChangedSignal("ActiveSkill"):Connect(refresh)
 player:GetAttributeChangedSignal("SelectedWeapon"):Connect(refresh)
 refresh()
