@@ -18,7 +18,9 @@ function LoadoutController.Init()
     event.OnServerEvent:Connect(function(player, vehicleName, weaponName)
         local now = os.clock()
         if now - (lastSelectionAt[player] or 0) < 3 then return end
-        if Workspace:GetAttribute("MatchState") == "Active" then return end
+        local state = Workspace:GetAttribute("MatchState")
+        local alreadySelected = player:GetAttribute("HasSelectedLoadout") == true
+        if state == "Active" and alreadySelected then return end
         if not VehicleDefinitions.isValid(vehicleName) or not CombatController.IsValidWeapon(weaponName) then
             return
         end
@@ -26,6 +28,7 @@ function LoadoutController.Init()
 
         player:SetAttribute("SelectedVehicle", vehicleName)
         player:SetAttribute("SelectedWeapon", weaponName)
+        player:SetAttribute("HasSelectedLoadout", true)
         player:LoadCharacter()
     end)
 end
