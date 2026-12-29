@@ -233,7 +233,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn("if uprightDot < -0.95 then", physics)
         self.assertIn("local tiltAngularVelocity = angularVelocity - yawVelocity", physics)
         self.assertNotIn("- chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5", physics)
-        self.assertIn("local rollingDrag = -forward * forwardSpeed * mass * 0.012", physics)
+        self.assertIn("local rollingDrag = -forward * forwardSpeed * mass * (slippery and 0.002 or 0.012)", physics)
         self.assertIn("uprightAxis = chassis.CFrame.RightVector", physics)
         self.assertIn("tiltAngularVelocity * mass * config.Stability * 1.5", physics)
         self.assertIn('mass * 22', skill)
