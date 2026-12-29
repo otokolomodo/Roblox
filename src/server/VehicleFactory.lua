@@ -8,7 +8,7 @@ local function weldParts(root, part)
     weld.Parent = root
 end
 
-local function makeVisualPart(model, root, name, size, offset, color, material, shape)
+local function makeVisualPart(model, root, name, size, offset, color, material, shape, rotation)
     local part = Instance.new("Part")
     part.Name = name
     part.Size = size
@@ -19,7 +19,7 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     part.CanCollide = false
     part.CanTouch = true
     part.Massless = true
-    part.CFrame = root.CFrame * CFrame.new(offset)
+    part.CFrame = root.CFrame * CFrame.new(offset) * (rotation or CFrame.identity)
     part.Parent = model
     weldParts(root, part)
     return part
@@ -28,18 +28,18 @@ end
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
     if name == "Trash Can" then
-        makeVisualPart(model, chassis, "TrashCanBody", Vector3.new(5, 4.8, 5), Vector3.new(0, 2.5, 0), config.BodyColor, Enum.Material.Metal, Enum.PartType.Cylinder)
-        makeVisualPart(model, chassis, "TrashCanRim", Vector3.new(5.35, 0.3, 5.35), Vector3.new(0, 4.95, 0), Color3.fromRGB(70, 76, 82), Enum.Material.Metal, Enum.PartType.Cylinder)
-        makeVisualPart(model, chassis, "TrashCanLid", Vector3.new(5.15, 0.35, 5.15), Vector3.new(0, 5.2, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-        makeVisualPart(model, chassis, "TrashCanHandle", Vector3.new(1.1, 0.2, 0.25), Vector3.new(0, 5.5, 0), Color3.fromRGB(35, 38, 42), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "TrashCanBody", Vector3.new(4.8, 5, 5), Vector3.new(0, -0.1, 0), config.BodyColor, Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanRim", Vector3.new(0.3, 5.35, 5.35), Vector3.new(0, 2.35, 0), Color3.fromRGB(70, 76, 82), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanLid", Vector3.new(0.35, 5.15, 5.15), Vector3.new(0, 2.6, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanHandle", Vector3.new(1.1, 0.2, 0.25), Vector3.new(0, 2.9, 0), Color3.fromRGB(35, 38, 42), Enum.Material.Metal)
     elseif name == "Sitting Closet" then
-        makeVisualPart(model, chassis, "ClosetCabinet", Vector3.new(5, 5, 4.5), Vector3.new(0, 3, 0), config.BodyColor, Enum.Material.Wood)
-        makeVisualPart(model, chassis, "ClosetDoorLeft", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, 3, -1), Color3.fromRGB(115, 77, 48), Enum.Material.Wood)
-        makeVisualPart(model, chassis, "ClosetDoorRight", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, 3, 1), Color3.fromRGB(130, 88, 54), Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetCabinet", Vector3.new(5, 5, 4.5), Vector3.new(0, -0.25, 0), config.BodyColor, Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetDoorLeft", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, -1), Color3.fromRGB(115, 77, 48), Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetDoorRight", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, 1), Color3.fromRGB(130, 88, 54), Enum.Material.Wood)
         for _, z in ipairs({-1.55, 1.55}) do
-            makeVisualPart(model, chassis, "DoorHandle", Vector3.new(0.18, 0.55, 0.18), Vector3.new(2.72, 3, z), Color3.fromRGB(220, 185, 95), Enum.Material.Metal, Enum.PartType.Ball)
+            makeVisualPart(model, chassis, "DoorHandle", Vector3.new(0.18, 0.55, 0.18), Vector3.new(2.72, -0.25, z), Color3.fromRGB(220, 185, 95), Enum.Material.Metal, Enum.PartType.Ball)
         end
-        makeVisualPart(model, chassis, "ClosetTop", Vector3.new(5.35, 0.25, 4.8), Vector3.new(0, 5.65, 0), Color3.fromRGB(95, 62, 40), Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetTop", Vector3.new(5.35, 0.25, 4.8), Vector3.new(0, 2.4, 0), Color3.fromRGB(95, 62, 40), Enum.Material.Wood)
     elseif name == "Shopping Cart" then
         for _, x in ipairs({-2, 2}) do
             makeVisualPart(model, chassis, "CartSideRail", Vector3.new(0.22, 2.5, 0.22), Vector3.new(x, 2, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
