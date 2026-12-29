@@ -165,7 +165,8 @@ function CombatController.TryLasso(player, vehicles)
     rope.Name = "MadWheelLasso"
     rope.Attachment0 = a0
     rope.Attachment1 = a1
-    rope.Length = math.min(65, (ownChassis.Position - targetChassis.Position).Magnitude + 2)
+    local distance = (ownChassis.Position - targetChassis.Position).Magnitude
+    rope.Length = math.max(12, math.min(65, distance * 0.55))
     rope.Visible = true
     rope.Thickness = 0.12
     rope.Parent = ownChassis
