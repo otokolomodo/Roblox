@@ -126,10 +126,13 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn('"RequestPlay"', main)
         self.assertIn("requestPlay.OnServerEvent", main)
         self.assertNotIn("task.spawn(spawnPlayerVehicle, player, player.Character)", main)
+        self.assertIn("LobbyScene", main)
+        self.assertIn("updateLobbyShowcase", main)
+        self.assertIn("isPreview", read_source(SERVER / "VehicleFactory.lua"))
 
     def test_lobby_ui_has_fullscreen_scene_overlay_and_navigation(self):
         lobby = read_source(CLIENT / "Lobby.client.lua")
-        for token in ("Loadout", "Setting", "Store", "PLAY", "UDim2.new(1, 0, 0, 54)", "DisplayOrder", "RequestPlay"):
+        for token in ("Loadout", "Setting", "Store", "PLAY", "UDim2.new(1, 0, 0, 54)", "DisplayOrder", "RequestPlay", "Scriptable"):
             self.assertIn(token, lobby)
         loadout = read_source(CLIENT / "Loadout.client.lua")
         for token in ("Back", "Preview", "SelectedVehicle", "SelectedWeapon", "SelectLoadout"):
