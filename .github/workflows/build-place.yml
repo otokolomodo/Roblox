@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Run MadWheel structural tests
+        run: python3 -m unittest discover -s tests -v
       - name: Install Rojo
         uses: notthebestdev/setup-rojo@v1
         with:
