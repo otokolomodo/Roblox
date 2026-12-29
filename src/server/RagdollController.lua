@@ -12,6 +12,9 @@ function RagdollController.EnableRagdoll(character)
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
     humanoid.PlatformStand = true
+    humanoid.JumpPower = 0
+    humanoid.JumpHeight = 0
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
     -- Stop the default avatar animation controller from trying to pose joints.
     local animate = character:FindFirstChild("Animate")
