@@ -42,13 +42,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('JUMP_IMPULSE = 42', server)
         self.assertIn('FireServer("jump")', client)
 
-    def test_drive_and_jump_are_applied_to_massive_torso_not_massless_root(self):
+    def test_drive_and_jump_are_distributed_across_physical_assemblies(self):
         server = (SERVER / "main.server.lua").read_text()
-        self.assertIn('FindFirstChild("LowerTorso")', server)
-        self.assertIn('FindFirstChild("Torso")', server)
-        self.assertIn('body:ApplyImpulse', server)
-        self.assertIn('Attachment', server)
-        self.assertIn('body = drivePart', server)
+        self.assertIn('createDriveAssemblies(character, root)', server)
+        self.assertIn('object.AssemblyRootPart or object', server)
+        self.assertIn('for _, drive in ipairs(state.bodies) do', server)
+        self.assertIn('drive.body:ApplyImpulse', server)
+        self.assertIn('drive.force.Force = force', server)
+        self.assertIn('object.Name ~= "MW_RagdollFootCollider"', server)
         self.assertNotIn('root:ApplyImpulse', server)
         self.assertNotIn('Attachment0 = root', server)
 
