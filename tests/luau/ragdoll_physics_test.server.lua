@@ -227,15 +227,24 @@ driveForce.Name = "MW_PhysicsTestDriveForce"
 driveForce.Attachment0 = driveAttachment
 driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
 driveForce.ApplyAtCenterOfMass = true
-driveForce.Force = Vector3.new(driveBody.AssemblyMass * 110, 0, 0)
 driveForce.Parent = driveBody
 local driveStartX = driveBody.Position.X
-task.wait(0.8)
+local driveStartedAt = os.clock()
+while os.clock() - driveStartedAt < 0.8 do
+    local velocity = driveBody.AssemblyLinearVelocity
+    local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+    local target = Vector3.new(22, 0, 0)
+    local acceleration = (target - horizontal) * 12
+    local force = Vector3.new(acceleration.X, 0, acceleration.Z) * driveBody.AssemblyMass
+    if force.Magnitude > 45000 then force = force.Unit * 45000 end
+    driveForce.Force = force
+    RunService.Heartbeat:Wait()
+end
 local driveDistance = driveBody.Position.X - driveStartX
 print(string.format("[PHYSICS TEST] Physical drive displacement: %.2f studs", driveDistance))
 driveForce:Destroy()
 driveAttachment:Destroy()
-expect(driveDistance > 0.75, "Ragdoll did not translate under the configured horizontal drive force")
+expect(driveDistance > 2, "Ragdoll did not translate under the configured horizontal drive force")
 
 local jumpStartY = driveBody.Position.Y
 driveBody:ApplyImpulse(Vector3.new(0, driveBody.AssemblyMass * 42, 0))
