@@ -173,6 +173,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid.PlatformStand = true', source)
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
 
+    def test_spawn_enters_a_physical_tumble_instead_of_remaining_in_standing_pose(self):
+        server = (SERVER / "main.server.lua").read_text()
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn("RagdollController.ApplySpawnCollapse(character, player.UserId)", server)
+        self.assertIn("function RagdollController.ApplySpawnCollapse", ragdoll)
+        self.assertIn("ApplyAngularImpulse", ragdoll)
+
     def test_players_spawn_as_generated_avatar_ragdoll_models_not_default_characters(self):
         server = (SERVER / "main.server.lua").read_text()
         project = (ROOT / "default.project.json").read_text()
