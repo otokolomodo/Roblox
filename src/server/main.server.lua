@@ -155,6 +155,8 @@ for index = 1, SPAWN_COUNT do
     table.insert(spawnCFrames, CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
 end
 
+local loadAvatarRagdollCharacter
+
 local function spawnRagdoll(player, character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
@@ -204,7 +206,7 @@ end
 
 -- Build a fresh R15 model from each player's own avatar description.
 -- This replaces the default Player:LoadCharacter() spawn path.
-local function loadAvatarRagdollCharacter(player)
+loadAvatarRagdollCharacter = function(player)
     if player.Parent ~= Players then return end
 
     local descriptionOk, description = pcall(function()
