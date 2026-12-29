@@ -77,8 +77,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid.AutoRotate = false', source)
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
-        self.assertIn('animate:Destroy()', source)
-        self.assertIn('animator:Destroy()', source)
+        self.assertIn('animate.Disabled = true', source)
+        self.assertIn('track:Stop(0)', source)
+        self.assertNotIn('animator:Destroy()', source)
 
     def test_limbs_are_physical_and_root_is_not_a_rigid_anchor(self):
         source = (SERVER / "RagdollController.lua").read_text()
@@ -116,7 +117,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
         self.assertIn('object.CollisionGroup = "Default"', ragdoll)
 
-    def test_aju_animation_constraints_are_disabled_after_physics_sockets_are_ready(self):
+    def test_aju_physical_sockets_are_enabled_before_force_free_animation_mode(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('joint.IsKinematic = false', source)
         self.assertIn('joint.MaxForce = 0', source)
