@@ -2,11 +2,11 @@
 local Workspace = game:GetService("Workspace")
 local VehiclePhysics = {}
 
-local function applySuspension(chassis, vehicleModel, mass, driverCharacter)
+local function applySuspension(chassis, vehicleModel, mass, driverCharacter, config)
     local rayParams = RaycastParams.new()
     rayParams.FilterType = Enum.RaycastFilterType.Exclude
     rayParams.FilterDescendantsInstances = {vehicleModel, driverCharacter}
-    local restLength = 2.0
+    local restLength = config.DisplayName == "Gaming Chair" and 1.85 or 2.0
     local maxLength = 3.2
     local springK = mass * Workspace.Gravity / (4 * 0.72)
     local damping = mass * 5.5
@@ -73,7 +73,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local lateralForce = -lateralVelocity * mass * lateralGrip
     if lateralForce.Magnitude > tractionLimit then lateralForce = lateralForce.Unit * tractionLimit end
 
-    applySuspension(chassis, vehicleModel, mass, player.Character)
+    applySuspension(chassis, vehicleModel, mass, player.Character, config)
     driveForce.Force = forward * longitudinal + lateralForce
 
     local speedFactor = math.clamp(math.abs(forwardSpeed) / 12, 0.15, 1)
