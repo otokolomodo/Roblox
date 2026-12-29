@@ -270,7 +270,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hinge.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Motor
         hinge.AngularVelocity = 0
         hinge:SetAttribute("WheelRadius", wheelRadius)
-        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 2, 1500)
+        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 4 * 1.1, 250)
         hinge.MotorMaxAcceleration = 120
         hinge.Parent = wheelMount
 
