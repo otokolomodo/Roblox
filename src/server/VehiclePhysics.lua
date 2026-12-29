@@ -39,14 +39,13 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
 
     -- Propulsion comes from powered tire contact; chassis force only controls lateral grip.
     driveForce.Force = lateralForce
-    local wheelRadius = config.DisplayName == "Trash Can" and 1.15 or 0.95
-    local targetWheelSpeed = motorThrottle * maxSpeed / wheelRadius
-    local wheelTorque = mass * (brake > 0 and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
     for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
         local carrier = vehicleModel:FindFirstChild("WheelCarrier_" .. suffix)
         local hinge = carrier and carrier:FindFirstChild("WheelMotor_" .. suffix)
         if hinge then
-            hinge.AngularVelocity = targetWheelSpeed
+            local wheelRadius = hinge:GetAttribute("WheelRadius") or 0.95
+            hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius
+            local wheelTorque = mass * (brake > 0 and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
             hinge.MotorMaxTorque = math.max(wheelTorque, 1500)
         end
     end
