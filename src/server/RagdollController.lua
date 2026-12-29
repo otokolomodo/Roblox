@@ -12,6 +12,11 @@ function RagdollController.EnableRagdoll(character)
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
     humanoid.PlatformStand = true
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = part.Name ~= "HumanoidRootPart"
+        end
+    end
 
     for _, joint in ipairs(character:GetDescendants()) do
         if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
@@ -56,6 +61,12 @@ function RagdollController.Recover(character)
     end
 
     character:SetAttribute("MadWheelRagdoll", false)
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = false
+            if part.Name == "HumanoidRootPart" then part.Massless = false end
+        end
+    end
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if humanoid and humanoid.Health > 0 then
         humanoid.PlatformStand = false
