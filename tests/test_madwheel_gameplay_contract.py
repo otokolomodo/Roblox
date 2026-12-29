@@ -155,7 +155,7 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
         self.assertIn("GetAttribute(\"DriveSteer\")", physics)
         self.assertIn("GetAttribute(\"DriveBrake\")", physics)
-        self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
+        self.assertIn("hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius", physics)
         self.assertIn("driveForce.Force = lateralForce", physics)
         self.assertNotIn("applySuspension", physics)
         self.assertIn("PreviewVehicle", read_source(CLIENT / "Loadout.client.lua"))
