@@ -118,7 +118,8 @@ jobs:
             "https://apis.roblox.com/cloud/v2/${task_path}/logs" \
             --header "x-api-key: ${ROBLOX_API}" --output "$logs_file"
           echo "===== Roblox Engine physics test logs ====="
-          jq -r '.luauExecutionSessionTaskLogs[]?.messages[]?' "$logs_file" || cat "$logs_file"
+          logs_text="$(jq -r '.luauExecutionSessionTaskLogs[]?.messages[]?' "$logs_file" 2>/dev/null || cat "$logs_file")"
+          printf '%s\\n' "$logs_text"
           echo "===== End logs ====="
 
           final_state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
@@ -127,8 +128,8 @@ jobs:
             jq -r '.error // empty' "$task_file"
             exit 1
           fi
-          jq -e '.output.results[0].passed == true' "$task_file" >/dev/null || {
-            echo "::error::Roblox Engine did not return a passing physics result."
+          printf '%s' "$logs_text" | grep -Fq '[PHYSICS TEST PASS]' || {
+            echo "::error::Roblox Engine did not emit the physics-test pass marker."
             jq '.output // .error' "$task_file"
             exit 1
           }
