@@ -29,6 +29,20 @@ local serverFolder = ServerScriptService:WaitForChild("MadWheelServer", 10)
 expect(serverFolder ~= nil, "MadWheelServer folder missing from built place")
 local RagdollController = require(serverFolder:WaitForChild("RagdollController", 10))
 
+local physicsProbe = Instance.new("Part")
+physicsProbe.Name = "EnginePhysicsProbe"
+physicsProbe.Anchored = false
+physicsProbe.CanCollide = false
+physicsProbe.Position = Vector3.new(40, 30, 0)
+physicsProbe.Parent = Workspace
+local probeStartY = physicsProbe.Position.Y
+physicsProbe:ApplyImpulse(Vector3.new(0, physicsProbe.AssemblyMass * 100, 0))
+task.wait(0.5)
+print(string.format("[PHYSICS TEST] Free-part engine probe: dy=%.3f velocity=%.3f running=%s",
+    physicsProbe.Position.Y - probeStartY, physicsProbe.AssemblyLinearVelocity.Magnitude,
+    tostring(game:GetService("RunService"):IsRunning())))
+physicsProbe:Destroy()
+
 local floor = Instance.new("Part")
 floor.Name = "PhysicsTestFloor"
 floor.Anchored = true
@@ -65,12 +79,28 @@ for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BallSocketConstraint") then socketCount += 1 end
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("AnimationConstraint") then
+        local a0 = item.Attachment0
+        local a1 = item.Attachment1
+        print(string.format("[PHYSICS TEST] AJU %s kinematic=%s force=%g torque=%g A0=%s/%s A1=%s/%s",
+            item.Name, tostring(item.IsKinematic), item.MaxForce, item.MaxTorque,
+            a0 and a0.Name or "nil", a0 and a0.Parent.Name or "nil",
+            a1 and a1.Name or "nil", a1 and a1.Parent.Name or "nil"))
+    elseif item:IsA("BallSocketConstraint") then
+        local a0 = item.Attachment0
+        local a1 = item.Attachment1
+        print(string.format("[PHYSICS TEST] SOCKET %s A0=%s/%s A1=%s/%s",
+            item.Name, a0 and a0.Name or "nil", a0 and a0.Parent.Name or "nil",
+            a1 and a1.Name or "nil", a1 and a1.Parent.Name or "nil"))
+    end
+end
 
 local activated = RagdollController.EnableRagdoll(rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
 local stateAfterActivation = humanoid:GetState()
-print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation))
+print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation) .. " | RagdollEnabled=" .. tostring(humanoid:GetStateEnabled(Enum.HumanoidStateType.Ragdoll)))
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
 
 local activeSockets, physicalParts = 0, 0
@@ -96,8 +126,8 @@ local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.n
 local legResponse = measureLimbResponse(lowerTorso, rightLowerLeg, rightFoot, Vector3.new(0, 0.8, 32))
 local headResponse = measureLimbResponse(torso, head, head, Vector3.new(28, 0, 0))
 
-print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg leg=%.2f deg head=%.2f deg",
-    armResponse, legResponse, headResponse))
+print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg leg=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
+    armResponse, legResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
 expect(armResponse > 2, "Arm did not articulate independently under impulse")
 expect(legResponse > 2, "Leg did not articulate independently under impulse")
 expect(headResponse > 2, "Head did not articulate independently under impulse")
