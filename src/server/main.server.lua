@@ -320,8 +320,7 @@ RunService.Heartbeat:Connect(function()
     for player, record in pairs(vehicles) do
         local model = record.model
         local chassis = model and model.Parent and model.PrimaryPart
-        if chassis then
-        elseif model and not model.Parent then
+        if not chassis and model and not model.Parent then
             record.model = nil
             player:SetAttribute("ActiveSkill", nil)
         end
