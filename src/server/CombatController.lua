@@ -44,16 +44,32 @@ local function weldWeapon(hand, name, size, offset, color, material)
     return weapon
 end
 
-local function bindWeaponHit(weapon, ownerCharacter)
+local function bindWeaponHit(weapon, ownerPlayer, ownerCharacter)
     weapon.Touched:Connect(function(otherPart)
-        local target = otherPart and otherPart:FindFirstAncestorOfClass("Model")
-        local humanoid = target and target:FindFirstChildOfClass("Humanoid")
-        if not humanoid or target == ownerCharacter or humanoid.Health <= 0 then
+        if not otherPart or not otherPart.Parent then return end
+        local target = otherPart:FindFirstAncestorOfClass("Model")
+        if not target or target == ownerCharacter then return end
+
+        local ownerHumanoid = ownerCharacter:FindFirstChildOfClass("Humanoid")
+        if not ownerHumanoid or ownerHumanoid.Health <= 0
+            or ownerPlayer:GetAttribute("InLobby") == true
+            or ownerPlayer:GetAttribute("VehicleDestroyed") == true
+            or (ownerPlayer:GetAttribute("DriverHP") or 100) <= 0 then
             return
         end
 
+        local targetVehicle = target:GetAttribute("VehicleName") ~= nil
+        local targetHumanoid = target:FindFirstChildOfClass("Humanoid")
+        if targetVehicle then
+            -- Never let a driver's own weapon damage their mounted vehicle.
+            if target:GetAttribute("DriverUserId") == ownerPlayer.UserId then return end
+        elseif not targetHumanoid or targetHumanoid.Health <= 0 then
+            return
+        end
+
+        local hitKey = targetVehicle and target or targetHumanoid
         local now = os.clock()
-        if now - (lastWeaponHitAt[humanoid] or 0) < 0.65 then
+        if now - (lastWeaponHitAt[hitKey] or 0) < 0.65 then
             return
         end
 
@@ -62,9 +78,13 @@ local function bindWeaponHit(weapon, ownerCharacter)
             return
         end
 
-        lastWeaponHitAt[humanoid] = now
+        lastWeaponHitAt[hitKey] = now
         local damage = math.clamp((speed - 10) * 0.75, 6, 32)
-        DamageController.DamageHumanoid(humanoid, damage)
+        if targetVehicle then
+            DamageController.DamageVehicle(target, damage)
+        else
+            DamageController.DamageHumanoid(targetHumanoid, damage)
+        end
     end)
 end
 
@@ -96,7 +116,7 @@ function CombatController.Equip(player, character, weaponName)
         for _, hand in ipairs({right, left}) do
             local sword = weldWeapon(hand, "Sword", Vector3.new(0.22, 0.22, 4), Vector3.new(0, -1.5, -0.2), Color3.fromRGB(205, 215, 225))
             sword.Parent = folder
-            bindWeaponHit(sword, character)
+            bindWeaponHit(sword, player, character)
         end
     elseif weaponName == "DualAxes" then
         for _, hand in ipairs({right, left}) do
@@ -104,7 +124,7 @@ function CombatController.Equip(player, character, weaponName)
             handle.Parent = folder
             local blade = weldWeapon(hand, "AxeBlade", Vector3.new(1.2, 0.2, 0.9), Vector3.new(0, -2, -0.1), Color3.fromRGB(180, 190, 200))
             blade.Parent = folder
-            bindWeaponHit(blade, character)
+            bindWeaponHit(blade, player, character)
         end
     elseif weaponName == "Staff" then
         local staff = weldWeapon(right, "TwoHandedStaff", Vector3.new(0.3, 0.3, 7), Vector3.new(0, -1.2, 0), Color3.fromRGB(125, 83, 48), Enum.Material.Wood)
@@ -113,7 +133,7 @@ function CombatController.Equip(player, character, weaponName)
         leftWeld.Part0 = left
         leftWeld.Part1 = staff
         leftWeld.Parent = staff
-        bindWeaponHit(staff, character)
+        bindWeaponHit(staff, player, character)
     end
     character:SetAttribute("WeaponLoadout", weaponName)
 end
