@@ -15,6 +15,23 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('socket.MaxFrictionTorque = 0', source)
         self.assertNotIn('joint.Enabled = false', source)
 
+    def test_avatar_joint_upgrade_animation_constraints_are_released_for_physics(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('object:IsA("AnimationConstraint")', source)
+        self.assertIn('object.IsKinematic = false', source)
+        self.assertIn('object.MaxForce = 0', source)
+        self.assertIn('object.MaxTorque = 0', source)
+        self.assertIn('object:IsA("BallSocketConstraint")', source)
+
+    def test_ragdoll_has_physical_input_drive_instead_of_dead_controls(self):
+        server = (SERVER / "main.server.lua").read_text()
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('MadWheelRagdollInput', server)
+        self.assertIn('VectorForce', server)
+        self.assertIn('ApplyImpulse', server)
+        self.assertIn('humanoid.MoveDirection', client)
+        self.assertIn('FireServer', client)
+
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
