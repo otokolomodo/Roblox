@@ -99,6 +99,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
         self.assertIn('object.CollisionGroup = "Default"', ragdoll)
 
+    def test_aju_animation_constraints_are_disabled_after_physics_sockets_are_ready(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('joint.Enabled = false', source)
+        self.assertIn('socket.Enabled = true', source)
+        self.assertLess(source.index('socket.Enabled = true'), source.index('joint.Enabled = false'))
+
     def test_mobile_jump_has_an_explicit_touch_action_when_humanoid_jump_is_disabled(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
