@@ -62,6 +62,7 @@ function RagdollController.EnableRagdoll(character)
 
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
+            object.CollisionGroup = "Default"
             local accessory = object:FindFirstAncestorOfClass("Accessory")
             if accessory then
                 object.CanCollide = false
