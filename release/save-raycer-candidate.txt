@@ -4,3 +4,5 @@
 Arena + persistent ragdoll-only test candidate. Vehicle/Raycer runtime mappings removed.
 
 Include RagdollController ModuleScript in isolated runtime mapping.
+
+Full-body physics ragdoll revision: remove Motor6D joints, disable Humanoid state machine, server-authoritative loose BallSocketConstraints.
