@@ -155,7 +155,7 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
         self.assertIn("GetAttribute(\"DriveSteer\")", physics)
         self.assertIn("GetAttribute(\"DriveBrake\")", physics)
-        self.assertIn("hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius", physics)
+        self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius", physics)
         self.assertIn('steeringServo.TargetAngle = steer * 30', physics)
         self.assertIn("local speedLimited =", physics)
         self.assertIn("or speedLimited", physics)
