@@ -15,7 +15,7 @@ def read_source(path):
 class CreatorStoreVehicleAssetTests(unittest.TestCase):
     def test_creator_store_models_are_loaded_as_sanitized_visual_shells(self):
         factory = read_source(SERVER / "VehicleFactory.lua")
-        for asset_id in ("136484762793914", "5445733952", "72706756", "9435226454", "18321570807", "14425133205"):
+        for asset_id in ("136484762793914", "5018305314", "4855391219", "9435226454", "18321570807", "14425133205"):
             with self.subTest(asset_id=asset_id):
                 self.assertIn(asset_id, factory)
         self.assertIn("AssetService:LoadAssetAsync(assetId)", factory)
