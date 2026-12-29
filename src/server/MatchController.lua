@@ -1,43 +1,64 @@
--- FFA participant tracking and last-survivor detection. Solo testing never awards a winner.
+-- FFA round state, eliminations and last-survivor detection. Solo play never awards a winner.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local MatchController = {}
 local alive = {}
 local participants = {}
+local roundResetScheduled = false
 
 local function aliveCount()
     local count = 0
     for player in pairs(alive) do
-        if player.Parent == Players then
-            count += 1
-        end
+        if player.Parent == Players then count += 1 end
     end
     return count
 end
 
-function MatchController.Eliminate(player, reason)
-    if not alive[player] then
-        return
+local function participantCount()
+    local count = 0
+    for player in pairs(participants) do
+        if player.Parent == Players then count += 1 end
     end
+    return count
+end
+
+local function scheduleNextRound()
+    if roundResetScheduled then return end
+    roundResetScheduled = true
+    task.delay(10, function()
+        Workspace:SetAttribute("MatchState", "WaitingForPlayers")
+        Workspace:SetAttribute("MatchWinnerUserId", nil)
+        for _, player in ipairs(Players:GetPlayers()) do
+            local character = player.Character
+            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+            if not humanoid or humanoid.Health <= 0 then
+                player:LoadCharacter()
+            end
+        end
+        roundResetScheduled = false
+    end)
+end
+
+function MatchController.Eliminate(player, reason)
+    if not alive[player] then return end
     alive[player] = nil
     player:SetAttribute("Eliminated", true)
     player:SetAttribute("EliminationReason", reason or "Unknown")
 
     local remaining = aliveCount()
-    local totalParticipants = 0
-    for _ in pairs(participants) do
-        totalParticipants += 1
-    end
-
-    if remaining == 1 and totalParticipants >= 2 then
+    local total = participantCount()
+    if remaining == 1 and total >= 2 then
         for survivor in pairs(alive) do
             survivor:SetAttribute("LastSurvivor", true)
             Workspace:SetAttribute("MatchWinnerUserId", survivor.UserId)
-            Workspace:SetAttribute("MatchState", "Finished")
         end
-    elseif remaining == 0 then
         Workspace:SetAttribute("MatchState", "Finished")
+        scheduleNextRound()
+    elseif remaining == 0 then
+        Workspace:SetAttribute("MatchWinnerUserId", nil)
+        Workspace:SetAttribute("MatchState", "Finished")
+        scheduleNextRound()
     end
 end
 
@@ -46,11 +67,10 @@ function MatchController.OnSpawn(player, humanoid)
     alive[player] = true
     player:SetAttribute("Eliminated", false)
     player:SetAttribute("LastSurvivor", false)
-    Workspace:SetAttribute("MatchWinnerUserId", nil)
 
     if aliveCount() >= 2 then
         Workspace:SetAttribute("MatchState", "Active")
-    else
+    elseif Workspace:GetAttribute("MatchState") ~= "Finished" then
         Workspace:SetAttribute("MatchState", "WaitingForPlayers")
     end
 
@@ -62,9 +82,7 @@ end
 function MatchController.CheckBoundary(player, root, arenaRadius)
     if root and Vector3.new(root.Position.X, 0, root.Position.Z).Magnitude > arenaRadius + 2 then
         local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-        if humanoid and humanoid.Health > 0 then
-            humanoid.Health = 0
-        end
+        if humanoid and humanoid.Health > 0 then humanoid.Health = 0 end
         MatchController.Eliminate(player, "OutOfBounds")
         return true
     end
@@ -74,6 +92,14 @@ end
 function MatchController.RemovePlayer(player)
     alive[player] = nil
     participants[player] = nil
+    if Workspace:GetAttribute("MatchState") == "Active" and aliveCount() == 1 and participantCount() >= 2 then
+        for survivor in pairs(alive) do
+            survivor:SetAttribute("LastSurvivor", true)
+            Workspace:SetAttribute("MatchWinnerUserId", survivor.UserId)
+        end
+        Workspace:SetAttribute("MatchState", "Finished")
+        scheduleNextRound()
+    end
 end
 
 return MatchController
