@@ -1,1 +1,3 @@
 Run Roblox Engine ragdoll physics test against feature/madwheel-release-candidate. Save as unpublished version only; never publish to live place.
+
+Retry after removing unsupported BallSocketConstraint.RigidityEnabled.
