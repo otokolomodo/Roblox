@@ -31,10 +31,15 @@ class MadWheelVehicleContractTests(unittest.TestCase):
         self.assertIn("VehiclePhysics.applyDrive", physics)
         self.assertIn('GetAttribute("DriveThrottle")', physics)
         self.assertIn('GetAttribute("DriveSteer")', physics)
-        self.assertIn('attachment.Name = "Suspension" .. point[1]', factory)
-        self.assertIn("suspensionPoints", factory)
+        self.assertIn('Instance.new("PrismaticConstraint")', factory)
+        self.assertIn('Instance.new("SpringConstraint")', factory)
+        self.assertIn('Instance.new("HingeConstraint")', factory)
+        self.assertIn('WheelCarrier_', factory)
+        self.assertIn('RoadWheel_', factory)
         self.assertIn("AssemblyMass", physics)
         self.assertIn("VectorForce", factory)
+        self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
+        self.assertIn("driveForce.Force = lateralForce", physics)
         self.assertIn("Torque", factory)
 
     def test_vehicle_spawn_and_ragdoll_mount_are_wired(self):
