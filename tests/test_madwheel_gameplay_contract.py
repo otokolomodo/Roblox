@@ -93,6 +93,19 @@ class PhysicalRagdollTests(unittest.TestCase):
         for name in ("Neck", "Waist", "RootJoint", "Shoulder", "Hip", "Elbow", "Knee"):
             self.assertIn(name, source)
 
+    def test_spawn_requires_a_real_raycast_hit_on_the_arena_floor(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)', server)
+        self.assertIn('groundHit.Instance ~= arenaFloor', server)
+
+    def test_ragdoll_ready_flag_is_set_only_after_physics_activation(self):
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('MadWheelCollidableBodyPartCount', ragdoll)
+        self.assertLess(
+            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Physics)'),
+            ragdoll.index('character:SetAttribute("MadWheelRagdoll", true)')
+        )
+
     def test_ragdoll_activates_on_first_physics_frame_after_spawn(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('RunService.Heartbeat:Wait()', server)
