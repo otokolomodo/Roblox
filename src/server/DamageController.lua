@@ -111,14 +111,18 @@ function DamageController.BindVehicle(vehicle)
         local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.9, 4, 55)
         local directionToOther = (otherChassis.Position - chassis.Position).Unit
 
+        local damageToVehicle = damage
+        local damageToOther = damage
         local guardUntil = vehicle:GetAttribute("WheelieGuardUntil") or 0
         if os.clock() < guardUntil and chassis.CFrame.LookVector:Dot(directionToOther) > 0.35 then
-            damage *= 0.15
+            damageToVehicle *= 0.15
+            damageToOther *= 1.15
         end
 
         local otherGuardUntil = otherVehicle:GetAttribute("WheelieGuardUntil") or 0
         if os.clock() < otherGuardUntil and otherChassis.CFrame.LookVector:Dot(-directionToOther) > 0.35 then
-            damage *= 0.15
+            damageToOther *= 0.15
+            damageToVehicle *= 1.15
         end
 
         local function applyCartSideProtection(targetVehicle, targetChassis, incomingDirection, incomingDamage)
@@ -133,8 +137,8 @@ function DamageController.BindVehicle(vehicle)
             return incomingDamage
         end
 
-        local damageToVehicle = applyCartSideProtection(vehicle, chassis, directionToOther, damage)
-        local damageToOther = applyCartSideProtection(otherVehicle, otherChassis, -directionToOther, damage)
+        damageToVehicle = applyCartSideProtection(vehicle, chassis, directionToOther, damageToVehicle)
+        damageToOther = applyCartSideProtection(otherVehicle, otherChassis, -directionToOther, damageToOther)
 
         if vehicle:GetAttribute("VehicleName") == "Lawnmower" and chassis.CFrame.LookVector:Dot(directionToOther) > 0.6 then
             damageToOther *= 1.5
