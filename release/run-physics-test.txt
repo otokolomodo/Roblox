@@ -39,3 +39,5 @@ Log every body-part collision flag after foot proxy creation.
 Retain original foot CanCollide while supplementing with welded contact proxies.
 
 Retry after transient Roblox 503 on unpublished place save.
+
+Finalize avatar collision flags after adding foot proxy welds.
