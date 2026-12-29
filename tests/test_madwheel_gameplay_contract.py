@@ -131,10 +131,12 @@ class MobileControlTests(unittest.TestCase):
         self.assertIn('Name = "CameraLockToggle"', controls)
         self.assertIn('SetAttribute("DriveCameraLock"', controls)
         self.assertIn('GetAttribute("DriveCameraLock") == true', raycer)
-        self.assertNotIn("MovementJoystick", controls)
-        self.assertNotIn("makeButton(\"gas\"", controls)
-        self.assertNotIn("makeButton(\"brake\"", controls)
-        self.assertNotIn("GuiService.TouchControlsEnabled = not active", controls)
+        self.assertIn('Name = "MovementJoystick"', controls)
+        self.assertIn("MadWheelTouchX", controls)
+        self.assertIn("MadWheelTouchY", controls)
+        self.assertIn("GuiService.TouchControlsEnabled = not active", controls)
+        self.assertNotIn('makeButton("gas"', controls)
+        self.assertNotIn('makeButton("brake"', controls)
 
 
 class VisualAssetTests(unittest.TestCase):
