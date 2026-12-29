@@ -43,3 +43,12 @@
 - Loadout screen now reflows into a portrait-first stacked layout on narrow/tall viewports and retains a two-column layout on landscape screens. Vehicle and weapon choices show an explicit selected state; the vehicle preview refreshes after a vehicle selection.
 - VehicleFactory now creates a separate, invisible, massless collidable DriverSeatSupport welded to the chassis. This provides a physical support surface for the mounted ragdoll while keeping the main chassis excluded from direct limb collisions. This is a targeted source-level correction for the reported body clipping; actual pose/contact quality still needs Android runtime observation.
 - The joystick/camera-lock implementation and the responsive loadout layout have passing GitHub Actions runs #274–#276. The seat-support change is pending run #277.
+
+
+## Individual elimination UX
+- Added `MadWheelDeathScreen` with a 10-second server-synchronized countdown and two actions: Respawn Now and Return to Lobby.
+- The server owns the timeout and auto-respawns after 10 seconds. If the round is already Finished, the respawn action routes the player to the lobby rather than creating a new participant in a finished round.
+- Death actions are server-validated against the player's eliminated state, accepted action values, and a per-player debounce. The first action is explicitly allowed.
+- Match reset clears stale eliminated state before returning players to the lobby.
+- GitHub Actions run #281 verified the seat-support and death-flow implementation; run #282 verified the first-action debounce correction. Both passed structural tests, Rojo build, place validation, and artifact upload.
+- This remains source/build verification. Vehicle handling, ragdoll seating/contact, and the UI feel still require an Android in-game test.
