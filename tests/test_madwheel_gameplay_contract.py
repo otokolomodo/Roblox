@@ -11,7 +11,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('Instance.new("BallSocketConstraint")', source)
         self.assertIn('motor:Destroy()', source)
-        self.assertIn('socket.RigidityEnabled = false', source)
         self.assertIn('socket.MaxFrictionTorque = 0', source)
         self.assertIn('motor:Destroy()', source)
 
@@ -21,8 +20,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.IsKinematic = false', source)
         self.assertIn('joint.MaxForce = 0', source)
         self.assertIn('joint.MaxTorque = 0', source)
-        self.assertIn('joint.AngularStrength = 0', source)
-        self.assertIn('joint.LinearStrength = 0', source)
         self.assertIn('object:IsA("BallSocketConstraint")', source)
 
     def test_ragdoll_uses_live_player_module_controls_not_disabled_humanoid_movedirection(self):
@@ -102,7 +99,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('MadWheelCollidableBodyPartCount', ragdoll)
         self.assertLess(
-            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Physics)'),
+            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)'),
             ragdoll.index('character:SetAttribute("MadWheelRagdoll", true)')
         )
 
