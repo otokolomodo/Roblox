@@ -61,7 +61,7 @@ end)
 
 local accumulator = 0
 RunService.RenderStepped:Connect(function(dt)
-    local active = player:GetAttribute("InLobby") ~= true and player:GetAttribute("VehicleDestroyed") ~= true
+    local active = player:GetAttribute("InLobby") ~= true and player:GetAttribute("VehicleDestroyed") ~= true and (player:GetAttribute("DriverHP") or 100) > 0
     for _, b in pairs(buttons) do b.Visible = active end
     if not active then
         for key in pairs(held) do held[key] = false end
