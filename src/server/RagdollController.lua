@@ -16,7 +16,14 @@ function RagdollController.EnableRagdoll(character)
 
     for _, part in ipairs(character:GetDescendants()) do
         if part:IsA("BasePart") then
-            part.CanCollide = part.Name ~= "HumanoidRootPart"
+            local accessory = part:FindFirstAncestorOfClass("Accessory")
+            if accessory then
+                part.CanCollide = false
+                part.CanTouch = false
+                part.Massless = true
+            else
+                part.CanCollide = part.Name ~= "HumanoidRootPart"
+            end
         end
     end
 
