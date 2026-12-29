@@ -13,3 +13,5 @@ Use TEAM_TEST GameServer so physics steps execute against unpublished version.
 Use unsandboxed bridge to invoke production module from live TEAM_TEST physics server.
 
 Fix bindable name collision between Script and test bridge.
+
+Sandbox BindableFunction target for secure cross-sandbox physics test callback.
