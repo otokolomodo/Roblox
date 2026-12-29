@@ -42,4 +42,25 @@ function RagdollController.EnableRagdoll(character)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 end
 
+function RagdollController.Recover(character)
+    if not character or not character.Parent then return end
+    for _, item in ipairs(character:GetDescendants()) do
+        if item:IsA("BallSocketConstraint") and item.Name:match("^RagdollJoint_") then
+            item:Destroy()
+        elseif item:IsA("Attachment") and (item.Name:match("^RagdollA0_") or item.Name:match("^RagdollA1_")) then
+            item:Destroy()
+        elseif item:IsA("Motor6D") then
+            item.Enabled = true
+        end
+    end
+
+    character:SetAttribute("MadWheelRagdoll", false)
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid and humanoid.Health > 0 then
+        humanoid.AutoRotate = true
+        humanoid.WalkSpeed = 8
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
+
 return RagdollController
