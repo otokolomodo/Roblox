@@ -84,9 +84,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
         self.assertIn('object.CollisionGroup = "Default"', ragdoll)
 
-    def test_client_camera_tracks_humanoid(self):
+    def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('camera.CameraSubject = humanoid', source)
+        self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
 
 
 if __name__ == "__main__":
