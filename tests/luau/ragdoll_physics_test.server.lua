@@ -21,7 +21,8 @@ end
 
 local function measureLimbResponse(referencePart, movingPart, impulsePart, impulse)
     local before = referencePart.CFrame:ToObjectSpace(movingPart.CFrame)
-    impulsePart:ApplyImpulse(impulse * impulsePart.AssemblyMass)
+    local impulsePoint = impulsePart.Position + impulsePart.CFrame.RightVector * (impulsePart.Size.X * 0.5)
+    impulsePart:ApplyImpulseAtPosition(impulse * impulsePart.AssemblyMass, impulsePoint)
     task.wait(0.65)
     return relativeAngleDegrees(referencePart, movingPart, before)
 end
@@ -102,7 +103,7 @@ description:Destroy()
 expect(rig ~= nil, "Roblox Engine failed to generate an R15 test character")
 rig.Name = "MadWheelPhysicsTestRig"
 rig.Parent = Workspace
-rig:PivotTo(CFrame.new(0, 12, 0))
+rig:PivotTo(CFrame.new(0, 40, 0))
 
 local humanoid = rig:FindFirstChildOfClass("Humanoid")
 local root = rig:FindFirstChild("HumanoidRootPart")
@@ -162,18 +163,20 @@ expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSoc
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 2, "Expected two anti-tunneling foot colliders, found " .. footColliderCount)
 
-task.wait(0.8)
-local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -32))
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(0, 1.2, 70))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(0, 1.2, 70))
+task.wait(0.1)
+local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -70))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(70, 1.2, 0))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-60, 1.2, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
-local headResponse = measureLimbResponse(torso, head, head, Vector3.new(28, 0, 0))
+local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 40, 0))
 
 print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2f deg ankle=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
     armResponse, kneeResponse, ankleResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
-expect(armResponse > 2, "Arm did not articulate independently under impulse")
+expect(armResponse > 5, "Arm did not articulate independently under impulse")
 expect(legResponse > 5, "Leg did not articulate independently under impulse")
-expect(headResponse > 2, "Head did not articulate independently under impulse")
+expect(headResponse > 5, "Head did not articulate independently under impulse")
+
+task.wait(1.5)
 
 local minY = math.huge
 for _, item in ipairs(rig:GetDescendants()) do
