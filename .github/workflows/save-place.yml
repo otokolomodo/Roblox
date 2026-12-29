@@ -1,0 +1,46 @@
+name: Save Place to Roblox (unpublished)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  save-place:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Rojo
+        uses: rojo-rbx/setup-rojo@v1
+        with:
+          version: "7.5.1"
+      - name: Build Roblox place file
+        run: |
+          mkdir -p build
+          rojo build default.project.json --output build/roblox-game.rbxlx
+          test -s build/roblox-game.rbxlx
+      - name: Save unpublished place version
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API}" ]; then
+            echo "::error::Missing repository Actions secret ROBLOX_API"
+            exit 1
+          fi
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Saved" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@build/roblox-game.rbxlx")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Roblox save request failed with HTTP $status"
+            exit 1
+          fi
+          echo "Roblox accepted a save-only place version. It has NOT been published."
