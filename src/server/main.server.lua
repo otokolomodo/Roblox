@@ -190,7 +190,6 @@ local function spawnPlayerVehicle(player, character)
     DamageController.BindVehicle(model)
     DamageController.BindCharacter(character, arenaFloor)
     MatchController.OnSpawn(player, humanoid)
-    task.wait(0.15)
     if humanoid.Parent and humanoid.Health > 0 and chassis.Parent then
         RagdollController.EnableRagdoll(character)
         CombatController.Equip(player, character, weaponName)
