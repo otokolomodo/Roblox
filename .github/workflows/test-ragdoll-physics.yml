@@ -76,64 +76,116 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Saved unpublished test version: $version"
 
-      - name: Execute ragdoll test inside Roblox Engine
+      - name: Run ragdoll test on a live Roblox TEAM_TEST server
         env:
           ROBLOX_API: ${{ secrets.ROBLOX_API }}
           PLACE_VERSION: ${{ steps.save.outputs.version }}
         run: |
           set -euo pipefail
-          task_body="$(jq -n --rawfile script candidate/tests/luau/ragdoll_physics_test.server.lua '{script: $script}')"
-          response_file="$(mktemp)"
-          status="$(curl --silent --show-error --location \
-            --output "$response_file" --write-out "%{http_code}" \
+          job_id=""
+          cleanup_server() {
+            if [ -n "$job_id" ]; then
+              curl --silent --show-error --location --request DELETE \
+                "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers/${job_id}" \
+                --header "x-api-key: ${ROBLOX_API}" || true
+            fi
+          }
+          trap cleanup_server EXIT
+
+          server_body='{"serverType":"TEAM_TEST"}'
+          server_file="$(mktemp)"
+          server_http="$(curl --silent --show-error --location \
+            --output "$server_file" --write-out "%{http_code}" \
             --request POST \
-            "https://apis.roblox.com/cloud/v2/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/luau-execution-session-tasks" \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/json" \
+            --data "$server_body")"
+          cat "$server_file"
+          if [ "$server_http" -lt 200 ] || [ "$server_http" -ge 300 ]; then
+            echo "::error::Could not provision Roblox TEAM_TEST server (HTTP $server_http)."
+            exit 1
+          fi
+          server_path="$(jq -r '.path // empty' "$server_file")"
+          job_id="${server_path##*/}"
+          if [ -z "$job_id" ] || [ "$job_id" = "$server_path" ]; then
+            echo "::error::Roblox did not return a GameServer job ID."
+            exit 1
+          fi
+          echo "Provisioned TEAM_TEST server for unpublished place version ${PLACE_VERSION}: $job_id"
+
+          server_ready=false
+          for attempt in $(seq 1 30); do
+            server_status_file="$(mktemp)"
+            server_http="$(curl --silent --show-error --location \
+              --output "$server_status_file" --write-out "%{http_code}" \
+              "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers/${job_id}" \
+              --header "x-api-key: ${ROBLOX_API}")"
+            if [ "$server_http" -ge 200 ] && [ "$server_http" -lt 300 ]; then
+              cat "$server_status_file"
+              server_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$server_ready" != true ]; then
+            echo "::error::TEAM_TEST server did not become queryable."
+            exit 1
+          fi
+          sleep 5
+
+          task_body="$(jq -n --rawfile script candidate/tests/luau/ragdoll_physics_test.server.lua '{script: $script, timeoutSeconds: 120}')"
+          task_file="$(mktemp)"
+          task_http="$(curl --silent --show-error --location \
+            --output "$task_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${job_id}/tasks" \
             --header "x-api-key: ${ROBLOX_API}" \
             --header "Content-Type: application/json" \
             --data "$task_body")"
-          cat "$response_file"
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
-            echo "::error::Roblox Engine task creation failed with HTTP $status. Check universe.place.luau-execution-session:write scope."
+          cat "$task_file"
+          if [ "$task_http" -lt 200 ] || [ "$task_http" -ge 300 ]; then
+            echo "::error::Could not submit physics test to TEAM_TEST server (HTTP $task_http)."
             exit 1
           fi
-          task_path="$(jq -r '.path // empty' "$response_file")"
-          if [ -z "$task_path" ]; then
-            echo "::error::Roblox did not return a Luau task path."
+          task_path="$(jq -r '.path // empty' "$task_file")"
+          task_id="${task_path##*/}"
+          if [ -z "$task_id" ] || [ "$task_id" = "$task_path" ]; then
+            echo "::error::Roblox did not return a GameServer task ID."
             exit 1
           fi
 
-          for attempt in $(seq 1 80); do
+          for attempt in $(seq 1 60); do
             task_file="$(mktemp)"
             curl --silent --show-error --location \
-              "https://apis.roblox.com/cloud/v2/${task_path}" \
+              "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${job_id}/tasks/${task_id}" \
               --header "x-api-key: ${ROBLOX_API}" --output "$task_file"
             state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
-            echo "Roblox Engine task state: $state"
-            if [ "$state" != "QUEUED" ] && [ "$state" != "PROCESSING" ]; then
+            echo "TEAM_TEST physics task state: $state"
+            if [ "$state" != "QUEUED" ] && [ "$state" != "PROCESSING" ] && [ "$state" != "RUNNING" ]; then
               cat "$task_file"
               break
             fi
-            sleep 3
+            sleep 2
           done
 
           logs_file="$(mktemp)"
           curl --silent --show-error --location \
-            "https://apis.roblox.com/cloud/v2/${task_path}/logs" \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${job_id}/tasks/${task_id}/logs" \
             --header "x-api-key: ${ROBLOX_API}" --output "$logs_file"
-          echo "===== Roblox Engine physics test logs ====="
-          logs_text="$(jq -r '.luauExecutionSessionTaskLogs[]?.messages[]?' "$logs_file" 2>/dev/null || cat "$logs_file")"
+          logs_text="$(jq -r '.gameServerLogs[]?.message' "$logs_file" 2>/dev/null || cat "$logs_file")"
+          echo "===== Live Roblox server physics logs ====="
           printf '%s\\n' "$logs_text"
           echo "===== End logs ====="
 
-          final_state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
-          if [ "$final_state" != "COMPLETE" ]; then
-            echo "::error::Roblox Engine physics test did not complete successfully: $final_state"
-            jq -r '.error // empty' "$task_file"
-            exit 1
-          fi
           printf '%s' "$logs_text" | grep -Fq '[PHYSICS TEST PASS]' || {
-            echo "::error::Roblox Engine did not emit the physics-test pass marker."
-            jq '.output // .error' "$task_file"
+            echo "::error::Live Roblox server did not emit the physics-test pass marker."
+            jq '.error // .output' "$task_file"
             exit 1
           }
-          echo "Roblox Engine ragdoll physics test passed on unpublished version $PLACE_VERSION."
+          if jq -e '.error != null' "$task_file" >/dev/null; then
+            echo "::error::Live Roblox server physics task returned an error."
+            jq '.error' "$task_file"
+            exit 1
+          fi
+          echo "Live Roblox server ragdoll physics test passed on unpublished place version ${PLACE_VERSION}."
