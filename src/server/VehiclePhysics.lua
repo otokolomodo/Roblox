@@ -86,7 +86,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
                     local differentialAmount = math.clamp(config.TurnAcceleration / 90, 0.2, 0.4)
                     differential = 1 + steer * side * differentialAmount * travelDirection
                 end
-                local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius * differential
+                local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius * differential
                 hinge.AngularVelocity = targetSpeed
                 local braking = brake > 0 or speedLimited
                 local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / drivenWheelCount * 1.1
