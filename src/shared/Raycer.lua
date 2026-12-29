@@ -305,7 +305,18 @@ local function stepVehicle(
 	steerInput: number
 )
 	const seat = vehicle.seat
-	const config = vehicle.config
+	const now = os.clock()
+	const baseConfig = vehicle.config
+	local config = baseConfig
+	if driving and now < (vehicle.car:GetAttribute("TurboUntil") or 0) then
+		config = table.clone(baseConfig)
+		config.MAX_SPEED *= 1.35
+		config.ACCELERATION *= 1.6
+	end
+	const drifting = driving and now < (vehicle.car:GetAttribute("DriftUntil") or 0)
+	const slippery = driving and now < (vehicle.car:GetAttribute("SlipperyUntil") or 0)
+	const gripMultiplier = if slippery then 0.2 elseif drifting then 0.5 else 1
+	const slipMultiplier = if slippery then 0.25 elseif drifting then 0.55 else 1
 	const frame = seat.CFrame * vehicle.frame
 	const up = frame.UpVector
 	const velocity = seat.AssemblyLinearVelocity
@@ -331,7 +342,7 @@ local function stepVehicle(
 	const stiffness = wheelMass * (2 * math.pi * config.SUSPENSION_FREQUENCY) ^ 2
 	const damping = 2 * config.SUSPENSION_DAMPING * math.sqrt(stiffness * wheelMass)
 	const travel = config.SUSPENSION_TRAVEL
-	const slipRate = math.min(config.SLIP_RATE, 0.5 / dt) -- One frame never pushes past zero slip
+	const slipRate = math.min(config.SLIP_RATE * slipMultiplier, 0.5 / dt) -- One frame never pushes past zero slip
 
 	rayParams.FilterDescendantsInstances = { vehicle.car }
 	const hits: { [Wheel]: RaycastResult } = {}
@@ -388,6 +399,10 @@ local function stepVehicle(
 		+ (config.ENGINE_MAX_PITCH - config.ENGINE_IDLE_PITCH) * speedFraction
 
 	if not driving then return end
+
+	if now < (vehicle.car:GetAttribute("WheelieGuardUntil") or 0) then
+		totalTorque += frame.RightVector * mass * 8
+	end
 
 	vehicle.flipTime = if up.Y < 0.2 then vehicle.flipTime + dt else 0
 	if vehicle.flipTime > config.FLIP_DELAY then
@@ -542,8 +557,18 @@ function Raycer.initClient(options: ClientOptions?)
 			local driving = humanoid ~= nil and vehicle.seat.Occupant == humanoid
 			drivingAny = drivingAny or driving
 			setDriving(vehicle, driving)
-			-- The seat carries the driver's input, so other cars' wheels steer from their own seats
 			if driving then
+				if Players.LocalPlayer:GetAttribute("DriveCameraLock") == true then
+					local camera = workspace.CurrentCamera
+					local cameraLook = camera and camera.CFrame.LookVector * Vector3.new(1, 0, 1)
+					local vehicleLook = (vehicle.seat.CFrame * vehicle.frame).LookVector * Vector3.new(1, 0, 1)
+					if cameraLook and cameraLook.Magnitude > 0.01 and vehicleLook.Magnitude > 0.01 then
+						local targetYaw = math.atan2(-cameraLook.X, -cameraLook.Z)
+						local currentYaw = math.atan2(-vehicleLook.X, -vehicleLook.Z)
+						local delta = math.atan2(math.sin(targetYaw - currentYaw), math.cos(targetYaw - currentYaw))
+						driverSteer = math.clamp(delta / math.rad(42), -1, 1)
+					end
+				end
 				vehicle.seat.ThrottleFloat = driverThrottle
 				vehicle.seat.SteerFloat = driverSteer
 			end
