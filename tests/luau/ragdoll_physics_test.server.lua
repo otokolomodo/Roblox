@@ -52,7 +52,23 @@ floor.Anchored = true
 floor.Size = Vector3.new(160, 4, 160)
 floor.Position = Vector3.new(0, -2, 0)
 floor.Material = Enum.Material.Concrete
+floor.CanCollide = true
+floor.CollisionGroup = "Default"
 floor.Parent = Workspace
+
+local collisionProbe = Instance.new("Part")
+collisionProbe.Name = "FloorCollisionProbe"
+collisionProbe.Anchored = false
+collisionProbe.CanCollide = true
+collisionProbe.Size = Vector3.new(2, 2, 2)
+collisionProbe.CollisionGroup = "Default"
+collisionProbe.Position = Vector3.new(40, 20, 0)
+collisionProbe.Parent = Workspace
+task.wait(1.8)
+local collisionProbeBottom = collisionProbe.Position.Y - collisionProbe.Size.Y * 0.5
+print(string.format("[PHYSICS TEST] Floor collision probe: bottom=%.2f velocity=%.2f", collisionProbeBottom, collisionProbe.AssemblyLinearVelocity.Magnitude))
+expect(collisionProbeBottom > -0.5, "A normal collidable part also fell through the test floor")
+collisionProbe:Destroy()
 
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
@@ -68,11 +84,12 @@ local torso = rig:FindFirstChild("UpperTorso")
 local leftUpperArm = rig:FindFirstChild("LeftUpperArm")
 local leftHand = rig:FindFirstChild("LeftHand")
 local lowerTorso = rig:FindFirstChild("LowerTorso")
+local rightUpperLeg = rig:FindFirstChild("RightUpperLeg")
 local rightLowerLeg = rig:FindFirstChild("RightLowerLeg")
 local rightFoot = rig:FindFirstChild("RightFoot")
 local head = rig:FindFirstChild("Head")
 
-expect(humanoid and root and torso and leftUpperArm and leftHand and lowerTorso and rightLowerLeg and rightFoot and head,
+expect(humanoid and root and torso and leftUpperArm and leftHand and lowerTorso and rightUpperLeg and rightLowerLeg and rightFoot and head,
     "Generated R15 rig is missing required body parts")
 
 local animationCount, motorCount, socketCount = 0, 0, 0
@@ -110,13 +127,15 @@ expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 
 task.wait(0.8)
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -32))
-local legResponse = measureLimbResponse(lowerTorso, rightLowerLeg, rightFoot, Vector3.new(0, 0.8, 32))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(0, 1.2, 70))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(0, 1.2, 70))
+local legResponse = math.max(kneeResponse, ankleResponse)
 local headResponse = measureLimbResponse(torso, head, head, Vector3.new(28, 0, 0))
 
-print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg leg=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
-    armResponse, legResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
+print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2f deg ankle=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
+    armResponse, kneeResponse, ankleResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
 expect(armResponse > 2, "Arm did not articulate independently under impulse")
-expect(legResponse > 2, "Leg did not articulate independently under impulse")
+expect(legResponse > 5, "Leg did not articulate independently under impulse")
 expect(headResponse > 2, "Head did not articulate independently under impulse")
 
 local minY = math.huge
@@ -126,6 +145,15 @@ for _, item in ipairs(rig:GetDescendants()) do
     end
 end
 print(string.format("[PHYSICS TEST] Lowest collidable body point: %.2f", minY))
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
+        local bottom = item.Position.Y - item.Size.Y * 0.5
+        if bottom < -0.5 then
+            print(string.format("[PHYSICS TEST] BELOW FLOOR: %s bottom=%.2f group=%s velocity=%.2f",
+                item.Name, bottom, item.CollisionGroup, item.AssemblyLinearVelocity.Magnitude))
+        end
+    end
+end
 expect(minY > -2.5, "Ragdoll body fell through the test floor")
 
 print(string.format("[PHYSICS TEST PASS] AJU=%d Motor6D=%d activeSockets=%d collidableParts=%d arm=%.2f leg=%.2f head=%.2f",
