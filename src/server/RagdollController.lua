@@ -39,15 +39,48 @@ function RagdollController.EnableRagdoll(character)
             attachment1.CFrame = joint.C1
             attachment1.Parent = joint.Part1
 
+            -- Keep adjacent body segments from colliding at the joint. Without
+            -- this, loose limbs can snag each other and violently jitter.
+            local noJointCollision = Instance.new("NoCollisionConstraint")
+            noJointCollision.Name = "RagdollNoJointCollision_" .. joint.Name
+            noJointCollision.Part0 = joint.Part0
+            noJointCollision.Part1 = joint.Part1
+            noJointCollision.Parent = joint.Parent
+
             local socket = Instance.new("BallSocketConstraint")
             socket.Name = "RagdollJoint_" .. joint.Name
             socket.Attachment0 = attachment0
             socket.Attachment1 = attachment1
+            -- Use loose, joint-specific ranges so the body collapses naturally
+            -- instead of behaving like a stiff Roblox avatar with short hinges.
+            local jointName = joint.Name
             socket.LimitsEnabled = true
-            socket.UpperAngle = 48
             socket.TwistLimitsEnabled = true
-            socket.TwistLowerAngle = -35
-            socket.TwistUpperAngle = 35
+            if jointName == "Neck" then
+                socket.UpperAngle = 55
+                socket.TwistLowerAngle = -55
+                socket.TwistUpperAngle = 55
+            elseif jointName == "Waist" or jointName == "Root" then
+                socket.UpperAngle = 65
+                socket.TwistLowerAngle = -60
+                socket.TwistUpperAngle = 60
+            elseif jointName == "LeftShoulder" or jointName == "RightShoulder"
+                or jointName == "LeftHip" or jointName == "RightHip" then
+                socket.UpperAngle = 100
+                socket.TwistLowerAngle = -85
+                socket.TwistUpperAngle = 85
+            elseif jointName == "LeftElbow" or jointName == "RightElbow"
+                or jointName == "LeftKnee" or jointName == "RightKnee" then
+                socket.UpperAngle = 125
+                socket.TwistLowerAngle = -20
+                socket.TwistUpperAngle = 20
+            else
+                socket.UpperAngle = 100
+                socket.TwistLowerAngle = -75
+                socket.TwistUpperAngle = 75
+            end
+            socket.MaxFrictionTorque = 0
+            socket.Restitution = 0
             socket.Parent = joint.Parent
             joint.Enabled = false
         end
