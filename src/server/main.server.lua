@@ -1,26 +1,71 @@
--- MadWheel vertical slice: circular arena + persistent physical character ragdoll.
--- Optional gameplay systems are deliberately not loaded in this build.
+-- MadWheel vertical slice: circular arena + physics ragdoll with player-driven locomotion.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local ARENA_RADIUS = 100
 local ARENA_THICKNESS = 4
 local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
 local RESPAWN_DELAY = 4
+local RAGDOLL_SPEED = 22
+local DRIVE_RESPONSE = 5
+local JUMP_IMPULSE = 42
 
 Players.CharacterAutoLoads = false
-
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
 
--- Build the arena before loading any player character. A failure in optional
--- gameplay systems must never leave players spawning into an empty void.
-local previousArena = Workspace:FindFirstChild("GeneratedArena")
-if previousArena then
-    previousArena:Destroy()
+local inputEvent = ReplicatedStorage:FindFirstChild("MadWheelRagdollInput")
+if not inputEvent then
+    inputEvent = Instance.new("RemoteEvent")
+    inputEvent.Name = "MadWheelRagdollInput"
+    inputEvent.Parent = ReplicatedStorage
 end
 
+local driveStates = {}
+inputEvent.OnServerEvent:Connect(function(player, action, value)
+    local state = driveStates[player]
+    if not state then return end
+    if action == "move" and typeof(value) == "Vector3" then
+        local flat = Vector3.new(value.X, 0, value.Z)
+        state.direction = flat.Magnitude > 1 and flat.Unit or flat
+    elseif action == "jump" then
+        local now = os.clock()
+        if now - state.lastJump < 0.65 then return end
+        state.lastJump = now
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {character}
+        if Workspace:Raycast(root.Position, Vector3.new(0, -4.5, 0), params) then
+            root:ApplyImpulse(Vector3.new(0, root.AssemblyMass * JUMP_IMPULSE, 0))
+        end
+    end
+end)
+
+RunService.Heartbeat:Connect(function()
+    for player, state in pairs(driveStates) do
+        local root = state.root
+        if not root or not root.Parent then
+            driveStates[player] = nil
+            continue
+        end
+        local velocity = root.AssemblyLinearVelocity
+        local target = state.direction * RAGDOLL_SPEED
+        local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+        local acceleration = (target - horizontal) * DRIVE_RESPONSE
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * root.AssemblyMass
+        if force.Magnitude > 45000 then force = force.Unit * 45000 end
+        state.force.Force = force
+    end
+end)
+
+local previousArena = Workspace:FindFirstChild("GeneratedArena")
+if previousArena then previousArena:Destroy() end
 local arena = Instance.new("Folder")
 arena.Name = "GeneratedArena"
 arena.Parent = Workspace
@@ -55,27 +100,31 @@ end
 local function spawnRagdoll(player, character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
-    if not humanoid or not root or player.Character ~= character then
-        return
-    end
-
+    if not humanoid or not root or player.Character ~= character then return end
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.MaxHealth = 100
     humanoid.Health = 100
+    character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
+    task.wait(0.35)
+    if player.Character ~= character or humanoid.Health <= 0 then return end
 
-    local spawnIndex = (player.UserId % #spawnCFrames) + 1
-    character:PivotTo(spawnCFrames[spawnIndex])
-
-    -- Let the avatar finish assembling before replacing its Motor6D rig.
-    task.wait(0.2)
-    if player.Character ~= character or humanoid.Health <= 0 then
-        return
+    if RagdollController.EnableRagdoll(character) then
+        local attachment = Instance.new("Attachment")
+        attachment.Name = "MW_DriveAttachment"
+        attachment.Parent = root
+        local force = Instance.new("VectorForce")
+        force.Name = "MW_RagdollDrive"
+        force.Attachment0 = attachment
+        force.RelativeTo = Enum.ActuatorRelativeTo.World
+        force.ApplyAtCenterOfMass = true
+        force.Force = Vector3.zero
+        force.Parent = root
+        driveStates[player] = {root = root, force = force, direction = Vector3.zero, lastJump = 0}
     end
 
-    RagdollController.EnableRagdoll(character)
-
     humanoid.Died:Connect(function()
+        driveStates[player] = nil
         task.delay(RESPAWN_DELAY, function()
             if player.Parent == Players and player.Character == character then
                 player:LoadCharacter()
@@ -92,8 +141,6 @@ local function onPlayerAdded(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
-for _, player in ipairs(Players:GetPlayers()) do
-    onPlayerAdded(player)
-end
-
-print("[MadWheel] Arena floor created; persistent physical ragdoll-only test build loaded.")
+Players.PlayerRemoving:Connect(function(player) driveStates[player] = nil end)
+for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
+print("[MadWheel] Arena + AJU/legacy physics ragdoll + physical input drive ready.")
