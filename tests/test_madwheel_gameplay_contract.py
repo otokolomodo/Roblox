@@ -193,7 +193,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
     def test_upright_torque_restores_tilt_and_jump_is_grounded_and_bounded(self):
         physics = read_source(SERVER / "VehiclePhysics.lua")
         skill = read_source(SERVER / "SkillController.lua")
-        self.assertIn('Vector3.yAxis:Cross(chassis.CFrame.UpVector)', physics)
+        self.assertIn('chassis.CFrame.UpVector:Cross(Vector3.yAxis)', physics)
         self.assertIn('chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5', physics)
         self.assertIn('mass * 22', skill)
         self.assertIn('ground.Instance.Name ~= "ArenaFloor"', skill)
