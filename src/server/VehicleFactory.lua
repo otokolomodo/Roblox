@@ -212,7 +212,9 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.Parent = model
 
         local wheelMount = carrier
-        if corner.name:sub(1, 1) == "F" then
+        local isFrontWheel = corner.name:sub(1, 1) == "F"
+        local isWheelchair = config.DisplayName == "Wheelchair"
+        if isFrontWheel then
             local knuckle = Instance.new("Part")
             knuckle.Name = "SteerKnuckle_" .. corner.name
             knuckle.Size = Vector3.new(0.3, 0.3, 0.3)
@@ -237,17 +239,22 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
             knuckleSteer.SecondaryAxis = Vector3.xAxis
             knuckleSteer.Parent = knuckle
 
-            local steeringServo = Instance.new("HingeConstraint")
-            steeringServo.Name = "SteeringServo_" .. corner.name
-            steeringServo.Attachment0 = carrierSteer
-            steeringServo.Attachment1 = knuckleSteer
-            steeringServo.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Servo
-            steeringServo.LimitsEnabled = true
-            steeringServo.LowerAngle = -30
-            steeringServo.UpperAngle = 30
-            steeringServo.AngularSpeed = 4
-            steeringServo.ServoMaxTorque = math.max(config.Mass * config.TurnAcceleration, 2000)
-            steeringServo.Parent = carrier
+            local steeringPivot = Instance.new("HingeConstraint")
+            steeringPivot.Name = isWheelchair and ("CasterSwivel_" .. corner.name) or ("SteeringServo_" .. corner.name)
+            steeringPivot.Attachment0 = carrierSteer
+            steeringPivot.Attachment1 = knuckleSteer
+            if isWheelchair then
+                steeringPivot.ActuatorType = Enum.ActuatorType.None
+                steeringPivot.LimitsEnabled = false
+            else
+                steeringPivot.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Servo
+                steeringPivot.LimitsEnabled = true
+                steeringPivot.LowerAngle = -30
+                steeringPivot.UpperAngle = 30
+                steeringPivot.AngularSpeed = 4
+                steeringPivot.ServoMaxTorque = math.max(config.Mass * config.TurnAcceleration, 2000)
+            end
+            steeringPivot.Parent = carrier
             wheelMount = knuckle
         end
 
@@ -267,10 +274,12 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hinge.Name = "WheelMotor_" .. corner.name
         hinge.Attachment0 = carrierAxle
         hinge.Attachment1 = wheelAxle
-        hinge.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Motor
+        local driveWheel = not (isWheelchair and isFrontWheel)
+        hinge.ActuatorType = (isPreview or not driveWheel) and Enum.ActuatorType.None or Enum.ActuatorType.Motor
         hinge.AngularVelocity = 0
         hinge:SetAttribute("WheelRadius", wheelRadius)
-        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 4 * 1.1, 250)
+        local drivenWheelCount = isWheelchair and 2 or 4
+        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / drivenWheelCount * 1.1, 250)
         hinge.MotorMaxAcceleration = 120
         hinge.Parent = wheelMount
 
