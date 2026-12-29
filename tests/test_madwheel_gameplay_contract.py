@@ -99,6 +99,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
         self.assertIn('object.CollisionGroup = "Default"', ragdoll)
 
+    def test_mobile_jump_has_an_explicit_touch_action_when_humanoid_jump_is_disabled(self):
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('ContextActionService:BindAction("MadWheelJump"', client)
+        self.assertIn('true, Enum.KeyCode.Space', client)
+        self.assertIn('ContextActionService:SetTitle("MadWheelJump", "JUMP")', client)
+        self.assertIn('inputEvent:FireServer("jump")', client)
+        self.assertIn('humanoid.JumpPower = 0', ragdoll)
+        self.assertNotIn('UserInputService.JumpRequest', client)
+
     def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
