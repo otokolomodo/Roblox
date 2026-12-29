@@ -16,6 +16,7 @@ local JUMP_IMPULSE = 42
 
 Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
+local AvatarRagdollFactory = require(script.Parent:WaitForChild("AvatarRagdollFactory"))
 
 local inputEvent = ReplicatedStorage:FindFirstChild("MadWheelRagdollInput")
 if not inputEvent then
@@ -204,35 +205,16 @@ local function spawnRagdoll(player, character)
     end)
 end
 
--- Build a fresh R15 model from each player's own avatar description.
--- This replaces the default Player:LoadCharacter() spawn path.
+-- Replace the default spawn model with a freshly generated per-player avatar model.
+-- AvatarRagdollFactory preserves each player's own avatar appearance on an R15 rig.
 loadAvatarRagdollCharacter = function(player)
     if player.Parent ~= Players then return end
 
-    local descriptionOk, description = pcall(function()
-        return Players:GetHumanoidDescriptionFromUserIdAsync(player.UserId)
+    local ok, character = pcall(function()
+        return AvatarRagdollFactory.Create(player)
     end)
-    if not descriptionOk or not description then
-        warn(string.format("[MadWheel] Could not load avatar description for %s (%d): %s",
-            player.Name, player.UserId, tostring(description)))
-        task.delay(5, function()
-            if player.Parent == Players and not player.Character then
-                task.spawn(loadAvatarRagdollCharacter, player)
-            end
-        end)
-        return
-    end
-
-    local modelOk, character = pcall(function()
-        return Players:CreateHumanoidModelFromDescriptionAsync(
-            description,
-            Enum.HumanoidRigType.R15
-        )
-    end)
-    description:Destroy()
-
-    if not modelOk or not character then
-        warn(string.format("[MadWheel] Could not build ragdoll avatar model for %s (%d): %s",
+    if not ok or not character then
+        warn(string.format("[MadWheel] Could not create ragdoll avatar for %s (%d): %s",
             player.Name, player.UserId, tostring(character)))
         task.delay(5, function()
             if player.Parent == Players and not player.Character then
@@ -242,15 +224,10 @@ loadAvatarRagdollCharacter = function(player)
         return
     end
 
-    character.Name = player.Name
-    character:SetAttribute("MadWheelAvatarUserId", player.UserId)
-    character:SetAttribute("MadWheelRagdollModel", true)
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid then humanoid.DisplayName = player.DisplayName end
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     character.Parent = Workspace
     player.Character = character
-    print(string.format("[MadWheel] Created per-player R15 ragdoll avatar model: %s (%d)",
+    print(string.format("[MadWheel] Replaced default spawn with player avatar ragdoll model: %s (%d)",
         player.Name, player.UserId))
 end
 
