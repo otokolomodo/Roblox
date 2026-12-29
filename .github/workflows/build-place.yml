@@ -17,9 +17,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Install Rojo
-        uses: rojo-rbx/setup-rojo@v1
+        uses: notthebestdev/setup-rojo@v1
         with:
-          version: "7.5.1"
+          version: "v7.8.1"
       - name: Build Roblox place file
         run: |
           mkdir -p build
