@@ -125,3 +125,8 @@ The recent experimental motor sign flip was reverted. With the axle along +X and
 - A-Chassis Drive.luau explicitly uses GuiService.TouchControlsEnabled = false in mobile mode before presenting its own mobile interface.
 - MadWheel now uses the same Roblox CoreGui switch only while mounted: GuiService.TouchControlsEnabled = not active. This removes the default CoreGui movement thumbstick/buttons; the only vehicle movement UI is the custom left joystick. It is restored in the lobby.
 - The previous PlayerModule Controls:Disable approach was removed because it was not the strongest evidence-based way to hide the CoreGui controls.
+
+
+### Asset loading fallback
+- Loader now tries AssetService:LoadAssetAsync when third-party loading is enabled, then falls back to InsertService:LoadAsset for assets already added to the experience creator's inventory.
+- If the assets are not in inventory and third-party loading remains disabled, the loader reports the exact asset ID and does not restore primitive placeholder bodies. The creator can use the Creator Store links above and select Get Model / Get MeshPart to add the assets to inventory.
