@@ -387,6 +387,16 @@ class MobileDrivingControlRegressionTests(unittest.TestCase):
         self.assertIn("headingError", physics)
 
 
+class SeatedRagdollPoseTests(unittest.TestCase):
+    def test_mounted_ragdoll_folds_hips_and_knees_before_socket_creation(self):
+        source = read_source(SERVER / "RagdollController.lua")
+        self.assertIn('jointName == "LeftHip" or jointName == "RightHip"', source)
+        self.assertIn('jointName == "LeftKnee" or jointName == "RightKnee"', source)
+        self.assertIn("math.rad(78)", source)
+        self.assertIn("math.rad(-92)", source)
+        self.assertLess(source.index("math.rad(78)"), source.index('Instance.new("BallSocketConstraint")'))
+
+
 class DriverMountCollisionSupportTests(unittest.TestCase):
     def test_vehicle_has_a_collidable_seat_support_separate_from_chassis(self):
         factory = read_source(SERVER / "VehicleFactory.lua")
