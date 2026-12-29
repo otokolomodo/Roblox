@@ -1,0 +1,53 @@
+-- Contextual touch controls for vehicle skills and the lasso.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local skillEvent = ReplicatedStorage:WaitForChild("UseVehicleSkill")
+local lassoEvent = ReplicatedStorage:WaitForChild("UseLasso")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "MadWheelCombatControls"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 10
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function makeActionButton(name, text, position, color)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Size = UDim2.fromOffset(116, 58)
+    button.Position = position
+    button.AnchorPoint = Vector2.new(1, 1)
+    button.BackgroundColor3 = color
+    button.BackgroundTransparency = 0.12
+    button.Text = text
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.TextScaled = true
+    button.Font = Enum.Font.GothamBold
+    button.Visible = false
+    button.Parent = gui
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = button
+    return button
+end
+
+local skillButton = makeActionButton("SkillButton", "SKILL", UDim2.new(1, -18, 1, -22), Color3.fromRGB(0, 135, 170))
+local lassoButton = makeActionButton("LassoButton", "LASSO", UDim2.new(1, -18, 1, -92), Color3.fromRGB(170, 105, 25))
+
+skillButton.Activated:Connect(function()
+    skillEvent:FireServer()
+end)
+
+lassoButton.Activated:Connect(function()
+    lassoEvent:FireServer()
+end)
+
+local function refresh()
+    skillButton.Visible = player:GetAttribute("ActiveSkill") ~= nil
+    lassoButton.Visible = player:GetAttribute("SelectedWeapon") == "Lasso"
+end
+
+player:GetAttributeChangedSignal("ActiveSkill"):Connect(refresh)
+player:GetAttributeChangedSignal("SelectedWeapon"):Connect(refresh)
+refresh()
