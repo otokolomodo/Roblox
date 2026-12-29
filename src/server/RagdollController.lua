@@ -81,7 +81,6 @@ function RagdollController.EnableRagdoll(character)
             socket.TwistUpperAngle = upperTwist
             socket.MaxFrictionTorque = 0
             socket.Restitution = 0
-            socket.RigidityEnabled = false
             socket.Parent = character
             table.insert(physicalSockets, socket)
             physicalJointCount += 1
@@ -146,7 +145,6 @@ function RagdollController.EnableRagdoll(character)
     -- enter force-free mode; this is the documented AJU ragdoll transition.
     for _, socket in ipairs(physicalSockets) do
         socket.Enabled = true
-        socket.RigidityEnabled = false
         socket.MaxFrictionTorque = 0
     end
 
