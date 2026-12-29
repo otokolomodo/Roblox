@@ -5,6 +5,8 @@ local weldParts
 local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Raycer = require(ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("Raycer"))
 
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
@@ -93,7 +95,7 @@ local function attachCreatorStoreVisual(model, chassis, config)
     local pivotToBounds = pivot:ToObjectSpace(boundsCFrame)
     local targetBounds = chassis.CFrame * CFrame.new(0, config.SeatOffsetY - 0.35, 0)
     visual:PivotTo(targetBounds * pivotToBounds:Inverse())
-    visual.Parent = model
+    visual.Parent = model:FindFirstChild("Body") or model
 
     local partCount = 0
     for _, item in ipairs(visual:GetDescendants()) do
@@ -135,7 +137,7 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     part.CanTouch = true
     part.Massless = true
     part.CFrame = root.CFrame * CFrame.new(offset) * (rotation or CFrame.identity)
-    part.Parent = model
+    part.Parent = model:FindFirstChild("Body") or model
     weldParts(root, part)
     return part
 end
@@ -228,281 +230,102 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         player:SetAttribute("VehicleDestroyed", false)
     end
 
-    local chassis = Instance.new("Part")
-    chassis.Name = "Chassis"
-    chassis.Size = config.ChassisSize
-    chassis.Color = config.BodyColor
-    chassis.Material = Enum.Material.Metal
-    chassis.Anchored = false
-    chassis.CanCollide = not isPreview
-    chassis.CanTouch = not isPreview
-    local chassisVolume = config.ChassisSize.X * config.ChassisSize.Y * config.ChassisSize.Z
-    local physicalDensity = math.clamp(config.Mass / chassisVolume, 0.1, 100)
-    chassis.CustomPhysicalProperties = PhysicalProperties.new(physicalDensity, config.Traction, 0.15, 1, 1)
-    chassis.CFrame = spawnCFrame
-    chassis.Parent = model
-    model.PrimaryPart = chassis
+    -- Raycer is the single vehicle physics system for every MadWheel vehicle.
+    -- Its required model contract is DriveSeat + Wheels/FL,FR,RL,RR + optional Body.
+    local driveSeat = Instance.new("VehicleSeat")
+    driveSeat.Name = "DriveSeat"
+    driveSeat.Size = Vector3.new(2, 0.5, 2)
+    driveSeat.CFrame = spawnCFrame
+    driveSeat.Transparency = 1
+    driveSeat.Anchored = false
+    driveSeat.CanCollide = false
+    driveSeat.CanTouch = true
+    driveSeat.CanQuery = false
+    driveSeat.Massless = false
+    driveSeat.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0.2, 1, 1)
+    driveSeat.MaxSpeed = 0
+    driveSeat.Torque = 0
+    driveSeat.TurnSpeed = 0
+    driveSeat.Parent = model
+    model.PrimaryPart = driveSeat
 
-    addVehicleBody(model, chassis, config)
+    local body = Instance.new("Folder")
+    body.Name = "Body"
+    body.Parent = model
 
-    -- A dedicated collidable support surface keeps the mounted ragdoll from
-    -- falling through non-collidable cosmetic body panels. It is welded to
-    -- the chassis but intentionally is not included in body-vs-chassis
-    -- NoCollisionConstraints created by the driver mount code.
-    local seatSupport = Instance.new("Part")
-    seatSupport.Name = "DriverSeatSupport"
-    seatSupport.Size = Vector3.new(
-        math.min(config.ChassisSize.X * 0.72, 3.5),
-        0.32,
-        math.min(config.ChassisSize.Z * 0.58, 3.0)
-    )
-    seatSupport.Transparency = 1
-    seatSupport.Anchored = false
-    seatSupport.CanCollide = not isPreview
-    seatSupport.CanTouch = false
-    seatSupport.Massless = true
-    seatSupport.CFrame = chassis.CFrame * CFrame.new(0, config.SeatOffsetY - 0.72, 0)
-    seatSupport.Parent = model
-    weldParts(chassis, seatSupport)
+    local footprint = Instance.new("Part")
+    footprint.Name = "BodyFootprint"
+    footprint.Size = config.ChassisSize
+    footprint.CFrame = driveSeat.CFrame
+    footprint.Transparency = 1
+    footprint.Anchored = false
+    footprint.CanCollide = false
+    footprint.CanTouch = false
+    footprint.CanQuery = false
+    footprint.Massless = true
+    footprint.Parent = body
 
-    -- Four independent wheel modules: vertical suspension travel,
-    -- spring/damper support, and powered axle hinges for real tire contact.
-    local halfWheelX = config.ChassisSize.X * 0.48
-    local halfWheelZ = config.ChassisSize.Z * 0.36
-    local springStiffness = config.Mass * workspace.Gravity / 0.6
-    -- Slightly over-critical damping reduces repeated chassis bounce after impacts.
-    local springDamping = 2 * math.sqrt(springStiffness * config.Mass / 4) * 1.1
+    local wheels = Instance.new("Folder")
+    wheels.Name = "Wheels"
+    wheels.Parent = model
+    local wheelRadius = config.WheelRadius or 0.85
+    local wheelWidth = config.WheelWidth or 0.42
+    local halfX = math.max(config.ChassisSize.X * 0.5 - wheelWidth * 0.5, 1.1)
+    local halfZ = math.max(config.ChassisSize.Z * 0.5 - wheelRadius * 0.45, 1.1)
+    local wheelY = -(config.ChassisSize.Y * 0.5 + 0.15)
     for _, corner in ipairs({
-        {name = "FL", x = -halfWheelX, z = -halfWheelZ},
-        {name = "FR", x = halfWheelX, z = -halfWheelZ},
-        {name = "RL", x = -halfWheelX, z = halfWheelZ},
-        {name = "RR", x = halfWheelX, z = halfWheelZ},
+        {name = "FL", x = -halfX, z = -halfZ},
+        {name = "FR", x = halfX, z = -halfZ},
+        {name = "RL", x = -halfX, z = halfZ},
+        {name = "RR", x = halfX, z = halfZ},
     }) do
-        local wheelRadius = 0.95
-        if config.DisplayName == "Trash Can" then
-            wheelRadius = 1.15
-        elseif config.DisplayName == "Wheelchair" then
-            wheelRadius = corner.name:sub(1, 1) == "R" and 1.65 or 0.48
-        elseif config.DisplayName == "Gaming Chair" then
-            wheelRadius = 0.55
-        elseif config.DisplayName == "Shopping Cart" then
-            wheelRadius = 0.45
-        elseif config.DisplayName == "Lawnmower" then
-            wheelRadius = corner.name:sub(1, 1) == "R" and 0.9 or 0.72
-        elseif config.DisplayName == "Sitting Closet" then
-            wheelRadius = 0.75
-        end
-        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.24 or (config.DisplayName == "Wheelchair" and corner.name:sub(1, 1) == "F" and 0.22 or 0.42)
-        local wheelCenter = Vector3.new(corner.x, wheelRadius - (config.ChassisSize.Y / 2 + 1.0), corner.z)
-        local carrier = Instance.new("Part")
-        carrier.Name = "WheelCarrier_" .. corner.name
-        carrier.Size = Vector3.new(0.3, 0.3, 0.3)
-        carrier.Transparency = 1
-        carrier.Anchored = false
-        carrier.CanCollide = false
-        carrier.CanTouch = false
-        carrier.Massless = false
-        carrier.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.8, 0.02, 1, 1)
-        carrier.CFrame = chassis.CFrame * CFrame.new(wheelCenter)
-        carrier.Parent = model
-
-        local chassisSlide = Instance.new("Attachment")
-        chassisSlide.Name = "SuspensionSlide_" .. corner.name
-        chassisSlide.Position = wheelCenter
-        chassisSlide.Axis = Vector3.yAxis
-        chassisSlide.SecondaryAxis = Vector3.xAxis
-        chassisSlide.Parent = chassis
-
-        local carrierSlide = Instance.new("Attachment")
-        carrierSlide.Name = "CarrierSlide_" .. corner.name
-        carrierSlide.Axis = -Vector3.yAxis
-        carrierSlide.SecondaryAxis = Vector3.xAxis
-        carrierSlide.Parent = carrier
-
-        local travel = Instance.new("PrismaticConstraint")
-        travel.Name = "SuspensionTravel_" .. corner.name
-        travel.Attachment0 = chassisSlide
-        travel.Attachment1 = carrierSlide
-        travel.LimitsEnabled = true
-        travel.LowerLimit = -0.25
-        travel.UpperLimit = 0.35
-        travel.Parent = chassis
-
-        local springTop = Instance.new("Attachment")
-        springTop.Name = "SpringTop_" .. corner.name
-        springTop.Position = wheelCenter + Vector3.new(0, 0.5, 0)
-        springTop.Parent = chassis
-
-        local springBottom = Instance.new("Attachment")
-        springBottom.Name = "SpringBottom_" .. corner.name
-        springBottom.Parent = carrier
-
-        local spring = Instance.new("SpringConstraint")
-        spring.Name = "SuspensionSpring_" .. corner.name
-        spring.Attachment0 = springTop
-        spring.Attachment1 = springBottom
-        spring.FreeLength = 0.65
-        spring.Stiffness = springStiffness
-        spring.Damping = springDamping
-        spring.LimitsEnabled = true
-        spring.MinLength = 0.2
-        spring.MaxLength = 0.75
-        spring.MaxForce = config.Mass * workspace.Gravity * 1.5
-        spring.Parent = chassis
-
         local wheel = Instance.new("Part")
-        wheel.Name = "RoadWheel_" .. corner.name
+        wheel.Name = corner.name
         wheel.Shape = Enum.PartType.Cylinder
         wheel.Size = Vector3.new(wheelWidth, wheelRadius * 2, wheelRadius * 2)
         wheel.Material = Enum.Material.Rubber
         wheel.Color = Color3.fromRGB(24, 25, 29)
         wheel.Anchored = false
-        wheel.CanCollide = not isPreview
-        wheel.CanTouch = not isPreview
-        wheel.Massless = false
-        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, math.clamp(config.Traction, 0.1, 2.0), 0.02, 1, 1)
-        wheel.CFrame = carrier.CFrame
-        wheel.Parent = model
-
-        -- The support platform is for the driver's ragdoll, never a tire stop.
-        -- Large wheelchair rear tires otherwise overlap its footprint and can
-        -- repeatedly kick the suspension when the chassis rolls or compresses.
-        local supportNoCollision = Instance.new("NoCollisionConstraint")
-        supportNoCollision.Name = "NoSeatSupportTireCollision_" .. corner.name
-        supportNoCollision.Part0 = seatSupport
-        supportNoCollision.Part1 = wheel
-        supportNoCollision.Parent = model
-
-        local chassisNoCollision = Instance.new("NoCollisionConstraint")
-        chassisNoCollision.Name = "NoChassisTireCollision_" .. corner.name
-        chassisNoCollision.Part0 = chassis
-        chassisNoCollision.Part1 = wheel
-        chassisNoCollision.Parent = model
-
-        local wheelMount = carrier
-        local isFrontWheel = corner.name:sub(1, 1) == "F"
-        local isWheelchair = config.DisplayName == "Wheelchair"
-        if isFrontWheel then
-            local knuckle = Instance.new("Part")
-            knuckle.Name = "SteerKnuckle_" .. corner.name
-            knuckle.Size = Vector3.new(0.3, 0.3, 0.3)
-            knuckle.Transparency = 1
-            knuckle.Anchored = false
-            knuckle.CanCollide = false
-            knuckle.CanTouch = false
-            knuckle.Massless = false
-            knuckle.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.8, 0.02, 1, 1)
-            knuckle.CFrame = carrier.CFrame
-            knuckle.Parent = model
-
-            local carrierSteer = Instance.new("Attachment")
-            carrierSteer.Name = "CarrierSteer_" .. corner.name
-            carrierSteer.Axis = Vector3.yAxis
-            carrierSteer.SecondaryAxis = Vector3.xAxis
-            carrierSteer.Parent = carrier
-
-            local knuckleSteer = Instance.new("Attachment")
-            knuckleSteer.Name = "KnuckleSteer_" .. corner.name
-            knuckleSteer.Axis = Vector3.yAxis
-            knuckleSteer.SecondaryAxis = Vector3.xAxis
-            knuckleSteer.Parent = knuckle
-
-            local steeringPivot = Instance.new("HingeConstraint")
-            steeringPivot.Name = isWheelchair and ("CasterSwivel_" .. corner.name) or ("SteeringServo_" .. corner.name)
-            steeringPivot.Attachment0 = carrierSteer
-            steeringPivot.Attachment1 = knuckleSteer
-            if isWheelchair then
-                steeringPivot.ActuatorType = Enum.ActuatorType.None
-                steeringPivot.LimitsEnabled = false
-            else
-                steeringPivot.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Servo
-                steeringPivot.LimitsEnabled = true
-                steeringPivot.LowerAngle = -30
-                steeringPivot.UpperAngle = 30
-                steeringPivot.AngularSpeed = 4
-                steeringPivot.ServoMaxTorque = math.max(config.Mass * config.TurnAcceleration, 2000)
-            end
-            steeringPivot.Parent = carrier
-            wheelMount = knuckle
-        end
-
-        local carrierAxle = Instance.new("Attachment")
-        carrierAxle.Name = "CarrierAxle_" .. corner.name
-        carrierAxle.Axis = Vector3.xAxis
-        carrierAxle.SecondaryAxis = Vector3.yAxis
-        carrierAxle.Parent = wheelMount
-
-        local wheelAxle = Instance.new("Attachment")
-        wheelAxle.Name = "WheelAxle_" .. corner.name
-        wheelAxle.Axis = Vector3.xAxis
-        wheelAxle.SecondaryAxis = Vector3.yAxis
-        wheelAxle.Parent = wheel
-
-        local hinge = Instance.new("HingeConstraint")
-        hinge.Name = "WheelMotor_" .. corner.name
-        hinge.Attachment0 = carrierAxle
-        hinge.Attachment1 = wheelAxle
-        local driveWheel = not (isWheelchair and isFrontWheel)
-        hinge.ActuatorType = (isPreview or not driveWheel) and Enum.ActuatorType.None or Enum.ActuatorType.Motor
-        hinge.AngularVelocity = 0
-        hinge:SetAttribute("WheelRadius", wheelRadius)
-        local drivenWheelCount = isWheelchair and 2 or 4
-        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / drivenWheelCount * 1.1, 250)
-        -- Avoid snapping a light wheel to its target angular speed in one frame.
-        hinge.MotorMaxAcceleration = 45
-        hinge.Parent = carrier
-
-        local hub = Instance.new("Part")
-        hub.Name = "WheelHub_" .. corner.name
-        hub.Shape = Enum.PartType.Cylinder
-        hub.Size = Vector3.new(wheelWidth * 1.08, wheelRadius * 0.72, wheelRadius * 0.72)
-        hub.Material = Enum.Material.Metal
-        hub.Color = Color3.fromRGB(130, 140, 150)
-        hub.Anchored = false
-        hub.CanCollide = false
-        hub.CanTouch = false
-        hub.Massless = true
-        hub.CFrame = wheel.CFrame
-        hub.Parent = model
-        weldParts(wheel, hub)
+        wheel.CanCollide = false
+        wheel.CanTouch = false
+        wheel.CanQuery = false
+        wheel.Massless = true
+        wheel.CFrame = driveSeat.CFrame * CFrame.new(corner.x, wheelY, corner.z)
+        wheel.Parent = wheels
     end
 
-    local driveAttachment = Instance.new("Attachment")
-    driveAttachment.Name = "DriveAttachment"
-    driveAttachment.Parent = chassis
+    local configObject = Instance.new("ObjectValue")
+    configObject.Name = "Config"
+    local configFolder = ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("RaycerConfigs")
+    local configModuleName = config.DisplayName:gsub("%s+", "")
+    configObject.Value = configFolder:FindFirstChild(configModuleName)
+    assert(configObject.Value and configObject.Value:IsA("ModuleScript"),
+        "Missing Raycer tune for " .. config.DisplayName)
+    configObject.Parent = model
 
-    local driveForce = Instance.new("VectorForce")
-    driveForce.Name = "DriveForce"
-    driveForce.Attachment0 = driveAttachment
-    driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
-    driveForce.ApplyAtCenterOfMass = true
-    driveForce.Parent = chassis
+    addVehicleBody(model, driveSeat, config)
 
-    local steeringTorque = Instance.new("Torque")
-    steeringTorque.Name = "SteeringTorque"
-    steeringTorque.Attachment0 = driveAttachment
-    steeringTorque.RelativeTo = Enum.ActuatorRelativeTo.World
-    steeringTorque.Parent = chassis
-
-    model.Parent = workspace
     if isPreview then
+        model.Parent = workspace
         for _, item in ipairs(model:GetDescendants()) do
             if item:IsA("BasePart") then
                 item.Anchored = true
                 item.CanCollide = false
                 item.CanTouch = false
+                item.CanQuery = false
             end
         end
     else
-        -- Keep every independent tire/knuckle assembly server-authoritative too.
-        for _, item in ipairs(model:GetDescendants()) do
-            if item:IsA("BasePart") and not item.Anchored then
-                local canSetOwnership = item:CanSetNetworkOwnership()
-                if canSetOwnership then item:SetNetworkOwner(nil) end
-            end
+        Raycer.new(model):Init()
+        local hull = body:FindFirstChild("#Hull")
+        if hull and hull:IsA("BasePart") then
+            local volume = math.max(hull.Size.X * hull.Size.Y * hull.Size.Z, 0.01)
+            local targetHullDensity = math.clamp((config.Mass - driveSeat:GetMass()) / volume, 0.01, 100)
+            hull.CustomPhysicalProperties = PhysicalProperties.new(targetHullDensity, 0, 0.2, 100, 1)
         end
+        model.Parent = workspace
     end
-    return model, chassis
+    return model, driveSeat
 end
 
 function VehicleFactory.destroy(vehicleModel)
