@@ -72,7 +72,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.AutoRotate = false', source)
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertIn('animate.Disabled = true', source)
         self.assertIn('track:Stop(0)', source)
@@ -155,10 +155,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertNotIn('joint.Enabled = false', source)
 
-    def test_ragdoll_uses_ragdoll_state_and_disables_getting_up(self):
+    def test_ragdoll_disables_humanoid_state_machine_and_getting_up(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
+        self.assertIn('humanoid.PlatformStand = true', source)
+        self.assertIn('humanoid.EvaluateStateMachine = false', source)
 
 
 if __name__ == "__main__":
