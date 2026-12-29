@@ -297,8 +297,9 @@ RunService.Heartbeat:Connect(function()
                 return Vector3.new(position.X, 0, position.Z).Magnitude > ARENA_RADIUS + 2 or position.Y < -25
             end
             if isOutside(chassis and chassis.Position) or isOutside(root and root.Position) then
-                humanoid.Health = 0
+                -- Record the boundary cause before Health=0 fires Humanoid.Died.
                 MatchController.Eliminate(player, "OutOfBounds")
+                humanoid.Health = 0
             end
         end
     end
