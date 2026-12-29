@@ -6,12 +6,14 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class ArenaOnlyBuildTests(unittest.TestCase):
-    def test_arena_floor_is_created_before_player_characters_load(self):
+    def test_arena_floor_is_created_before_custom_avatar_models_spawn(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
         self.assertIn('arenaFloor.Shape = Enum.PartType.Cylinder', source)
         self.assertIn('arenaFloor.Size = Vector3.new(ARENA_THICKNESS, ARENA_RADIUS * 2, ARENA_RADIUS * 2)', source)
         self.assertIn('arenaFloor.CanCollide = true', source)
-        self.assertLess(source.index('arenaFloor.Parent = arena'), source.index('player:LoadCharacter()'))
+        self.assertLess(source.index('arenaFloor.Parent = arena'), source.index('Players.PlayerAdded:Connect(onPlayerAdded)'))
+        self.assertIn('AvatarRagdollFactory.Create(player)', source)
+        self.assertNotIn('player:LoadCharacter()', source)
         self.assertIn('ARENA_RADIUS = 100', source)
 
     def test_player_spawns_above_floor_and_is_converted_to_ragdoll(self):
