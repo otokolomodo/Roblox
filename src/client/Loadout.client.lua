@@ -144,3 +144,11 @@ deploy.Activated:Connect(function()
 end)
 
 refreshStatus()
+
+local Workspace = game:GetService("Workspace")
+Workspace:GetAttributeChangedSignal("MatchState"):Connect(function()
+    if Workspace:GetAttribute("MatchState") == "Finished" then
+        panel.Visible = true
+        status.Text = "RONDE SELESAI - PILIH LOADOUT BERIKUTNYA"
+    end
+end)
