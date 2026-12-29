@@ -47,3 +47,5 @@ Apply offset impulses while ragdoll is airborne to measure independent articulat
 Test server-side ragdoll drive force and jump impulse in live Roblox physics.
 
 Drive response raised to 12; test mirrors server feedback controller for 0.8s.
+
+Evaluate distributed drive and jump across all physical assemblies.
