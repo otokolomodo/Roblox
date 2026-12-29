@@ -1,4 +1,4 @@
--- Creates the shared physical chassis and four-corner suspension for every vehicle.
+-- Builds Raycer-compatible vehicle models and attaches MadWheel visual shells.
 local VehicleFactory = {}
 
 local AssetService = game:GetService("AssetService")
