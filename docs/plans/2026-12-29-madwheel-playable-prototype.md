@@ -140,7 +140,7 @@ User joins the experience and verifies the arena is circular and unobstructed, s
 - [x] Add all five vehicle skills, contextual mobile controls, mobile loadout UI, and separate HP/durability HUD.
 - [x] Add FFA elimination, last-survivor detection, solo-safe behavior, and round reset.
 - [x] Observe expected red for missing gameplay modules, then green after implementation. Latest CI run #52495045760 passed all structural tests and Rojo build.
-- [x] Upload this gameplay candidate as Saved/unpublished Roblox Version 4; Roblox returned `versionNumber: 4` in run #52495187392.
+- [x] Upload this gameplay candidate as Saved/unpublished Roblox Version 5; Roblox returned `versionNumber: 5` in run #52495524046, with build success in #52495524009.
 - [ ] Verify live behavior on Roblox Android and tune from observed results.
 
 ## Unresolved implementation seams
