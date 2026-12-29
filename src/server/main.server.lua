@@ -195,6 +195,9 @@ local function spawnPlayerVehicle(player, character)
         CombatController.Equip(player, character, weaponName)
     end
     humanoid.Died:Connect(function()
+        player:SetAttribute("DriveThrottle", 0)
+        player:SetAttribute("DriveSteer", 0)
+        player:SetAttribute("DriveBrake", 1)
         task.delay(2, function() destroyPlayerVehicle(player) end)
     end)
 end
@@ -247,7 +250,7 @@ requestPlay.OnServerEvent:Connect(function(player)
 end)
 
 driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake)
-    if not vehicles[player] or player:GetAttribute("InLobby") == true then return end
+    if not vehicles[player] or player:GetAttribute("InLobby") == true or player:GetAttribute("VehicleDestroyed") == true or (player:GetAttribute("DriverHP") or 100) <= 0 then return end
     if typeof(throttle) ~= "number" or typeof(steer) ~= "number" or typeof(brake) ~= "number" then return end
     player:SetAttribute("DriveThrottle", math.clamp(throttle, -1, 1))
     player:SetAttribute("DriveSteer", math.clamp(steer, -1, 1))
