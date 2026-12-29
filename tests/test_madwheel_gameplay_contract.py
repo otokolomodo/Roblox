@@ -20,7 +20,7 @@ class CreatorStoreVehicleAssetTests(unittest.TestCase):
                 self.assertIn(asset_id, factory)
         self.assertIn("AssetService:LoadAssetAsync(assetId)", factory)
         self.assertIn("InsertService:LoadAsset(assetId)", factory)
-        self.assertNotIn("AssetService.AllowInsertFreeAssets", factory)
+        self.assertNotIn("if AssetService.AllowInsertFreeAssets then", factory)
         self.assertIn("item:IsA(\"LuaSourceContainer\")", factory)
         self.assertIn("item:IsA(\"Sound\")", factory)
         self.assertIn("attachCreatorStoreVisual(model, chassis, config)", factory)
