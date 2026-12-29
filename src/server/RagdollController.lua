@@ -37,9 +37,8 @@ local function addFootCollider(character, foot)
     weld.Part1 = collider
     weld.Parent = collider
 
-    -- The proxy becomes the foot's environment collider; keep the thin visual
-    -- foot non-collidable and avoid proxy-vs-shin self-collision.
-    foot.CanCollide = false
+    -- Keep the original foot collider enabled; the larger proxy supplements it
+    -- so the ragdoll has a wider contact patch against the floor.
 
 end
 
@@ -181,7 +180,6 @@ function RagdollController.EnableRagdoll(character)
     for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
         local foot = character:FindFirstChild(footName)
         if foot and foot:IsA("BasePart") then
-            if foot.CanCollide then collidableBodyPartCount -= 1 end
             addFootCollider(character, foot)
         end
     end
