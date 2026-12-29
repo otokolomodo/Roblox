@@ -6,39 +6,41 @@ Target experience:
 
 ## Release state
 
-- Live Roblox place: **Published Version 3** (the original arena/vehicle prototype), confirmed by Roblox in [GitHub Actions run #52493186494](https://github.com/otokolomodo/Roblox/actions/runs/52493186494).
-- Current gameplay implementation: integrated in source and verified by CI in [Build run #52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760).
-- The current gameplay candidate is saved as **Roblox Version 5 (unpublished)**, confirmed by [Save run #52495524046](https://github.com/otokolomodo/Roblox/actions/runs/52495524046). Its build passed in [run #52495524009](https://github.com/otokolomodo/Roblox/actions/runs/52495524009). It does not replace live Version 3.
+- **Live baseline:** Roblox Version 5, confirmed by the user as published and tested on Android.
+- **Latest candidate:** Roblox Version 6, accepted by Roblox as an unpublished Saved version in [save run #52512019831](https://github.com/otokolomodo/Roblox/actions/runs/52512019831).
+- Candidate source: [PR #5 — lobby showcase + vehicle physics rework](https://github.com/otokolomodo/Roblox/pull/5).
+- Candidate build and structural tests passed in [run #52511948205](https://github.com/otokolomodo/Roblox/actions/runs/52511948205).
+- Version 6 is **not published** and does not replace the live baseline.
 
-## Implemented gameplay systems
+## Candidate implementation
 
-- Flat circular arena, radius 100 studs, with no obstacles or cover.
-- Six vehicle definitions: Wheelchair, Trash Can, Lawnmower, Gaming Chair, Sitting Closet, and Shopping Cart.
-- One shared hybrid physics path: mass-aware drive force, speed limit, braking, lateral grip, simplified spring/damper suspension, stability torque, drift, and air/jump force.
-- Separate driver HP and vehicle durability, with an on-screen mobile HUD.
-- Physical ragdoll joints; vehicle destruction releases and restores a surviving driver to on-foot movement.
-- Velocity-based body impact damage, vehicle collision damage, head-impact multiplier, and lethal out-of-bounds elimination.
-- Vehicle skills: Wheelie Guard, Jump, Turbo, Water Spill, and six-second Drift with cooldown handling.
-- Physical melee loadouts: Dual Swords, Dual Axes, and two-handed Staff. No automatic swing action; contact and relative motion drive hits.
-- Lasso loadout: nearest opponent within range, symmetric rope tension and equal/opposite initial impulse.
-- Pre-match loadout screen (player selects before spawning), one-time loadout choice for late joiners, server-validated skill button, and lasso button.
-- FFA elimination, last-survivor state, solo testing without a false winner, and automatic next-round reset.
+- Full-screen lobby stage with the player's avatar and selected 3D vehicle showcased in the scene.
+- Compact Loadout / Setting / Store tabs overlay the top edge; a large Play button sits in the lower corner.
+- Loadout is a two-column screen with vehicle and weapon choices on the left, a 3D avatar + vehicle preview on the right, Back, and Save Loadout.
+- Setting and Store open centered overlays with Close controls.
+- Players start in the lobby. The server spawns an arena vehicle only after an explicit Play request.
+- VehicleSeat has been removed from the drive path. Server-validated touch/keyboard throttle, steering, and independent brake input drive the shared physics system.
+- Four-corner raycast suspension replaces the old single center raycast; the raycasts exclude the driver's ragdoll character.
+- The driver root is mounted to the chassis while Motor6D joints are replaced by physical ball-socket joints. Ragdoll limbs are made collidable.
+- Round reset returns players to the lobby.
+- Vehicle models now have more volume and distinct components, but this is still an intermediate procedural art pass.
+
+## Vehicle art direction
+
+Final vehicles must have coherent 3D volume, recognizable silhouettes, layered mechanical details, materials, and correct proportions. Do not approve thin panels arranged to resemble a vehicle as final art. The roster is Wheelchair, Trash Can, Lawnmower, Gaming Chair, Sitting Closet, and Shopping Cart.
 
 ## Verification boundary
 
-CI structural tests and Rojo build pass. This proves source contracts and place-file assembly, **not live gameplay correctness**. Still required on Roblox Android:
-- Confirm the driver remains seated while ragdoll joints are active and the vehicle responds to touch controls.
-- Test each vehicle's handling, ability, and collision profile.
-- Verify head/floor impacts, vehicle destruction recovery, lasso behavior, and round reset in a live session.
-- Tune physics, damage thresholds, and mobile UI from observed gameplay.
+- CI proves the structural test suite passes and Rojo assembles a valid place file. It does **not** prove live Roblox physics, ragdoll, UI, or mobile behavior.
+- Android live testing of lobby navigation, vehicle ground contact/steering/braking, ragdoll stability, damage, abilities, and round reset is still required.
+- The current Save Place workflow is manual-only and saves as `versionType=Saved`; publishing is not automated and requires separate explicit approval.
 
 ## Project workflow
 
 - Luau source: `src/server/` and `src/client/`.
 - Rojo project: `default.project.json`.
-- **Build Roblox Place** runs Python structural tests, builds the place with Rojo 7.8.1, validates the generated XML, and stores a GitHub Actions artifact.
-- **Save Place to Roblox (unpublished)** uses the repository secret `ROBLOX_API` and the `versionType=Saved` endpoint. It is manual-only.
-- Publishing is not automated. A separate explicit user request is required.
+- **Build Roblox Place** runs Python structural tests, builds with Rojo 7.8.1, validates the generated place file, and uploads an artifact.
+- **Save Place to Roblox (unpublished)** is manual-only.
 
 ## Required GitHub secret
 
