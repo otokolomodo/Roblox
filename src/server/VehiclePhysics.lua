@@ -54,17 +54,28 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
                     0.7, math.clamp(tireGrip, 0.1, 2.0), 0.02, 1, 1
                 )
             end
+            local isWheelchair = config.DisplayName == "Wheelchair"
+            local isFrontWheel = suffix:sub(1, 1) == "F"
             local steeringServo = carrier:FindFirstChild("SteeringServo_" .. suffix)
             if steeringServo then
                 steeringServo.TargetAngle = steer * 30 * math.clamp(1 - math.abs(forwardSpeed) / maxSpeed * 0.6, 0.35, 1)
             end
-            local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0 or speedLimited
+            local driveWheel = not (isWheelchair and isFrontWheel)
+            local shouldMotor = driveWheel and (math.abs(motorThrottle) > 0.01 or brake > 0 or speedLimited)
             hinge.ActuatorType = shouldMotor and Enum.ActuatorType.Motor or Enum.ActuatorType.None
             if shouldMotor then
-                local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius
+                local differential = 1
+                local drivenWheelCount = 4
+                if isWheelchair then
+                    drivenWheelCount = 2
+                    local side = suffix == "RL" and -1 or 1
+                    local differentialAmount = math.clamp(config.TurnAcceleration / 90, 0.2, 0.4)
+                    differential = 1 + steer * side * differentialAmount
+                end
+                local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius * differential
                 hinge.AngularVelocity = targetSpeed
                 local braking = brake > 0 or speedLimited
-                local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 1.1
+                local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / drivenWheelCount * 1.1
                 hinge.MotorMaxTorque = math.max(wheelTorque, 250)
             end
         end
