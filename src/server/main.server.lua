@@ -1,33 +1,25 @@
--- MadWheel first playable vertical slice: empty circular arena + one shared-physics vehicle.
+-- MadWheel FFA server: circular arena, six vehicles, separate damage pools, ragdoll and combat.
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local VehicleDefinitions = require(script.Parent.VehicleDefinitions)
 local VehiclePhysics = require(script.Parent.VehiclePhysics)
 local VehicleFactory = require(script.Parent.VehicleFactory)
+local DamageController = require(script.Parent.DamageController)
+local RagdollController = require(script.Parent.RagdollController)
+local CombatController = require(script.Parent.CombatController)
+local LoadoutController = require(script.Parent.LoadoutController)
+local SkillController = require(script.Parent.SkillController)
+local MatchController = require(script.Parent.MatchController)
 
 local ARENA_RADIUS = 100
 local SPAWN_RADIUS = 48
 local SPAWN_COUNT = 8
 
-local VEHICLE_CONFIG = {
-    Name = "PrototypeRider",
-    Density = 1.15,
-    Acceleration = 34,
-    BrakingAcceleration = 48,
-    MaxSpeed = 62,
-    TurnAcceleration = 24,
-    Traction = 1.15,
-    Stability = 1,
-    Durability = 100,
-    BodyColor = Color3.fromRGB(0, 190, 220),
-}
-
 local oldArena = Workspace:FindFirstChild("GeneratedArena")
-if oldArena then
-    oldArena:Destroy()
-end
+if oldArena then oldArena:Destroy() end
 
 local arena = Instance.new("Folder")
 arena.Name = "GeneratedArena"
@@ -40,7 +32,7 @@ Lighting.EnvironmentSpecularScale = 0.5
 Lighting.Ambient = Color3.fromRGB(95, 105, 135)
 Lighting.OutdoorAmbient = Color3.fromRGB(120, 130, 155)
 
--- A single cylinder is the entire arena: no walls, cover, ramps, or interior props.
+-- The arena remains a single flat circular platform with no interior obstacles.
 local arenaFloor = Instance.new("Part")
 arenaFloor.Name = "ArenaFloor"
 arenaFloor.Shape = Enum.PartType.Cylinder
@@ -56,28 +48,25 @@ arenaFloor.Parent = arena
 local spawnPositions = {}
 for index = 1, SPAWN_COUNT do
     local angle = (index - 1) * (2 * math.pi / SPAWN_COUNT)
-    local position = Vector3.new(
-        math.cos(angle) * SPAWN_RADIUS,
-        1.1,
-        math.sin(angle) * SPAWN_RADIUS
-    )
-    local spawnCFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
-    table.insert(spawnPositions, spawnCFrame)
+    local position = Vector3.new(math.cos(angle) * SPAWN_RADIUS, 1.1, math.sin(angle) * SPAWN_RADIUS)
+    table.insert(spawnPositions, CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
 
-    -- Invisible spawn marker only; it has no collision and does not obstruct the arena.
-    local spawnMarker = Instance.new("SpawnLocation")
-    spawnMarker.Name = "SpawnMarker" .. index
-    spawnMarker.Size = Vector3.new(6, 1, 6)
-    spawnMarker.CFrame = CFrame.new(position.X, 0.35, position.Z)
-    spawnMarker.Anchored = true
-    spawnMarker.Transparency = 1
-    spawnMarker.CanCollide = false
-    spawnMarker.Neutral = true
-    spawnMarker.Duration = 0
-    spawnMarker.Parent = arena
+    local marker = Instance.new("SpawnLocation")
+    marker.Name = "SpawnMarker" .. index
+    marker.Size = Vector3.new(6, 1, 6)
+    marker.CFrame = CFrame.new(position.X, 0.35, position.Z)
+    marker.Anchored = true
+    marker.Transparency = 1
+    marker.CanCollide = false
+    marker.Neutral = true
+    marker.Duration = 0
+    marker.Parent = arena
 end
 
 local vehicles = {}
+LoadoutController.Init()
+SkillController.Init(vehicles)
+CombatController.BindLassoEvent(vehicles)
 
 local function destroyPlayerVehicle(player)
     local record = vehicles[player]
@@ -90,26 +79,38 @@ end
 local function spawnPlayerVehicle(player, character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
-    if not humanoid or not root or humanoid.Health <= 0 then
-        return
-    end
+    if not humanoid or not root or humanoid.Health <= 0 then return end
 
     destroyPlayerVehicle(player)
 
+    local vehicleName = player:GetAttribute("SelectedVehicle")
+    if not VehicleDefinitions.isValid(vehicleName) then
+        vehicleName = VehicleDefinitions.DefaultVehicle
+        player:SetAttribute("SelectedVehicle", vehicleName)
+    end
+    local weaponName = player:GetAttribute("SelectedWeapon") or "DualSwords"
+    if not CombatController.IsValidWeapon(weaponName) then weaponName = "DualSwords" end
+
+    local config = VehicleDefinitions.get(vehicleName)
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local spawnCFrame = spawnPositions[spawnIndex]
     root.CFrame = spawnCFrame * CFrame.new(0, 4, 0)
 
-    local model, seat = VehicleFactory.create(player, spawnCFrame, VEHICLE_CONFIG)
-    vehicles[player] = {
-        model = model,
-        seat = seat,
-        config = VEHICLE_CONFIG,
-    }
+    local model, seat = VehicleFactory.create(player, spawnCFrame, config)
+    vehicles[player] = {model = model, seat = seat, config = config}
+    player:SetAttribute("ActiveSkill", config.Skill and config.Skill.Name or nil)
+    player:SetAttribute("SelectedWeapon", weaponName)
+
+    DamageController.BindVehicle(model)
+    DamageController.BindCharacter(character, arenaFloor)
+    MatchController.OnSpawn(player, humanoid)
 
     task.wait(0.2)
     if humanoid.Parent and humanoid.Health > 0 and seat.Parent then
         seat:Sit(humanoid)
+        task.wait(0.25)
+        RagdollController.EnableRagdoll(character)
+        CombatController.Equip(player, character, weaponName)
     end
 
     humanoid.Died:Connect(function()
@@ -120,38 +121,53 @@ local function spawnPlayerVehicle(player, character)
 end
 
 local function onPlayerAdded(player)
+    if not player:GetAttribute("SelectedVehicle") then
+        player:SetAttribute("SelectedVehicle", VehicleDefinitions.DefaultVehicle)
+    end
+    if not player:GetAttribute("SelectedWeapon") then
+        player:SetAttribute("SelectedWeapon", "DualSwords")
+    end
+
     player.CharacterAdded:Connect(function(character)
         task.spawn(spawnPlayerVehicle, player, character)
     end)
-
     if player.Character then
         task.spawn(spawnPlayerVehicle, player, player.Character)
     end
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
-Players.PlayerRemoving:Connect(destroyPlayerVehicle)
-
-for _, player in ipairs(Players:GetPlayers()) do
-    onPlayerAdded(player)
-end
+Players.PlayerRemoving:Connect(function(player)
+    destroyPlayerVehicle(player)
+    MatchController.RemovePlayer(player)
+end)
+for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 
 RunService.Heartbeat:Connect(function()
     for player, record in pairs(vehicles) do
-        if record.model.Parent and record.seat.Parent then
-            VehiclePhysics.applyDrive(record.model, record.seat, record.config)
+        local model = record.model
+        local chassis = model and model.Parent and model.PrimaryPart
+        if chassis and record.seat and record.seat.Parent then
+            VehiclePhysics.applyDrive(model, record.seat, record.config)
+        elseif model and not model.Parent then
+            record.model = nil
+            player:SetAttribute("ActiveSkill", nil)
         end
 
         local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-        if root and humanoid and humanoid.Health > 0 then
-            local flatPosition = Vector3.new(root.Position.X, 0, root.Position.Z)
-            if flatPosition.Magnitude > ARENA_RADIUS + 2 or root.Position.Y < -25 then
-                humanoid.Health = 0
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        if humanoid and humanoid.Health > 0 then
+            local position = chassis and chassis.Position or (root and root.Position)
+            if position then
+                local flat = Vector3.new(position.X, 0, position.Z)
+                if flat.Magnitude > ARENA_RADIUS + 2 or position.Y < -25 then
+                    humanoid.Health = 0
+                    MatchController.Eliminate(player, "OutOfBounds")
+                end
             end
         end
     end
 end)
 
-print("[MadWheel] Flat circular arena and shared-physics prototype vehicles are ready.")
+print("[MadWheel] FFA systems online: six vehicles, ragdoll, damage, skills, loadouts and weapons.")
