@@ -186,6 +186,7 @@ local function spawnRagdoll(player, character)
     end
 
     if RagdollController.EnableRagdoll(character) then
+        RagdollController.ApplySpawnCollapse(character, player.UserId)
         local bodies = createDriveAssemblies(character, root)
         if #bodies == 0 then
             warn("[MadWheel] No physical body assemblies available for player drive.")
