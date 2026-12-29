@@ -5,12 +5,16 @@ on:
   push:
     branches:
       - feature/madwheel-release-candidate
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
 
 jobs:
   save-place:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'feature/madwheel-release-candidate'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
