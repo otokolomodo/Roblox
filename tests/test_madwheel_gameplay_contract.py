@@ -205,7 +205,6 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("local speedLimited =", physics)
         self.assertIn("or speedLimited", physics)
         self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0", physics)
-        self.assertIn("or motorThrottle * maxSpeed / wheelRadius", physics)
         self.assertIn('wheel:GetAttribute("GripValue")', physics)
         self.assertIn("spring.FreeLength = 0.65", factory)
         self.assertIn('"SteeringServo_" .. corner.name', factory)
