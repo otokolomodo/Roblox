@@ -113,12 +113,12 @@ local function spawnPlayerVehicle(player, character)
 
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local base = spawnPositions[spawnIndex]
-    local spawnCFrame = base * CFrame.new(0, config.ChassisSize.Y / 2 + 2.5, 0)
+    local spawnCFrame = base * CFrame.new(0, config.ChassisSize.Y / 2 + 0.85, 0)
     local model, chassis = VehicleFactory.create(player, spawnCFrame, config)
     vehicles[player] = {model = model, chassis = chassis, config = config}
     player:SetAttribute("ActiveSkill", config.Skill and config.Skill.Name or nil)
 
-    local mountHeight = math.max(config.SeatOffsetY - config.ChassisSize.Y / 2, 1.4)
+    local mountHeight = config.SeatOffsetY
     root.CFrame = chassis.CFrame * CFrame.new(0, mountHeight, 0)
     root.Massless = true
     root.CanCollide = false
