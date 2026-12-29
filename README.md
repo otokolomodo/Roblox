@@ -9,7 +9,7 @@ Target experience:
 - **Previous live baseline:** Roblox Version 5, previously confirmed by the user as published and tested on Android.
 - **Current published version:** Roblox Version 15, published successfully in [run #52572307994](https://github.com/otokolomodo/Roblox/actions/runs/52572307994).
 - **Active source:** [PR #5](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
-- **Current unpublished candidate:** commit `07d845fded3f4047c525332af24ad3bd251d2c7a`; 21 structural tests and Rojo build passed in [run #52574652346](https://github.com/otokolomodo/Roblox/actions/runs/52574652346).
+- **Current unpublished candidate:** AJU ragdoll correction on branch `feature/madwheel-release-candidate`, latest code commit `a00a9e318341da569b4899b902ab4d8d64e5620a` (test-contract follow-up `9a4011352b60a04d59657ea6f6808ee1ca539eac`). The correction is not yet runtime-verified or published.
 - The candidate is **not published**. CI validates source structure and place-file generation only; it does not prove live Roblox physics or Half Sword-equivalent behavior.
 - Version 15 remains the live baseline until a later candidate is explicitly approved and published.
 
@@ -18,7 +18,7 @@ Target experience:
 
 The active work is deliberately limited to the physical ragdoll arena. The older lobby, vehicle, weapon, and round-flow plan below is deferred until the ragdoll is validated in a live Roblox session.
 
-- R15 Avatar Joint Upgrade support: every AnimationConstraint is paired with an enabled BallSocketConstraint; missing physical sockets are created from the AnimationConstraint attachments before animation joints are disabled.
+- R15 Avatar Joint Upgrade support: retain AJU's BallSocketConstraints and keep each AnimationConstraint enabled, set `IsKinematic = false`, and zero `MaxForce`/`MaxTorque`; stop animation tracks and use `HumanoidStateType.Ragdoll` with `GettingUp` disabled. This follows the AJU pattern in the EasyRagdoll reference. The current candidate still requires live Roblox verification.
 - Legacy Motor6D rigs receive BallSocketConstraints with loose anatomical limits.
 - Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned.
 - Movement force and jump impulse act on the massive torso, not the massless HumanoidRootPart.
