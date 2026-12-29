@@ -147,8 +147,12 @@ refreshStatus()
 
 local Workspace = game:GetService("Workspace")
 Workspace:GetAttributeChangedSignal("MatchState"):Connect(function()
-    if Workspace:GetAttribute("MatchState") == "Finished" then
+    local state = Workspace:GetAttribute("MatchState")
+    if state == "Finished" then
         panel.Visible = true
         status.Text = "RONDE SELESAI - PILIH LOADOUT BERIKUTNYA"
+    elseif state == "Active" then
+        panel.Visible = false
+        refreshStatus()
     end
 end)
