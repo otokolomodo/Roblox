@@ -50,6 +50,41 @@ local arena = Instance.new("Folder")
 arena.Name = "GeneratedArena"
 arena.Parent = Workspace
 
+-- Separate lobby stage: the arena itself stays a clean, obstacle-free circle.
+local lobbyScene = Workspace:FindFirstChild("LobbyScene")
+if lobbyScene then lobbyScene:Destroy() end
+lobbyScene = Instance.new("Folder")
+lobbyScene.Name = "LobbyScene"
+lobbyScene.Parent = Workspace
+
+local function lobbyPart(name, size, cf, color, material, shape)
+    local part = Instance.new("Part")
+    part.Name = name
+    part.Size = size
+    part.CFrame = cf
+    part.Anchored = true
+    part.TopSurface = Enum.SurfaceType.Smooth
+    part.BottomSurface = Enum.SurfaceType.Smooth
+    part.Color = color
+    part.Material = material or Enum.Material.SmoothPlastic
+    if shape then part.Shape = shape end
+    part.Parent = lobbyScene
+    return part
+end
+lobbyPart("LobbyFloor", Vector3.new(150, 2, 150), CFrame.new(0, -1, 260), Color3.fromRGB(20, 25, 36), Enum.Material.Metal)
+lobbyPart("ShowcaseStage", Vector3.new(28, 1.2, 22), CFrame.new(0, 0.6, 260), Color3.fromRGB(43, 52, 69), Enum.Material.Metal)
+lobbyPart("Backdrop", Vector3.new(150, 38, 2), CFrame.new(0, 18, 332), Color3.fromRGB(12, 18, 31), Enum.Material.SmoothPlastic)
+lobbyPart("AccentStrip", Vector3.new(150, 0.45, 0.5), CFrame.new(0, 8, 330.7), Color3.fromRGB(0, 190, 220), Enum.Material.Neon)
+for _, x in ipairs({-52, 52}) do
+    lobbyPart("LightColumn", Vector3.new(3, 28, 3), CFrame.new(x, 13, 318), Color3.fromRGB(36, 49, 68), Enum.Material.Metal)
+    local lamp = lobbyPart("ColumnLamp", Vector3.new(0.45, 25, 0.45), CFrame.new(x, 13, 316.2), Color3.fromRGB(0, 185, 220), Enum.Material.Neon)
+    local point = Instance.new("PointLight")
+    point.Color = lamp.Color
+    point.Brightness = 2
+    point.Range = 32
+    point.Parent = lamp
+end
+
 Lighting.ClockTime = 17
 Lighting.Brightness = 2
 Lighting.EnvironmentDiffuseScale = 0.35
@@ -157,6 +192,12 @@ local function onPlayerAdded(player)
             player:SetAttribute("DriveThrottle", 0)
             player:SetAttribute("DriveSteer", 0)
             player:SetAttribute("InLobby", true)
+            task.spawn(function()
+                local lobbyRoot = character:WaitForChild("HumanoidRootPart", 10)
+                if lobbyRoot and player:GetAttribute("InLobby") == true then
+                    lobbyRoot.CFrame = CFrame.new(0, 5, 260) * CFrame.Angles(0, math.rad(180), 0)
+                end
+            end)
         end
     end)
     player:LoadCharacter()
