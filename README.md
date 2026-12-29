@@ -23,6 +23,7 @@ Target experience:
 - Four independent wheel modules use prismatic suspension travel, preloaded spring/damper constraints, and powered HingeConstraint axles; propulsion and braking are delivered through tire-ground contact rather than pushing the chassis forward with a VectorForce.
 - Front steering knuckles use servo hinges; steering angle tapers with speed. Tires use vehicle-specific grip, drift reduces tire friction, and a speed limiter actively brakes at the configured maximum.
 - Each wheel/carrier/knuckle assembly is assigned server network ownership so the server remains authoritative over the complete vehicle.
+- Roll/pitch stabilization no longer damps yaw rotation, fully inverted chassis receive a recovery torque, and coasting has light rolling resistance.
 - Wheel radius is vehicle-specific (including large rear wheels/small front casters for the wheelchair); steering and lateral grip remain in the shared hybrid controller.
 - Spawn height is derived from chassis and wheel geometry. Driver mount offsets were lowered to reduce the combined vehicle/ragdoll center of mass.
 - Trash Can gameplay placeholder is a rectangular dumpster silhouette; final Creator Store/model art remains deferred.
@@ -39,7 +40,7 @@ Final vehicles must have coherent 3D volume, recognizable silhouettes, layered m
 
 - Vehicle foundation rework is in progress on `feature/madwheel-release-candidate`; it has not been published.
 - The wheel system is now modeled as four powered tire assemblies with independent vertical travel, spring preload/damping, front steering pivots, per-vehicle wheel radii, tire friction, coasting, braking, and speed limiting.
-- The latest candidate build passed all 23 structural tests and Rojo place validation in [run #52519593108](https://github.com/otokolomodo/Roblox/actions/runs/52519593108).
+- The latest candidate build passed all 23 structural tests and Rojo place validation in [run #52520043259](https://github.com/otokolomodo/Roblox/actions/runs/52520043259).
 - This remains structural/build evidence only; it cannot validate live Roblox constraint solving, traction, braking, steering, or ragdoll stability.
 
 ## External gameplay and physics references
