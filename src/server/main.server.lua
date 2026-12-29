@@ -18,6 +18,8 @@ local ARENA_RADIUS = 100
 local SPAWN_RADIUS = 48
 local SPAWN_COUNT = 8
 
+Players.CharacterAutoLoads = false
+
 local oldArena = Workspace:FindFirstChild("GeneratedArena")
 if oldArena then oldArena:Destroy() end
 
@@ -135,6 +137,8 @@ local function onPlayerAdded(player)
     end)
     if player.Character then
         task.spawn(spawnPlayerVehicle, player, player.Character)
+    else
+        player:LoadCharacter()
     end
 end
 
