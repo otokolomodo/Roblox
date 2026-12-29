@@ -114,27 +114,69 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
 
     addVehicleBody(model, chassis, config)
 
-    if config.DisplayName ~= "Wheelchair" then
-        local wheelRadius = config.DisplayName == "Gaming Chair" and 0.85 or 1.05
-        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.55
-        local halfWheelX = config.ChassisSize.X * 0.48
-        local halfWheelZ = config.ChassisSize.Z * 0.34
-        for _, x in ipairs({-halfWheelX, halfWheelX}) do
-            for _, z in ipairs({-halfWheelZ, halfWheelZ}) do
-                makeVisualPart(
-                    model, chassis, "RoadWheel",
-                    Vector3.new(wheelWidth, wheelRadius * 2, wheelRadius * 2),
-                    Vector3.new(x, -config.ChassisSize.Y / 2 - 0.2, z),
-                    Color3.fromRGB(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder
-                )
-                makeVisualPart(
-                    model, chassis, "WheelHub",
-                    Vector3.new(wheelWidth * 1.08, wheelRadius * 0.75, wheelRadius * 0.75),
-                    Vector3.new(x * 1.01, -config.ChassisSize.Y / 2 - 0.2, z),
-                    Color3.fromRGB(130, 140, 150), Enum.Material.Metal, Enum.PartType.Cylinder
-                )
-            end
-        end
+    -- Four independent wheel assemblies. The chassis is driven by the shared
+    -- force model; HingeConstraint motors spin real, collidable wheels.
+    local wheelRadius = config.DisplayName == "Trash Can" and 1.15 or 0.95
+    local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.42
+    local halfWheelX = config.ChassisSize.X * 0.48
+    local halfWheelZ = config.ChassisSize.Z * 0.36
+    local wheelY = -config.ChassisSize.Y / 2 + wheelRadius * 0.2
+    for _, corner in ipairs({
+        {name = "FL", x = -halfWheelX, z = -halfWheelZ},
+        {name = "FR", x = halfWheelX, z = -halfWheelZ},
+        {name = "RL", x = -halfWheelX, z = halfWheelZ},
+        {name = "RR", x = halfWheelX, z = halfWheelZ},
+    }) do
+        local wheel = Instance.new("Part")
+        wheel.Name = "RoadWheel_" .. corner.name
+        wheel.Shape = Enum.PartType.Cylinder
+        wheel.Size = Vector3.new(wheelWidth, wheelRadius * 2, wheelRadius * 2)
+        wheel.Material = Enum.Material.Rubber
+        wheel.Color = Color3.fromRGB(24, 25, 29)
+        wheel.Anchored = false
+        wheel.CanCollide = not isPreview
+        wheel.CanTouch = not isPreview
+        wheel.Massless = true
+        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.5, 0.05, 1, 1)
+        wheel.CFrame = chassis.CFrame * CFrame.new(corner.x, wheelY, corner.z)
+        wheel.Parent = model
+
+        local axle = Instance.new("Attachment")
+        axle.Name = "Axle_" .. corner.name
+        axle.Axis = Vector3.new(1, 0, 0)
+        axle.SecondaryAxis = Vector3.new(0, 1, 0)
+        axle.Position = Vector3.new(corner.x, wheelY, corner.z)
+        axle.Parent = chassis
+
+        local wheelAxle = Instance.new("Attachment")
+        wheelAxle.Name = "WheelAxle_" .. corner.name
+        wheelAxle.Axis = Vector3.new(1, 0, 0)
+        wheelAxle.SecondaryAxis = Vector3.new(0, 1, 0)
+        wheelAxle.Parent = wheel
+
+        local hinge = Instance.new("HingeConstraint")
+        hinge.Name = "WheelMotor_" .. corner.name
+        hinge.Attachment0 = axle
+        hinge.Attachment1 = wheelAxle
+        hinge.ActuatorType = Enum.ActuatorType.Motor
+        hinge.MotorEnabled = not isPreview
+        hinge.AngularVelocity = 0
+        hinge.MotorMaxTorque = math.max(config.Mass * 35, 2000)
+        hinge.Parent = chassis
+
+        local hub = Instance.new("Part")
+        hub.Name = "WheelHub_" .. corner.name
+        hub.Shape = Enum.PartType.Cylinder
+        hub.Size = Vector3.new(wheelWidth * 1.08, wheelRadius * 0.72, wheelRadius * 0.72)
+        hub.Material = Enum.Material.Metal
+        hub.Color = Color3.fromRGB(130, 140, 150)
+        hub.Anchored = false
+        hub.CanCollide = false
+        hub.CanTouch = false
+        hub.Massless = true
+        hub.CFrame = wheel.CFrame
+        hub.Parent = model
+        weldParts(wheel, hub)
     end
 
     local halfWidth = config.ChassisSize.X * 0.38
