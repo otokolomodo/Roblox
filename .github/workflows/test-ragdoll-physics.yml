@@ -1,0 +1,135 @@
+name: Test MadWheel ragdoll physics candidate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - release/run-physics-test.txt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madwheel-roblox-engine-physics-test
+  cancel-in-progress: false
+
+jobs:
+  engine-physics-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout workflow and test trigger
+        uses: actions/checkout@v4
+
+      - name: Checkout candidate source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/madwheel-release-candidate
+          path: candidate
+          fetch-depth: 1
+
+      - name: Install Rojo
+        uses: notthebestdev/setup-rojo@v1
+        with:
+          version: "v7.8.1"
+
+      - name: Build candidate place
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cd candidate
+          rojo build default.project.json --output ../build/madwheel-physics-candidate.rbxlx
+          test -s ../build/madwheel-physics-candidate.rbxlx
+
+      - name: Save candidate as an unpublished Roblox place version
+        id: save
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API}" ]; then
+            echo "::error::Missing repository Actions secret ROBLOX_API"
+            exit 1
+          fi
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Saved" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@build/madwheel-physics-candidate.rbxlx")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Unpublished save failed with HTTP $status. The API key may need universe-places:write."
+            exit 1
+          fi
+          version="$(jq -r '.versionNumber // empty' "$response_file")"
+          if [ -z "$version" ]; then
+            echo "::error::Roblox did not return a saved place version number."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Saved unpublished test version: $version"
+
+      - name: Execute ragdoll test inside Roblox Engine
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+          PLACE_VERSION: ${{ steps.save.outputs.version }}
+        run: |
+          set -euo pipefail
+          task_body="$(jq -n --rawfile script candidate/tests/luau/ragdoll_physics_test.server.lua '{script: $script}')"
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/cloud/v2/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/luau-execution-session-tasks" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/json" \
+            --data "$task_body")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Roblox Engine task creation failed with HTTP $status. Check universe.place.luau-execution-session:write scope."
+            exit 1
+          fi
+          task_path="$(jq -r '.path // empty' "$response_file")"
+          if [ -z "$task_path" ]; then
+            echo "::error::Roblox did not return a Luau task path."
+            exit 1
+          fi
+
+          for attempt in $(seq 1 80); do
+            task_file="$(mktemp)"
+            curl --silent --show-error --location \
+              "https://apis.roblox.com/cloud/v2/${task_path}" \
+              --header "x-api-key: ${ROBLOX_API}" --output "$task_file"
+            state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
+            echo "Roblox Engine task state: $state"
+            if [ "$state" != "QUEUED" ] && [ "$state" != "PROCESSING" ]; then
+              cat "$task_file"
+              break
+            fi
+            sleep 3
+          done
+
+          logs_file="$(mktemp)"
+          curl --silent --show-error --location \
+            "https://apis.roblox.com/cloud/v2/${task_path}/logs" \
+            --header "x-api-key: ${ROBLOX_API}" --output "$logs_file"
+          echo "===== Roblox Engine physics test logs ====="
+          jq -r '.luauExecutionSessionTaskLogs[]?.messages[]?' "$logs_file" || cat "$logs_file"
+          echo "===== End logs ====="
+
+          final_state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
+          if [ "$final_state" != "COMPLETE" ]; then
+            echo "::error::Roblox Engine physics test did not complete successfully: $final_state"
+            jq -r '.error // empty' "$task_file"
+            exit 1
+          fi
+          jq -e '.output.results[0].passed == true' "$task_file" >/dev/null || {
+            echo "::error::Roblox Engine did not return a passing physics result."
+            jq '.output // .error' "$task_file"
+            exit 1
+          }
+          echo "Roblox Engine ragdoll physics test passed on unpublished version $PLACE_VERSION."
