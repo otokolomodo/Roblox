@@ -134,14 +134,15 @@ local function onPlayerAdded(player)
     if not player:GetAttribute("SelectedWeapon") then
         player:SetAttribute("SelectedWeapon", "DualSwords")
     end
+    if player:GetAttribute("HasSelectedLoadout") == nil then
+        player:SetAttribute("HasSelectedLoadout", false)
+    end
 
     player.CharacterAdded:Connect(function(character)
         task.spawn(spawnPlayerVehicle, player, character)
     end)
     if player.Character then
         task.spawn(spawnPlayerVehicle, player, player.Character)
-    else
-        player:LoadCharacter()
     end
 end
 
