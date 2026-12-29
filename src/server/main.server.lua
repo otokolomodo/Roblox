@@ -167,9 +167,6 @@ local function spawnPlayerVehicle(player, character)
     player:SetAttribute("VehicleDestroyed", false)
     player:SetAttribute("InLobby", false)
     player:SetAttribute("PendingMatch", false)
-    player:SetAttribute("DriveThrottle", 0)
-    player:SetAttribute("DriveSteer", 0)
-    player:SetAttribute("DriveBrake", 0)
 
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local base = spawnPositions[spawnIndex]
@@ -216,9 +213,6 @@ local function spawnPlayerVehicle(player, character)
         CombatController.Equip(player, character, weaponName)
     end
     humanoid.Died:Connect(function()
-        player:SetAttribute("DriveThrottle", 0)
-        player:SetAttribute("DriveSteer", 0)
-        player:SetAttribute("DriveBrake", 1)
         task.delay(2, function() destroyPlayerVehicle(player) end)
         task.delay(10, function()
             if handleDeathAction and player.Parent and player:GetAttribute("Eliminated") == true then
@@ -234,9 +228,6 @@ local function onPlayerAdded(player)
     player:SetAttribute("HasSelectedLoadout", false)
     player:SetAttribute("InLobby", true)
     player:SetAttribute("PendingMatch", false)
-    player:SetAttribute("DriveThrottle", 0)
-    player:SetAttribute("DriveSteer", 0)
-    player:SetAttribute("DriveBrake", 0)
     local lobbySlot = (player.UserId % 8) - 3.5
     player:SetAttribute("LobbySlotX", lobbySlot * 16)
     player:GetAttributeChangedSignal("SelectedVehicle"):Connect(function()
@@ -247,9 +238,6 @@ local function onPlayerAdded(player)
             task.spawn(spawnPlayerVehicle, player, character)
         else
             destroyPlayerVehicle(player)
-            player:SetAttribute("DriveThrottle", 0)
-            player:SetAttribute("DriveSteer", 0)
-            player:SetAttribute("DriveBrake", 0)
             player:SetAttribute("InLobby", true)
             task.spawn(function()
                 local lobbyRoot = character:WaitForChild("HumanoidRootPart", 10)
@@ -283,9 +271,6 @@ handleDeathAction = function(player, action)
     if action ~= "Respawn" and action ~= "Lobby" then return end
     deathActionAt[player] = now
 
-    player:SetAttribute("DriveThrottle", 0)
-    player:SetAttribute("DriveSteer", 0)
-    player:SetAttribute("DriveBrake", 1)
     player:SetAttribute("DriveCameraLock", false)
     player:SetAttribute("Eliminated", false)
     player:SetAttribute("EliminationReason", nil)
