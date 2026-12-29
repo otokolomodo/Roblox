@@ -10,7 +10,14 @@ local roundResetScheduled = false
 local function aliveCount()
     local count = 0
     for player in pairs(alive) do
-        if player.Parent == Players then count += 1 end
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if player.Parent == Players and humanoid and humanoid.Health > 0 then
+            count += 1
+        else
+            alive[player] = nil
+            if player.Parent == Players then player:SetAttribute("Eliminated", true) end
+        end
     end
     return count
 end
@@ -90,9 +97,10 @@ function MatchController.CheckBoundary(player, root, arenaRadius)
 end
 
 function MatchController.RemovePlayer(player)
+    local hadMultipleParticipants = participantCount() >= 2
     alive[player] = nil
     participants[player] = nil
-    if Workspace:GetAttribute("MatchState") == "Active" and aliveCount() == 1 and participantCount() >= 2 then
+    if Workspace:GetAttribute("MatchState") == "Active" and aliveCount() == 1 and hadMultipleParticipants then
         for survivor in pairs(alive) do
             survivor:SetAttribute("LastSurvivor", true)
             Workspace:SetAttribute("MatchWinnerUserId", survivor.UserId)
