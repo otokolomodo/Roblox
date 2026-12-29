@@ -218,8 +218,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hinge.Name = "WheelMotor_" .. corner.name
         hinge.Attachment0 = carrierAxle
         hinge.Attachment1 = wheelAxle
-        hinge.ActuatorType = Enum.ActuatorType.Motor
-        hinge.MotorEnabled = not isPreview
+        hinge.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Motor
         hinge.AngularVelocity = 0
         hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 2, 1500)
         hinge.MotorMaxAcceleration = 120
