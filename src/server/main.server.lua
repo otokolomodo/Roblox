@@ -31,6 +31,9 @@ local function getRemote(name)
 end
 local requestPlay = getRemote("RequestPlay")
 local driveRemote = getRemote("DriveVehicle")
+local deathActionRemote = getRemote("MadWheelDeathAction")
+local deathActionAt = {}
+local handleDeathAction
 local openPage = ReplicatedStorage:FindFirstChild("OpenMadWheelPage")
 if not openPage then
     openPage = Instance.new("BindableEvent")
@@ -210,6 +213,11 @@ local function spawnPlayerVehicle(player, character)
         player:SetAttribute("DriveSteer", 0)
         player:SetAttribute("DriveBrake", 1)
         task.delay(2, function() destroyPlayerVehicle(player) end)
+        task.delay(10, function()
+            if handleDeathAction and player.Parent and player:GetAttribute("Eliminated") == true then
+                handleDeathAction(player, "Respawn")
+            end
+        end)
     end)
 end
 
@@ -260,6 +268,37 @@ requestPlay.OnServerEvent:Connect(function(player)
     player:LoadCharacter()
 end)
 
+handleDeathAction = function(player, action)
+    if player.Parent ~= Players or player:GetAttribute("Eliminated") ~= true then return end
+    if player:GetAttribute("InLobby") == true then return end
+    local now = os.clock()
+    if now - (deathActionAt[player] or 0) < 1 then return end
+    if action ~= "Respawn" and action ~= "Lobby" then return end
+    deathActionAt[player] = now
+
+    player:SetAttribute("DriveThrottle", 0)
+    player:SetAttribute("DriveSteer", 0)
+    player:SetAttribute("DriveBrake", 1)
+    player:SetAttribute("DriveCameraLock", false)
+    player:SetAttribute("Eliminated", false)
+    player:SetAttribute("EliminationReason", nil)
+
+    if action == "Lobby" or Workspace:GetAttribute("MatchState") == "Finished" then
+        MatchController.RemovePlayer(player)
+        player:SetAttribute("PendingMatch", false)
+        player:SetAttribute("InLobby", true)
+        destroyPlayerVehicle(player)
+    else
+        player:SetAttribute("PendingMatch", true)
+        player:SetAttribute("InLobby", false)
+    end
+    player:LoadCharacter()
+end
+
+deathActionRemote.OnServerEvent:Connect(function(player, action)
+    handleDeathAction(player, action)
+end)
+
 driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake, cameraYaw, cameraLock)
     if not vehicles[player] or player:GetAttribute("InLobby") == true or player:GetAttribute("VehicleDestroyed") == true or (player:GetAttribute("DriverHP") or 100) <= 0 then return end
     if typeof(throttle) ~= "number" or typeof(steer) ~= "number" or typeof(brake) ~= "number" then return end
@@ -276,6 +315,7 @@ Players.PlayerRemoving:Connect(function(player)
     destroyPlayerVehicle(player)
     destroyLobbyShowcase(player)
     lastPlayRequest[player] = nil
+    deathActionAt[player] = nil
     MatchController.RemovePlayer(player)
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end

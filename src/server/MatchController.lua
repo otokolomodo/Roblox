@@ -42,6 +42,8 @@ local function scheduleNextRound()
         Workspace:SetAttribute("MatchWinnerUserId", nil)
         for _, player in ipairs(Players:GetPlayers()) do
             player:SetAttribute("PendingMatch", false)
+            player:SetAttribute("Eliminated", false)
+            player:SetAttribute("EliminationReason", nil)
             player:SetAttribute("InLobby", true)
             player:SetAttribute("DriveThrottle", 0)
             player:SetAttribute("DriveSteer", 0)
@@ -56,6 +58,7 @@ function MatchController.Eliminate(player, reason)
     if not alive[player] then return end
     alive[player] = nil
     player:SetAttribute("Eliminated", true)
+    player:SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())
     player:SetAttribute("DriverHP", 0)
     player:SetAttribute("EliminationReason", reason or "Unknown")
 

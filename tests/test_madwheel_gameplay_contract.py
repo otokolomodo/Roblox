@@ -389,3 +389,25 @@ class DriverMountCollisionSupportTests(unittest.TestCase):
         self.assertIn("weldParts(chassis, seatSupport)", factory)
         self.assertIn("noChassisCollision.Part1 = chassis", main)
         self.assertNotIn('noChassisCollision.Part1 = seatSupport', main)
+
+
+class IndividualDeathFlowTests(unittest.TestCase):
+    def test_death_screen_has_countdown_and_both_player_choices(self):
+        ui = read_source(CLIENT / "DeathScreen.client.lua")
+        self.assertIn('Name = "MadWheelDeathScreen"', ui)
+        self.assertIn('makeButton("Respawn", "RESPAWN NOW"', ui)
+        self.assertIn('makeButton("ReturnToLobby", "RETURN TO LOBBY"', ui)
+        self.assertIn('FireServer("Respawn")', ui)
+        self.assertIn('FireServer("Lobby")', ui)
+        self.assertIn("Workspace:GetServerTimeNow()", ui)
+
+    def test_server_owns_auto_respawn_and_validates_elimination_actions(self):
+        main = read_source(SERVER / "main.server.lua")
+        match = read_source(SERVER / "MatchController.lua")
+        self.assertIn('getRemote("MadWheelDeathAction")', main)
+        self.assertIn('task.delay(10, function()', main)
+        self.assertIn('handleDeathAction(player, "Respawn")', main)
+        self.assertIn('action ~= "Respawn" and action ~= "Lobby"', main)
+        self.assertIn('Workspace:GetAttribute("MatchState") == "Finished"', main)
+        self.assertIn('SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())', match)
+        self.assertIn('SetAttribute("Eliminated", false)', match)
