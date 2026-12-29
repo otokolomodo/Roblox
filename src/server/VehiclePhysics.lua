@@ -69,8 +69,9 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
                 if isWheelchair then
                     drivenWheelCount = 2
                     local side = suffix == "RL" and -1 or 1
+                    local travelDirection = motorThrottle < 0 and -1 or 1
                     local differentialAmount = math.clamp(config.TurnAcceleration / 90, 0.2, 0.4)
-                    differential = 1 + steer * side * differentialAmount
+                    differential = 1 + steer * side * differentialAmount * travelDirection
                 end
                 local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius * differential
                 hinge.AngularVelocity = targetSpeed
