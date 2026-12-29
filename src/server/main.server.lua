@@ -153,6 +153,9 @@ local function onPlayerAdded(player)
         if player:GetAttribute("PendingMatch") == true then
             task.spawn(spawnPlayerVehicle, player, character)
         else
+            destroyPlayerVehicle(player)
+            player:SetAttribute("DriveThrottle", 0)
+            player:SetAttribute("DriveSteer", 0)
             player:SetAttribute("InLobby", true)
         end
     end)
