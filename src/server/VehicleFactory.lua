@@ -71,7 +71,9 @@ function VehicleFactory.create(player, spawnCFrame, config)
     chassis.Anchored = false
     chassis.CanCollide = true
     chassis.CanTouch = true
-    chassis.CustomPhysicalProperties = PhysicalProperties.new(config.Density, config.Traction, 0.15, 1, 1)
+    local chassisVolume = config.ChassisSize.X * config.ChassisSize.Y * config.ChassisSize.Z
+    local physicalDensity = math.clamp(config.Mass / chassisVolume, 0.1, 100)
+    chassis.CustomPhysicalProperties = PhysicalProperties.new(physicalDensity, config.Traction, 0.15, 1, 1)
     chassis.CFrame = spawnCFrame
     chassis.Parent = model
     model.PrimaryPart = chassis
