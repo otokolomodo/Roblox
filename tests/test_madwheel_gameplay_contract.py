@@ -309,3 +309,12 @@ class RoundResetRegressionTests(unittest.TestCase):
         self.assertIn("for player in pairs(participants) do participants[player] = nil end", reset_block)
         self.assertLess(reset_block.index("alive[player] = nil"), reset_block.index("player:LoadCharacter()"))
         self.assertLess(reset_block.index("participants[player] = nil"), reset_block.index("player:LoadCharacter()"))
+
+
+class BoundaryEliminationReasonTests(unittest.TestCase):
+    def test_out_of_bounds_reason_is_recorded_before_humanoid_died_fires(self):
+        source = read_source(SERVER / "main.server.lua")
+        boundary_start = source.index('if isOutside(chassis and chassis.Position) or isOutside(root and root.Position) then')
+        boundary_end = source.index("\n            end", boundary_start)
+        boundary_block = source[boundary_start:boundary_end]
+        self.assertLess(boundary_block.index('MatchController.Eliminate(player, "OutOfBounds")'), boundary_block.index("humanoid.Health = 0"))
