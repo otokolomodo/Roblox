@@ -110,6 +110,15 @@ local function spawnRagdoll(player, character)
     RunService.Heartbeat:Wait()
     if player.Character ~= character or humanoid.Health <= 0 then return end
 
+    local groundParams = RaycastParams.new()
+    groundParams.FilterType = Enum.RaycastFilterType.Exclude
+    groundParams.FilterDescendantsInstances = {character}
+    local groundHit = Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)
+    if not groundHit or groundHit.Instance ~= arenaFloor then
+        warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaFloor.")
+        return
+    end
+
     local drivePart = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
     if not drivePart then
         warn("[MadWheel] No physical torso found; refusing to drive the massless HumanoidRootPart.")
