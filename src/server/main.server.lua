@@ -164,13 +164,14 @@ RunService.Heartbeat:Connect(function()
         local humanoid = character and character:FindFirstChildOfClass("Humanoid")
         local root = character and character:FindFirstChild("HumanoidRootPart")
         if humanoid and humanoid.Health > 0 then
-            local position = chassis and chassis.Position or (root and root.Position)
-            if position then
+            local function isOutside(position)
+                if not position then return false end
                 local flat = Vector3.new(position.X, 0, position.Z)
-                if flat.Magnitude > ARENA_RADIUS + 2 or position.Y < -25 then
-                    humanoid.Health = 0
-                    MatchController.Eliminate(player, "OutOfBounds")
-                end
+                return flat.Magnitude > ARENA_RADIUS + 2 or position.Y < -25
+            end
+            if isOutside(chassis and chassis.Position) or isOutside(root and root.Position) then
+                humanoid.Health = 0
+                MatchController.Eliminate(player, "OutOfBounds")
             end
         end
     end
