@@ -57,3 +57,5 @@ Red test: custom per-player avatar ragdoll creation pipeline.
 Candidate commit: 1e4dea6015962a2ba349e2706834bf9a61e57219
 
 Candidate commit: 32a68184cb746548ebb9d4dab7207cff5c42519d
+
+Recheck candidate commit: 4c8d229e38c8e3a243e9666074eccb01e22365af
