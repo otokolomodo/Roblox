@@ -28,10 +28,12 @@ end
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
     if name == "Trash Can" then
-        makeVisualPart(model, chassis, "TrashCanBody", Vector3.new(4.8, 5, 5), Vector3.new(0, -0.1, 0), config.BodyColor, Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-        makeVisualPart(model, chassis, "TrashCanRim", Vector3.new(0.3, 5.35, 5.35), Vector3.new(0, 2.35, 0), Color3.fromRGB(70, 76, 82), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-        makeVisualPart(model, chassis, "TrashCanLid", Vector3.new(0.35, 5.15, 5.15), Vector3.new(0, 2.6, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
-        makeVisualPart(model, chassis, "TrashCanHandle", Vector3.new(1.1, 0.2, 0.25), Vector3.new(0, 2.9, 0), Color3.fromRGB(35, 38, 42), Enum.Material.Metal)
+        -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
+        makeVisualPart(model, chassis, "DumpsterBody", Vector3.new(5.7, 3.2, 5.4), Vector3.new(0, 1.65, 0), config.BodyColor, Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterRimFront", Vector3.new(5.9, 0.22, 0.22), Vector3.new(0, 3.28, -2.72), Color3.fromRGB(70, 76, 82), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterRimBack", Vector3.new(5.9, 0.22, 0.22), Vector3.new(0, 3.28, 2.72), Color3.fromRGB(70, 76, 82), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterLid", Vector3.new(5.8, 0.2, 5.5), Vector3.new(0, 3.38, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterFrontPanel", Vector3.new(5.4, 0.35, 0.16), Vector3.new(0, 0.25, -2.72), Color3.fromRGB(75, 82, 90), Enum.Material.Metal)
     elseif name == "Sitting Closet" then
         makeVisualPart(model, chassis, "ClosetCabinet", Vector3.new(5, 5, 4.5), Vector3.new(0, -0.25, 0), config.BodyColor, Enum.Material.Wood)
         makeVisualPart(model, chassis, "ClosetDoorLeft", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, -1), Color3.fromRGB(115, 77, 48), Enum.Material.Wood)
@@ -137,7 +139,8 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         carrier.Anchored = false
         carrier.CanCollide = false
         carrier.CanTouch = false
-        carrier.Massless = true
+        carrier.Massless = false
+        carrier.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.8, 0.02, 1, 1)
         carrier.CFrame = chassis.CFrame * CFrame.new(wheelCenter)
         carrier.Parent = model
 
@@ -150,7 +153,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
 
         local carrierSlide = Instance.new("Attachment")
         carrierSlide.Name = "CarrierSlide_" .. corner.name
-        carrierSlide.Axis = Vector3.yAxis
+        carrierSlide.Axis = -Vector3.yAxis
         carrierSlide.SecondaryAxis = Vector3.xAxis
         carrierSlide.Parent = carrier
 
@@ -194,7 +197,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.Anchored = false
         wheel.CanCollide = not isPreview
         wheel.CanTouch = not isPreview
-        wheel.Massless = true
+        wheel.Massless = false
         wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0.02, 1, 1)
         wheel.CFrame = carrier.CFrame
         wheel.Parent = model
