@@ -8,7 +8,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
-    ["Trash Can"] = 5445733952,
+    ["Trash Can"] = 5018305314,
     Lawnmower = 4855391219,
     ["Gaming Chair"] = 9435226454,
     ["Sitting Closet"] = 18321570807,
