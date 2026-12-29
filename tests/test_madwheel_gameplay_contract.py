@@ -200,7 +200,7 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn('player:SetAttribute("DriveBrake", 1)', main)
         self.assertIn("noChassisCollision.Part0 = bodyPart", main)
         self.assertIn("noChassisCollision.Part1 = chassis", main)
-        self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius", physics)
+        self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius", physics)
         self.assertIn('steeringServo.TargetAngle = steer * 30', physics)
         self.assertIn("local speedLimited =", physics)
         self.assertIn("or speedLimited", physics)
