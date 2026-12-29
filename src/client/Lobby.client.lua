@@ -73,8 +73,8 @@ menuLayout.Padding = UDim.new(0, 5)
 menuLayout.Parent = menu
 
 local loadoutButton = button(menu, "Loadout", "LOADOUT", UDim2.fromOffset(78, 38), UDim2.new(), Color3.fromRGB(49, 65, 88))
-local settingButton = button(menu, "Setting", "SETTING", UDim2.fromOffset(112, 42), UDim2.new(), Color3.fromRGB(49, 65, 88))
-local storeButton = button(menu, "Store", "STORE", UDim2.fromOffset(112, 42), UDim2.new(), Color3.fromRGB(49, 65, 88))
+local settingButton = button(menu, "Setting", "SETTING", UDim2.fromOffset(78, 38), UDim2.new(), Color3.fromRGB(49, 65, 88))
+local storeButton = button(menu, "Store", "STORE", UDim2.fromOffset(78, 38), UDim2.new(), Color3.fromRGB(49, 65, 88))
 
 local playButton = button(gui, "Play", "PLAY  ▶", UDim2.fromOffset(176, 64), UDim2.new(0, 18, 1, -78), Color3.fromRGB(205, 66, 46))
 local info = Instance.new("TextLabel")
