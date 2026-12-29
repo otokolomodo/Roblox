@@ -19,6 +19,7 @@ class CreatorStoreVehicleAssetTests(unittest.TestCase):
             with self.subTest(asset_id=asset_id):
                 self.assertIn(asset_id, factory)
         self.assertIn("AssetService:LoadAssetAsync(assetId)", factory)
+        self.assertIn("InsertService:LoadAsset(assetId)", factory)
         self.assertIn("AssetService.AllowInsertFreeAssets", factory)
         self.assertIn("item:IsA(\"LuaSourceContainer\")", factory)
         self.assertIn("item:IsA(\"Sound\")", factory)
