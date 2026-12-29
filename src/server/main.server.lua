@@ -77,6 +77,7 @@ arenaFloor.Size = Vector3.new(ARENA_THICKNESS, ARENA_RADIUS * 2, ARENA_RADIUS * 
 arenaFloor.CFrame = CFrame.new(0, -ARENA_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
 arenaFloor.Anchored = true
 arenaFloor.CanCollide = true
+arenaFloor.CollisionGroup = "Default"
 arenaFloor.CanTouch = true
 arenaFloor.CanQuery = true
 arenaFloor.TopSurface = Enum.SurfaceType.Smooth
