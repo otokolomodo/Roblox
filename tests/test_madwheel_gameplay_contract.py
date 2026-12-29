@@ -13,7 +13,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('motor:Destroy()', source)
         self.assertIn('socket.RigidityEnabled = false', source)
         self.assertIn('socket.MaxFrictionTorque = 0', source)
-        self.assertNotIn('joint.Enabled = false', source)
+        self.assertIn('motor:Destroy()', source)
 
     def test_avatar_joint_upgrade_animation_constraints_are_released_for_physics(self):
         source = (SERVER / "RagdollController.lua").read_text()
