@@ -11,6 +11,7 @@ function RagdollController.EnableRagdoll(character)
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
+    humanoid.PlatformStand = true
 
     for _, joint in ipairs(character:GetDescendants()) do
         if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
@@ -57,6 +58,7 @@ function RagdollController.Recover(character)
     character:SetAttribute("MadWheelRagdoll", false)
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if humanoid and humanoid.Health > 0 then
+        humanoid.PlatformStand = false
         humanoid.AutoRotate = true
         humanoid.WalkSpeed = 8
         humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
