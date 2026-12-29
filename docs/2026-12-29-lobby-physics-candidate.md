@@ -52,3 +52,9 @@
 - Match reset clears stale eliminated state before returning players to the lobby.
 - GitHub Actions run #281 verified the seat-support and death-flow implementation; run #282 verified the first-action debounce correction. Both passed structural tests, Rojo build, place validation, and artifact upload.
 - This remains source/build verification. Vehicle handling, ragdoll seating/contact, and the UI feel still require an Android in-game test.
+
+
+## HUD and touch-control spacing pass
+- Combat HUD now has a clear status header, separate driver HP and vehicle durability bars, responsive width, and low-health/low-durability warning colors.
+- Camera Lock toggle was moved above the skill and lasso action buttons to avoid overlap on short mobile screens.
+- A regression test initially caught that the layout offset had been changed in the wrong source file. The control script was corrected and the test now passes in Actions run #285.
