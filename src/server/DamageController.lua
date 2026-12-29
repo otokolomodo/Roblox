@@ -1,0 +1,114 @@
+-- Server-authoritative damage. Driver HP and vehicle durability are independent pools.
+local VehicleFactory = require(script.Parent.VehicleFactory)
+
+local DamageController = {}
+local ImpactThreshold = 28
+local lastHitAt = setmetatable({}, {__mode = "k"})
+local lastVehicleHitAt = setmetatable({}, {__mode = "k"})
+
+function DamageController.DamageHumanoid(humanoid, amount)
+    if humanoid and humanoid.Parent and humanoid.Health > 0 then
+        humanoid:TakeDamage(math.max(0, amount))
+    end
+end
+
+function DamageController.DamageVehicle(vehicle, amount)
+    if not vehicle or not vehicle.Parent then
+        return
+    end
+
+    local durability = vehicle:GetAttribute("Durability")
+    if type(durability) ~= "number" then
+        return
+    end
+
+    local remaining = math.max(0, durability - math.max(0, amount))
+    vehicle:SetAttribute("Durability", remaining)
+    if remaining <= 0 then
+        local seat = vehicle:FindFirstChild("DriverSeat")
+        local occupant = seat and seat.Occupant
+        if occupant then
+            occupant.Sit = false
+            occupant:ChangeState(Enum.HumanoidStateType.GettingUp)
+        end
+        VehicleFactory.destroy(vehicle)
+    end
+end
+
+local function humanoidFromPart(part)
+    local character = part and part:FindFirstAncestorOfClass("Model")
+    return character and character:FindFirstChildOfClass("Humanoid"), character
+end
+
+function DamageController.BindCharacter(character, arenaFloor)
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            part.Touched:Connect(function(otherPart)
+                if not otherPart or not otherPart.Parent then
+                    return
+                end
+
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                if not humanoid or humanoid.Health <= 0 then
+                    return
+                end
+
+                local now = os.clock()
+                if now - (lastHitAt[humanoid] or 0) < 0.45 then
+                    return
+                end
+
+                local speed = (part.AssemblyLinearVelocity - otherPart.AssemblyLinearVelocity).Magnitude
+                local otherModel = otherPart:FindFirstAncestorOfClass("Model")
+                local isVehicle = otherModel and otherModel:GetAttribute("VehicleName") ~= nil
+                local hitFloor = otherPart == arenaFloor
+
+                if (hitFloor or isVehicle) and speed >= ImpactThreshold then
+                    lastHitAt[humanoid] = now
+                    local severity = math.clamp((speed - ImpactThreshold) * 0.65, 5, 45)
+                    if part.Name == "Head" then
+                        severity *= 1.6
+                    end
+                    DamageController.DamageHumanoid(humanoid, severity)
+                end
+            end)
+        end
+    end
+end
+
+function DamageController.BindVehicle(vehicle)
+    local chassis = vehicle and vehicle.PrimaryPart
+    if not chassis then
+        return
+    end
+
+    chassis.Touched:Connect(function(otherPart)
+        local otherVehicle = otherPart and otherPart:FindFirstAncestorOfClass("Model")
+        if not otherVehicle or otherVehicle == vehicle or not otherVehicle:GetAttribute("VehicleName") then
+            return
+        end
+
+        local now = os.clock()
+        if now - (lastVehicleHitAt[vehicle] or 0) < 0.6 then
+            return
+        end
+
+        local otherChassis = otherVehicle.PrimaryPart
+        if not otherChassis then
+            return
+        end
+
+        local relativeSpeed = (chassis.AssemblyLinearVelocity - otherChassis.AssemblyLinearVelocity).Magnitude
+        if relativeSpeed < ImpactThreshold then
+            return
+        end
+
+        lastVehicleHitAt[vehicle] = now
+        lastVehicleHitAt[otherVehicle] = now
+        local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.9, 4, 55)
+        DamageController.DamageVehicle(vehicle, damage)
+        DamageController.DamageVehicle(otherVehicle, damage)
+    end)
+end
+
+return DamageController
