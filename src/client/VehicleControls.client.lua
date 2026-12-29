@@ -62,13 +62,14 @@ RunService.RenderStepped:Connect(function(dt)
     local active = player:GetAttribute("InLobby") ~= true and player:GetAttribute("VehicleDestroyed") ~= true
     for _, b in pairs(buttons) do b.Visible = active end
     if not active then
-        if accumulator > 0 then remote:FireServer(0, 0); accumulator = 0 end
+        if accumulator > 0 then remote:FireServer(0, 0, 0); accumulator = 0 end
         return
     end
     accumulator += dt
     if accumulator < 0.08 then return end
     accumulator = 0
-    local throttle = (held.gas and 1 or 0) - (held.brake and 1 or 0)
+    local throttle = held.gas and 1 or 0
     local steer = (held.right and 1 or 0) - (held.left and 1 or 0)
-    remote:FireServer(throttle, steer)
+    local brake = held.brake and 1 or 0
+    remote:FireServer(throttle, steer, brake)
 end)
