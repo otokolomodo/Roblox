@@ -21,7 +21,9 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
 
     local driftUntil = vehicleModel:GetAttribute("DriftUntil") or 0
     local drifting = now < driftUntil
-    local traction = config.Traction * (drifting and 0.62 or 1)
+    local slippery = now < (vehicleModel:GetAttribute("SlipperyUntil") or 0)
+    local tireGrip = config.Traction * (drifting and 0.62 or 1) * (slippery and 0.2 or 1)
+    local traction = tireGrip
     local tractionLimit = mass * Workspace.Gravity * traction
     local acceleration = config.Acceleration
     local maxSpeed = config.MaxSpeed
@@ -32,13 +34,13 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local speedLimited = math.abs(forwardSpeed) >= maxSpeed and throttle * forwardSpeed > 0
     if speedLimited then motorThrottle = 0 end
     local lateralVelocity = velocity - forward * forwardSpeed
-    local lateralGrip = drifting and 0.35 or 2.2
+    local lateralGrip = slippery and 0.12 or (drifting and 0.35 or 2.2)
     local lateralForce = -lateralVelocity * mass * lateralGrip
     if lateralForce.Magnitude > tractionLimit then lateralForce = lateralForce.Unit * tractionLimit end
 
     -- Propulsion comes from powered tire contact; chassis forces only provide
     -- lateral grip and a small rolling-resistance term while coasting.
-    local rollingDrag = -forward * forwardSpeed * mass * 0.012
+    local rollingDrag = -forward * forwardSpeed * mass * (slippery and 0.002 or 0.012)
     driveForce.Force = lateralForce + rollingDrag
     for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
         local carrier = vehicleModel:FindFirstChild("WheelCarrier_" .. suffix)
@@ -46,10 +48,10 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
         if hinge then
             local wheelRadius = hinge:GetAttribute("WheelRadius") or 0.95
             local wheel = vehicleModel:FindFirstChild("RoadWheel_" .. suffix)
-            if wheel and wheel:GetAttribute("DriftState") ~= drifting then
-                wheel:SetAttribute("DriftState", drifting)
+            if wheel and wheel:GetAttribute("GripValue") ~= tireGrip then
+                wheel:SetAttribute("GripValue", tireGrip)
                 wheel.CustomPhysicalProperties = PhysicalProperties.new(
-                    0.7, math.clamp(config.Traction * (drifting and 0.62 or 1), 0.1, 2.0), 0.02, 1, 1
+                    0.7, math.clamp(tireGrip, 0.1, 2.0), 0.02, 1, 1
                 )
             end
             local steeringServo = carrier:FindFirstChild("SteeringServo_" .. suffix)
