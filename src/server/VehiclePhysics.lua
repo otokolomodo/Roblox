@@ -31,6 +31,11 @@ function VehiclePhysics.applyDrive(vehicleModel, seat, config)
 
     local tractionLimit = mass * Workspace.Gravity * traction
     local acceleration = config.Acceleration
+    local maxSpeed = config.MaxSpeed
+    if now < driftUntil then
+        acceleration = acceleration * 1.25
+        maxSpeed = maxSpeed * 1.15
+    end
     local turboUntil = vehicleModel:GetAttribute("TurboUntil") or 0
     if now < turboUntil then
         acceleration = acceleration * 2.1
@@ -39,7 +44,7 @@ function VehiclePhysics.applyDrive(vehicleModel, seat, config)
     local requestedForce = mass * acceleration * throttle
     local longitudinalForce = math.clamp(requestedForce, -tractionLimit, tractionLimit)
 
-    if math.abs(forwardSpeed) > config.MaxSpeed and throttle * forwardSpeed > 0 then
+    if math.abs(forwardSpeed) > maxSpeed and throttle * forwardSpeed > 0 then
         longitudinalForce = -math.sign(forwardSpeed) * math.min(
             tractionLimit,
             mass * config.BrakingAcceleration
