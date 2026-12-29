@@ -53,7 +53,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
             end
             local steeringServo = carrier:FindFirstChild("SteeringServo_" .. suffix)
             if steeringServo then
-                steeringServo.TargetAngle = steer * 30
+                steeringServo.TargetAngle = steer * 30 * math.clamp(1 - math.abs(forwardSpeed) / maxSpeed * 0.6, 0.35, 1)
             end
             local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0
             hinge.ActuatorType = shouldMotor and Enum.ActuatorType.Motor or Enum.ActuatorType.None
