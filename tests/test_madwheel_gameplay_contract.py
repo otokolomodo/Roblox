@@ -25,6 +25,7 @@ class CreatorStoreVehicleAssetTests(unittest.TestCase):
         self.assertIn("attachCreatorStoreVisual(model, chassis, config)", factory)
         self.assertIn("visual:ScaleTo", factory)
         self.assertIn("weldParts(chassis, item)", factory)
+        self.assertIn("procedural placeholder intentionally disabled", factory)
 
 
 class VehicleRosterTests(unittest.TestCase):
