@@ -32,6 +32,21 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
+    -- Fold the legs into a visible seated riding pose before converting joints
+    -- to sockets. Updating C0 keeps subsequent ragdoll attachments aligned.
+    for _, joint in ipairs(character:GetDescendants()) do
+        if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
+            local jointName = joint.Name:gsub("%\s+", "")
+            if jointName == "LeftHip" or jointName == "RightHip" then
+                joint.C0 = joint.C0 * CFrame.Angles(math.rad(78), 0, 0)
+            elseif jointName == "LeftKnee" or jointName == "RightKnee" then
+                joint.C0 = joint.C0 * CFrame.Angles(math.rad(-92), 0, 0)
+            elseif jointName == "Waist" then
+                joint.C0 = joint.C0 * CFrame.Angles(math.rad(-10), 0, 0)
+            end
+        end
+    end
+
     for _, joint in ipairs(character:GetDescendants()) do
         if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
             local attachment0 = Instance.new("Attachment")
