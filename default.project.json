@@ -14,7 +14,10 @@
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
-        "$className": "StarterPlayerScripts"
+        "$className": "StarterPlayerScripts",
+        "MadWheelClient": {
+          "$path": "src/client"
+        }
       }
     }
   }
