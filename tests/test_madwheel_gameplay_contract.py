@@ -417,3 +417,21 @@ class DeathActionDebounceTests(unittest.TestCase):
     def test_first_death_action_is_not_rejected_by_initial_debounce(self):
         source = read_source(SERVER / "main.server.lua")
         self.assertIn("(deathActionAt[player] or -math.huge)", source)
+
+
+class CombatHudLayoutTests(unittest.TestCase):
+    def test_hud_separates_health_and_durability_with_responsive_panel(self):
+        hud = read_source(CLIENT / "HUD.client.lua")
+        self.assertIn('Text = "MADWHEEL  /  COMBAT STATUS"', hud)
+        self.assertIn("DRIVER HP", hud)
+        self.assertIn("VEHICLE", hud)
+        self.assertIn("local function updateLayout()", hud)
+        self.assertIn("math.clamp(camera.ViewportSize.X * 0.68, 220, 270)", hud)
+        self.assertIn("fill.BackgroundColor3 = Color3.fromRGB(235, 75, 65)", hud)
+
+    def test_camera_lock_button_does_not_overlap_skill_and_lasso_controls(self):
+        controls = read_source(CLIENT / "VehicleControls.client.lua")
+        combat = read_source(CLIENT / "CombatControls.client.lua")
+        self.assertIn('lockButton.Position = UDim2.new(1, -18, 1, -164)', controls)
+        self.assertIn('UDim2.new(1, -18, 1, -22)', combat)
+        self.assertIn('UDim2.new(1, -18, 1, -92)', combat)
