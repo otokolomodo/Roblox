@@ -148,13 +148,17 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         physics = read_source(SERVER / "VehiclePhysics.lua")
         self.assertNotIn("Instance.new(\"VehicleSeat\")", factory)
         self.assertIn("DriveVehicle", read_source(SERVER / "main.server.lua"))
-        self.assertIn('attachment.Name = "Suspension" .. point[1]', factory)
-        self.assertIn("suspensionPoints", factory)
+        self.assertIn('Instance.new("PrismaticConstraint")', factory)
+        self.assertIn('Instance.new("SpringConstraint")', factory)
+        self.assertIn('travel.LimitsEnabled = true', factory)
+        self.assertIn('spring.Damping = springDamping', factory)
         self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
         self.assertIn("GetAttribute(\"DriveSteer\")", physics)
         self.assertIn("GetAttribute(\"DriveBrake\")", physics)
         self.assertIn("FilterDescendantsInstances = {vehicleModel, driverCharacter}", physics)
-        self.assertIn("SuspensionForce", physics)
+        self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
+        self.assertIn("driveForce.Force = lateralForce", physics)
+        self.assertNotIn("applySuspension", physics)
         self.assertIn("PreviewVehicle", read_source(CLIENT / "Loadout.client.lua"))
 
     def test_driver_is_not_sat_in_vehicle_seat_before_ragdoll(self):
@@ -187,7 +191,8 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn('hinge.ActuatorType = Enum.ActuatorType.Motor', factory)
         self.assertIn('wheel.CanCollide = not isPreview', factory)
         self.assertIn('wheel.Massless = true', factory)
-        self.assertIn('motor.AngularVelocity = -forwardSpeed / wheelRadius', physics)
+        self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
+        self.assertIn('Instance.new("PrismaticConstraint")', factory)
         self.assertNotIn('makeVisualPart(\n                    model, chassis, "RoadWheel"', factory)
 
     def test_upright_torque_restores_tilt_and_jump_is_grounded_and_bounded(self):
@@ -202,4 +207,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
     def test_vehicle_chassis_are_low_profile_for_stability(self):
         source = read_source(SERVER / "VehicleDefinitions.lua")
         self.assertIn('ChassisSize = Vector3.new(6.5, 1.8, 6.5)', source)
+        main = read_source(SERVER / "main.server.lua")
+        self.assertIn("config.ChassisSize.Y / 2 + 1.0", main)
+        self.assertIn("SPAWN_RADIUS, 0,", main)
         self.assertNotIn('ChassisSize = Vector3.new(6, 5, 6)', source)
