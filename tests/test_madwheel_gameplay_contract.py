@@ -147,9 +147,14 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("suspensionPoints", factory)
         self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
         self.assertIn("GetAttribute(\"DriveSteer\")", physics)
+        self.assertIn("GetAttribute(\"DriveBrake\")", physics)
+        self.assertIn("FilterDescendantsInstances = {vehicleModel, driverCharacter}", physics)
         self.assertIn("SuspensionForce", physics)
+        self.assertIn("PreviewVehicle", read_source(CLIENT / "Loadout.client.lua"))
 
     def test_driver_is_not_sat_in_vehicle_seat_before_ragdoll(self):
         main = read_source(SERVER / "main.server.lua")
         self.assertNotIn("seat:Sit(humanoid)", main)
         self.assertIn("EnableRagdoll", main)
+        ragdoll = read_source(SERVER / "RagdollController.lua")
+        self.assertIn('part.CanCollide = part.Name ~= "HumanoidRootPart"', ragdoll)
