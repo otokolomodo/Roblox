@@ -104,7 +104,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
         - tiltAngularVelocity * mass * config.Stability * 1.5
     steeringTorque.Torque = stabilityTorque
     if now < (vehicleModel:GetAttribute("WheelieGuardUntil") or 0) then
-        steeringTorque.Torque += chassis.CFrame.RightVector * mass * 22
+        steeringTorque.Torque += chassis.CFrame.RightVector * mass * 8
     end
 end
 
