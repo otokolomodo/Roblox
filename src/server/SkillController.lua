@@ -77,7 +77,13 @@ function SkillController.Init(vehicles)
             cooldownUntil[player] = now + 8
         elseif name == "Jump" then
             if not config.CanJump then return end
-            chassis:ApplyImpulse(Vector3.new(0, mass * 72, 0))
+            -- Jump is grounded-only and bounded; do not launch the mower at 72 studs/s.
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {model, player.Character}
+            local ground = Workspace:Raycast(chassis.Position, Vector3.new(0, -4, 0), params)
+            if not ground or ground.Instance.Name ~= "ArenaFloor" then return end
+            chassis:ApplyImpulse(Vector3.new(0, mass * 22, 0))
             cooldownUntil[player] = now + 8
         elseif name == "Turbo" then
             model:SetAttribute("TurboUntil", now + 2.5)
