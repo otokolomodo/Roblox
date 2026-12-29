@@ -115,7 +115,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     addVehicleBody(model, chassis, config)
 
     if config.DisplayName ~= "Wheelchair" then
-        local wheelRadius = config.DisplayName == "Gaming Chair" and 0.62 or 1.05
+        local wheelRadius = config.DisplayName == "Gaming Chair" and 0.85 or 1.05
         local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.55
         local halfWheelX = config.ChassisSize.X * 0.48
         local halfWheelZ = config.ChassisSize.Z * 0.34
