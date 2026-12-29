@@ -24,29 +24,27 @@ class MadWheelArenaContractTests(unittest.TestCase):
 
 
 class MadWheelVehicleContractTests(unittest.TestCase):
-    def test_vehicle_uses_shared_physics_and_custom_input(self):
+    def test_vehicle_uses_raycer_framework_and_single_stick_input(self):
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
-        physics = (ROOT / "src/server/VehiclePhysics.lua").read_text()
-        self.assertNotIn('Instance.new("VehicleSeat")', factory)
-        self.assertIn("VehiclePhysics.applyDrive", physics)
-        self.assertIn('GetAttribute("DriveThrottle")', physics)
-        self.assertIn('GetAttribute("DriveSteer")', physics)
-        self.assertIn('Instance.new("PrismaticConstraint")', factory)
-        self.assertIn('Instance.new("SpringConstraint")', factory)
-        self.assertIn('Instance.new("HingeConstraint")', factory)
-        self.assertIn('WheelCarrier_', factory)
-        self.assertIn('RoadWheel_', factory)
-        self.assertIn("AssemblyMass", physics)
-        self.assertIn("VectorForce", factory)
-        self.assertIn("local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius", physics)
-        self.assertIn('steeringServo.TargetAngle = steer * 30', physics)
-        self.assertIn("driveForce.Force = lateralForce", physics)
-        self.assertIn("Torque", factory)
+        raycer = (ROOT / "src/shared/Raycer.lua").read_text()
+        controls = (ROOT / "src/client/VehicleControls.client.lua").read_text()
+        self.assertIn('Instance.new("VehicleSeat")', factory)
+        self.assertIn('Raycer.new(model):Init()', factory)
+        self.assertIn('wheels.Name = "Wheels"', factory)
+        self.assertIn('body.Name = "Body"', factory)
+        self.assertIn("Enum.KeyCode.Thumbstick1", raycer)
+        self.assertIn("MadWheelTouchX", raycer)
+        self.assertIn("MadWheelTouchY", raycer)
+        self.assertIn("VectorForce", raycer)
+        self.assertIn("workspace:Raycast", raycer)
+        self.assertIn('Name = "MovementJoystick"', controls)
+        self.assertIn('Name = "CameraLockToggle"', controls)
+        self.assertFalse((ROOT / "src/server/VehiclePhysics.lua").exists())
 
     def test_vehicle_spawn_and_ragdoll_mount_are_wired(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
         self.assertIn("VehicleFactory.create", source)
-        self.assertIn("MadWheelDriverMount", source)
+        self.assertIn("seat:Sit(humanoid)", source)
         self.assertIn("RagdollController.EnableRagdoll", source)
         self.assertIn("RunService.Heartbeat", source)
 
