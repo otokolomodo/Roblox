@@ -7,3 +7,5 @@ Candidate fix removes unsupported RigidityEnabled and updates stale static contr
 Retry physics probe: record Humanoid state and test actual limb articulation.
 
 Diagnostic run: free-part physics and AJU attachment map.
+
+Use TEAM_TEST GameServer so physics steps execute against unpublished version.
