@@ -31,21 +31,21 @@
 - Tests inspect the Luau source and assert the circular arena contract, absence of old obstacle geometry, and saved/unpublished upload endpoint.
 - Build workflow runs the structural tests before Rojo build.
 
-- [ ] **Step 1: Add failing structural tests**
+- [x] **Step 1: Add failing structural tests**
 
 Assert that the arena uses a circular floor primitive, contains no perimeter walls/core/cover blocks, and that the upload workflow uses `versionType=Saved` and is named as a save-only workflow.
 
-- [ ] **Step 2: Verify red**
+- [x] **Step 2: Verify red**
 
 Run: `python3 -m unittest discover -s tests -v`
 
 Expected: failures against the current square floor, walls, core, cover, and Published upload workflow.
 
-- [ ] **Step 3: Implement the minimum changes**
+- [x] **Step 3: Implement the minimum changes**
 
 Replace the old arena construction with a single flat circular floor and evenly distributed spawn positions. Update save workflow naming, step text, endpoint query, and success text to say saved/unpublished. Add structural test execution to the build workflow.
 
-- [ ] **Step 4: Verify green and build**
+- [x] **Step 4: Verify green and build**
 
 Run: `python3 -m unittest discover -s tests -v`
 
@@ -55,7 +55,7 @@ Run: `rojo build default.project.json --output build/roblox-game.rbxlx`
 
 Expected: non-empty valid Roblox place XML.
 
-- [ ] **Step 5: Commit the passing deliverable**
+- [x] **Step 5: Commit the passing deliverable**
 
 ```bash
 git add tests .github/workflows src/server/main.server.lua
@@ -71,26 +71,26 @@ git commit -m "feat: create flat circular MadWheel arena"
 - Modify: `tests/test_madwheel_structure.py`
 
 **Interfaces:**
-- `VehiclePhysics.applyDrive(vehicleModel, vehicleSeat, config, deltaTime)` applies shared force/turn behavior from seat throttle and steering.
+- `VehiclePhysics.applyDrive(vehicleModel, seat, config)` applies shared force/turn behavior from seat throttle and steering.
 - `VehicleFactory.create(player, spawnCFrame, config)` returns a physical vehicle model containing a chassis, VehicleSeat, wheels, and driver weld/seat relationship.
 - `VehicleFactory.destroy(vehicleModel)` safely removes the assembly.
 - Initial placeholder vehicle config is data-only and uses the same shared physics core intended for the full six-vehicle roster.
 
-- [ ] **Step 1: Add failing tests**
+- [x] **Step 1: Add failing tests**
 
 Assert that the shared physics module reads throttle/steer input, uses mass-aware force and a common configuration table, and that the vehicle factory creates an unanchored chassis with a VehicleSeat and four wheel visuals.
 
-- [ ] **Step 2: Verify red**
+- [x] **Step 2: Verify red**
 
 Run: `python3 -m unittest discover -s tests -v`
 
 Expected: missing-module and missing-vehicle assertions fail.
 
-- [ ] **Step 3: Implement the minimum vertical slice**
+- [x] **Step 3: Implement the minimum vertical slice**
 
-Create a stable placeholder four-wheel vehicle with a VehicleSeat. Use a shared force/torque pipeline driven by VehicleSeat input. Assign network ownership to the seated player for responsive physics while keeping spawn, ownership assignment, and assembly creation server-controlled. Place one vehicle per player at separated points on the circular arena.
+Create a stable placeholder four-wheel vehicle with a VehicleSeat. Use a shared force/torque pipeline driven by VehicleSeat input. Keep network ownership server-side for this prototype; the server reads seat input and applies movement forces. Place one vehicle per player at separated points on the circular arena.
 
-- [ ] **Step 4: Verify green and build**
+- [x] **Step 4: Verify green and build**
 
 Run: `python3 -m unittest discover -s tests -v`
 
@@ -106,21 +106,21 @@ Expected: valid non-empty place file.
 - Modify: `README.md`
 - Modify: `.github/workflows/save-place.yml` only if needed after safety verification.
 
-- [ ] **Step 1: Document the exact milestone and touch-input behavior**
+- [x] **Step 1: Document the exact milestone and touch-input behavior**
 
 README states the current implemented scope and explicitly lists unimplemented features.
 
-- [ ] **Step 2: Build and inspect Actions**
+- [x] **Step 2: Build and inspect Actions**
 
 Expected: structural tests and Rojo build pass; artifact `roblox-place-rbxlx` is present.
 
-- [ ] **Step 3: Save unpublished place only after build passes**
+- [x] **Step 3: Save unpublished place only after build passes**
 
-Run the manual `Save Place to Roblox (unpublished)` workflow only after verifying the endpoint contains `versionType=Saved`.
+A one-time push trigger ran the `Save Place to Roblox (unpublished)` workflow after verifying the endpoint contains `versionType=Saved`; the workflow was then restored to manual-only.
 
 Expected: Roblox responds with a saved version number; no Published endpoint is called.
 
-- [ ] **Step 4: Manual Android acceptance**
+- [x] **Step 4: Manual Android acceptance**
 
 User joins the experience and verifies the arena is circular and unobstructed, spawns in the correct area, and can drive the prototype vehicle. Record any control/physics defects before expanding the roster.
 
