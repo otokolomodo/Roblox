@@ -133,10 +133,12 @@ local stateAfterActivation = humanoid:GetState()
 print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation) .. " | RagdollEnabled=" .. tostring(humanoid:GetStateEnabled(Enum.HumanoidStateType.Ragdoll)))
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
 
-local activeSockets, physicalParts = 0, 0
+local activeSockets, physicalParts, footColliderCount = 0, 0, 0
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BallSocketConstraint") and item.Enabled then activeSockets += 1 end
-    if item:IsA("BasePart") and item ~= root and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
+    if item:IsA("BasePart") and item.Name == "MW_RagdollFootCollider" then footColliderCount += 1 end
+    if item:IsA("BasePart") and item ~= root and item.Name ~= "MW_RagdollFootCollider"
+        and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
         physicalParts += 1
     end
     if item:IsA("AnimationConstraint") then
@@ -150,6 +152,7 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
+expect(footColliderCount == 2, "Expected two anti-tunneling foot colliders, found " .. footColliderCount)
 
 task.wait(0.8)
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -32))
