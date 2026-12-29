@@ -59,6 +59,11 @@ class RagdollTests(unittest.TestCase):
         self.assertIn("BallSocketConstraint", source)
         self.assertIn("Motor6D", source)
         self.assertIn("EnableRagdoll", source)
+        self.assertIn("SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)", source)
+        self.assertIn("PlatformStand = true", source)
+        self.assertIn("ReleaseFromVehicle", source)
+        self.assertNotIn("function RagdollController.Recover", source)
+        self.assertNotIn("GettingUp)", source)
 
 
 class CombatTests(unittest.TestCase):
@@ -158,3 +163,16 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         self.assertIn("EnableRagdoll", main)
         ragdoll = read_source(SERVER / "RagdollController.lua")
         self.assertIn('part.CanCollide = part.Name ~= "HumanoidRootPart"', ragdoll)
+
+    def test_driver_stays_ragdolled_after_vehicle_destruction(self):
+        damage = read_source(SERVER / "DamageController.lua")
+        ragdoll = read_source(SERVER / "RagdollController.lua")
+        main = read_source(SERVER / "main.server.lua")
+        self.assertIn("RagdollController.ReleaseFromVehicle(character)", damage)
+        self.assertNotIn("RagdollController.Recover", damage)
+        self.assertIn("BallSocketConstraint", ragdoll)
+        self.assertIn("GettingUp, false", ragdoll)
+        self.assertIn("PlatformStand = true", ragdoll)
+        self.assertIn("RagdollController.EnableRagdoll(character)", main)
+        self.assertNotIn("task.wait(0.15)", main)
+        self.assertNotIn("seat:Sit(humanoid)", main)
