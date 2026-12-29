@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           mkdir -p build
           cd candidate
-          rojo build default.project.json --output ../build/madwheel-physics-candidate.rbxlx
+          rojo build physics-test.project.json --output ../build/madwheel-physics-candidate.rbxlx
           test -s ../build/madwheel-physics-candidate.rbxlx
 
       - name: Save candidate as an unpublished Roblox place version
