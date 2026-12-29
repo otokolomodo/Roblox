@@ -29,3 +29,11 @@
 - Skill authorization regression coverage was added in commits `66729d9dbac018b07608bcbcac086bb628843860` (server guard) and `b8fc92ba0a44c4f5d725baf87df2ee871f7636be` (regression test). The subsequent documentation commits passed Actions runs #267 and #268: https://github.com/otokolomodo/Roblox/actions/runs/52540070144 and https://github.com/otokolomodo/Roblox/actions/runs/52540155675. Both completed all seven build steps successfully: structural tests, Rojo installation/build, generated place validation, and artifact upload.
 - This is source/build verification only. Roblox Android runtime behavior is not yet verified.
 - Candidate branch is not published. The Save Place workflow remains manual-only and uses Saved (unpublished) mode. Do not publish without explicit approval.
+
+
+## Mobile driving control pass
+- Replaced the five separate touch driving buttons with one left-side virtual joystick. Forward/backward and steering are derived from the same stick vector; keyboard WASD/arrows remain as desktop fallback.
+- Added an optional Camera Lock toggle. When enabled, camera horizontal yaw becomes the vehicle's heading target; joystick left/right is reserved and steering follows the camera heading. When disabled, joystick left/right directly steers.
+- Drive remote payload now includes camera yaw and lock state; server validates their types and clamps yaw before exposing attributes to the physics controller.
+- VehiclePhysics converts heading error to steering demand while Camera Lock is enabled. This is source-level implementation only; actual handling, camera follow behavior, and touch feel still require Roblox Android runtime validation.
+- Commit: `2e34eb4fb39689a49dfe1c472a72199da9b7f830`, with test expectation cleanup in the follow-up commit.

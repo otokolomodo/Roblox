@@ -131,7 +131,7 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("local lateralVelocity = planarVelocity - forward * forwardSpeed", physics)
         self.assertIn("chassis.CFrame.RightVector * mass * 8", physics)
         controls = read_source(CLIENT / "VehicleControls.client.lua")
-        self.assertIn("for key in pairs(held) do held[key] = false end", controls)
+        self.assertIn("table.clear(held)", controls)
         self.assertIn('Name = "MovementJoystick"', controls)
         self.assertIn("setStick(screenPosition)", controls)
         self.assertIn("stickVector = Vector2.zero", controls)
