@@ -1,4 +1,4 @@
--- Server-authoritative hybrid drive and four-corner raycast suspension.
+-- Server-authoritative drive using powered tires and four independent spring suspensions.
 local Workspace = game:GetService("Workspace")
 local VehiclePhysics = {}
 
