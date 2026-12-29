@@ -173,6 +173,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid.PlatformStand = true', source)
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
 
+    def test_players_spawn_as_generated_avatar_ragdoll_models_not_default_characters(self):
+        server = (SERVER / "main.server.lua").read_text()
+        project = (ROOT / "default.project.json").read_text()
+        self.assertIn("GetHumanoidDescriptionFromUserIdAsync", server)
+        self.assertIn("CreateHumanoidModelFromDescriptionAsync", server)
+        self.assertIn("player.Character = character", server)
+        self.assertNotIn("player:LoadCharacter()", server)
+        self.assertIn('"AvatarJointUpgrade": true', project)
 
 if __name__ == "__main__":
     unittest.main()
