@@ -281,7 +281,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         local drivenWheelCount = isWheelchair and 2 or 4
         hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / drivenWheelCount * 1.1, 250)
         hinge.MotorMaxAcceleration = 120
-        hinge.Parent = wheelMount
+        hinge.Parent = carrier
 
         local hub = Instance.new("Part")
         hub.Name = "WheelHub_" .. corner.name
