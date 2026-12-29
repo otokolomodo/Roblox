@@ -14,7 +14,7 @@ The first delivery is a playable prototype intended for direct testing in the Ro
 ## 2. MVP scope and delivery strategy
 
 The complete prototype target contains:
-- One FFA arena with safe spawn locations and lethal out-of-bounds handling.
+- One simple, flat circular FFA arena with no obstacles, cover, walls, ramps, or other interior geometry. The circular boundary defines the lethal out-of-bounds area; safe spawn locations are spaced around the arena.
 - Six selectable vehicles with distinct handling profiles and one universal physics model.
 - Driver characters with separate health, seated/attached to their vehicle while their body visibly reacts to vehicle acceleration, turning, braking, impacts, and flips.
 - Vehicle durability and destruction independent of driver health.
@@ -110,7 +110,7 @@ The first playable build must be usable on Roblox Android:
 - Camera framing that keeps the driver and vehicle readable.
 - Avoid relying on keyboard-only interactions.
 
-Exact control layout can be tuned after the first device playtest. Desktop keyboard support may be included where inexpensive but must not block mobile playability.
+Exact control layout can be tuned after the first device playtest. Desktop keyboard support may be included where inexpensive but must not block mobile playability. The initial arena must remain an unobstructed flat circle.
 
 ## 6. Technical constraints and safety
 
@@ -131,9 +131,9 @@ A milestone passes only when:
 
 Initial vertical-slice acceptance:
 - Player spawns in the arena.
-- Player can drive a vehicle using touch controls.
+- Player can drive a vehicle using touch controls on the flat circular arena.
 - Vehicle movement visibly affects the driver's ragdoll body.
-- Vehicle collides with arena geometry and other physical objects without obvious desynchronization.
+- Vehicle-to-vehicle collisions work without obstacle geometry; the arena floor and circular boundary are the only environmental collision surfaces.
 - Player can leave/dismount or recover from vehicle destruction according to the staged implementation.
 - Out-of-bounds and damage rules are testable once the health/elimination stage lands.
 
