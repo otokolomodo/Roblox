@@ -158,6 +158,11 @@ print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=
 local activated = ragdollBridge:Invoke("ragdoll", rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
+local collapseApplied = ragdollBridge:Invoke("collapse", rig, 123)
+expect(collapseApplied == true, "Production spawn-collapse function refused a valid ragdoll")
+local collapseAngularSpeed = lowerTorso.AssemblyAngularVelocity.Magnitude
+print(string.format("[PHYSICS TEST] Spawn collapse angular speed: %.3f", collapseAngularSpeed))
+expect(collapseAngularSpeed > 0.1, "Spawn-collapse impulse did not put the ragdoll into angular motion")
 local stateAfterActivation = humanoid:GetState()
 print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation) .. " | RagdollEnabled=" .. tostring(humanoid:GetStateEnabled(Enum.HumanoidStateType.Ragdoll)))
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
