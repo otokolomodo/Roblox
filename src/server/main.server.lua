@@ -227,7 +227,7 @@ local function onPlayerAdded(player)
                 local lobbyRoot = character:WaitForChild("HumanoidRootPart", 10)
                 if lobbyRoot and player:GetAttribute("InLobby") == true then
                     local slotX = player:GetAttribute("LobbySlotX") or 0
-                    lobbyRoot.CFrame = CFrame.new(slotX - 4, 5, 260) * CFrame.Angles(0, math.rad(180), 0)
+                    lobbyRoot.CFrame = CFrame.new(slotX - 4, 4.2, 260) * CFrame.Angles(0, math.rad(180), 0)
                     updateLobbyShowcase(player)
                 end
             end)
