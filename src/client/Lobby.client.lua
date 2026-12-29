@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local requestPlay = ReplicatedStorage:WaitForChild("RequestPlay")
+local openPage = ReplicatedStorage:WaitForChild("OpenMadWheelPage")
 local playerGui = player:WaitForChild("PlayerGui")
 
 local gui = Instance.new("ScreenGui")
@@ -96,13 +97,57 @@ player:GetAttributeChangedSignal("SelectedVehicle"):Connect(refreshSummary)
 player:GetAttributeChangedSignal("SelectedWeapon"):Connect(refreshSummary)
 refreshSummary()
 
-local function openPage(pageName)
-    local event = ReplicatedStorage:FindFirstChild("OpenMadWheelPage")
-    if event then event:Fire(pageName) end
+local function openLobbyPage(pageName)
+    openPage:Fire(pageName)
 end
-loadoutButton.Activated:Connect(function() openPage("Loadout") end)
-settingButton.Activated:Connect(function() openPage("Setting") end)
-storeButton.Activated:Connect(function() openPage("Store") end)
+loadoutButton.Activated:Connect(function() openLobbyPage("Loadout") end)
+settingButton.Activated:Connect(function() openLobbyPage("Setting") end)
+storeButton.Activated:Connect(function() openLobbyPage("Store") end)
+
+local popup = Instance.new("Frame")
+popup.Name = "CenterPopup"
+popup.AnchorPoint = Vector2.new(0.5, 0.5)
+popup.Position = UDim2.fromScale(0.5, 0.5)
+popup.Size = UDim2.new(0.78, 0, 0.62, 0)
+popup.BackgroundColor3 = Color3.fromRGB(20, 25, 35)
+popup.BackgroundTransparency = 0.06
+popup.Visible = false
+popup.ZIndex = 50
+popup.Parent = gui
+Instance.new("UICorner", popup).CornerRadius = UDim.new(0, 16)
+local popupTitle = Instance.new("TextLabel")
+popupTitle.Size = UDim2.new(1, -70, 0, 48)
+popupTitle.Position = UDim2.fromOffset(18, 12)
+popupTitle.BackgroundTransparency = 1
+popupTitle.TextColor3 = Color3.new(1, 1, 1)
+popupTitle.TextXAlignment = Enum.TextXAlignment.Left
+popupTitle.TextScaled = true
+popupTitle.Font = Enum.Font.GothamBlack
+popupTitle.ZIndex = 51
+popupTitle.Parent = popup
+local popupBody = Instance.new("TextLabel")
+popupBody.Size = UDim2.new(1, -36, 1, -90)
+popupBody.Position = UDim2.fromOffset(18, 66)
+popupBody.BackgroundTransparency = 1
+popupBody.TextColor3 = Color3.fromRGB(215, 222, 235)
+popupBody.TextWrapped = true
+popupBody.TextScaled = true
+popupBody.Font = Enum.Font.Gotham
+popupBody.ZIndex = 51
+popupBody.Parent = popup
+local closeButton = button(popup, "Close", "✕", UDim2.fromOffset(42, 42), UDim2.new(1, -54, 0, 10), Color3.fromRGB(130, 55, 48))
+closeButton.ZIndex = 52
+closeButton.Activated:Connect(function() popup.Visible = false end)
+openPage.Event:Connect(function(pageName)
+    if pageName == "Loadout" then return end
+    popupTitle.Text = string.upper(pageName)
+    if pageName == "Setting" then
+        popupBody.Text = "SETTINGS\n\nAudio and camera options will be configured here. Your lobby scene remains visible behind this window."
+    else
+        popupBody.Text = "MADWHEEL STORE\n\nCosmetics and vehicle skins will appear here. No gameplay advantages will be sold."
+    end
+    popup.Visible = true
+end)
 
 playButton.Activated:Connect(function()
     playButton.Active = false
