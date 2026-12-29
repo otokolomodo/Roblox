@@ -262,7 +262,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local wheelWidth = config.WheelWidth or 0.42
     local halfX = math.max(config.ChassisSize.X * 0.5 - wheelWidth * 0.5, 1.1)
     local halfZ = math.max(config.ChassisSize.Z * 0.5 - wheelRadius * 0.45, 1.1)
-    local wheelY = -(config.ChassisSize.Y * 0.5 + 0.15)
+    local wheelY = wheelRadius - (config.ChassisSize.Y * 0.5 + 1.0)
     for _, corner in ipairs({
         {name = "FL", x = -halfX, z = -halfZ},
         {name = "FR", x = halfX, z = -halfZ},
