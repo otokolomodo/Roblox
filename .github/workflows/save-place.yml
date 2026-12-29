@@ -2,6 +2,9 @@ name: Save Place to Roblox (unpublished)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/madwheel-release-candidate
 
 permissions:
   contents: read
