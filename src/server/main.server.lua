@@ -195,17 +195,68 @@ local function spawnRagdoll(player, character)
         clearDriveState(player)
         task.delay(RESPAWN_DELAY, function()
             if player.Parent == Players and player.Character == character then
-                player:LoadCharacter()
+                character:Destroy()
+                task.spawn(loadAvatarRagdollCharacter, player)
             end
         end)
     end)
+end
+
+-- Build a fresh R15 model from each player's own avatar description.
+-- This replaces the default Player:LoadCharacter() spawn path.
+local function loadAvatarRagdollCharacter(player)
+    if player.Parent ~= Players then return end
+
+    local descriptionOk, description = pcall(function()
+        return Players:GetHumanoidDescriptionFromUserIdAsync(player.UserId)
+    end)
+    if not descriptionOk or not description then
+        warn(string.format("[MadWheel] Could not load avatar description for %s (%d): %s",
+            player.Name, player.UserId, tostring(description)))
+        task.delay(5, function()
+            if player.Parent == Players and not player.Character then
+                task.spawn(loadAvatarRagdollCharacter, player)
+            end
+        end)
+        return
+    end
+
+    local modelOk, character = pcall(function()
+        return Players:CreateHumanoidModelFromDescriptionAsync(
+            description,
+            Enum.HumanoidRigType.R15
+        )
+    end)
+    description:Destroy()
+
+    if not modelOk or not character then
+        warn(string.format("[MadWheel] Could not build ragdoll avatar model for %s (%d): %s",
+            player.Name, player.UserId, tostring(character)))
+        task.delay(5, function()
+            if player.Parent == Players and not player.Character then
+                task.spawn(loadAvatarRagdollCharacter, player)
+            end
+        end)
+        return
+    end
+
+    character.Name = player.Name
+    character:SetAttribute("MadWheelAvatarUserId", player.UserId)
+    character:SetAttribute("MadWheelRagdollModel", true)
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if humanoid then humanoid.DisplayName = player.DisplayName end
+    character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
+    character.Parent = Workspace
+    player.Character = character
+    print(string.format("[MadWheel] Created per-player R15 ragdoll avatar model: %s (%d)",
+        player.Name, player.UserId))
 end
 
 local function onPlayerAdded(player)
     player.CharacterAdded:Connect(function(character)
         task.spawn(spawnRagdoll, player, character)
     end)
-    player:LoadCharacter()
+    task.spawn(loadAvatarRagdollCharacter, player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
