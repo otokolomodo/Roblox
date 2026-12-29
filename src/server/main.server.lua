@@ -187,6 +187,17 @@ local function spawnPlayerVehicle(player, character)
     mount.Part1 = root
     mount.Parent = chassis
 
+    -- Keep the driver's ragdoll limbs from wedging against the chassis while
+    -- retaining collisions with the arena, tires, and opponents.
+    for _, bodyPart in ipairs(character:GetDescendants()) do
+        if bodyPart:IsA("BasePart") and bodyPart ~= root then
+            local noChassisCollision = Instance.new("NoCollisionConstraint")
+            noChassisCollision.Part0 = bodyPart
+            noChassisCollision.Part1 = chassis
+            noChassisCollision.Parent = chassis
+        end
+    end
+
     DamageController.BindVehicle(model)
     DamageController.BindCharacter(character, arenaFloor)
     MatchController.OnSpawn(player, humanoid)
