@@ -105,7 +105,6 @@ local function attachCreatorStoreVisual(model, chassis, config)
             item.CanTouch = false
             item.CanQuery = false
             item.Massless = true
-            weldParts(chassis, item)
             partCount += 1
         end
     end
@@ -138,7 +137,6 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     part.Massless = true
     part.CFrame = root.CFrame * CFrame.new(offset) * (rotation or CFrame.identity)
     part.Parent = model:FindFirstChild("Body") or model
-    weldParts(root, part)
     return part
 end
 
