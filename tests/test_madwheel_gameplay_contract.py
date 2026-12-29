@@ -42,6 +42,21 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ApplyImpulse', server)
         self.assertIn('FireServer("jump")', client)
 
+    def test_drive_and_jump_are_applied_to_massive_torso_not_massless_root(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('FindFirstChild("LowerTorso")', server)
+        self.assertIn('FindFirstChild("Torso")', server)
+        self.assertIn('body:ApplyImpulse', server)
+        self.assertIn('Attachment', server)
+        self.assertIn('body = drivePart', server)
+        self.assertNotIn('root:ApplyImpulse', server)
+        self.assertNotIn('Attachment0 = root', server)
+
+    def test_server_owns_every_physical_body_part(self):
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('object:SetNetworkOwner(nil)', ragdoll)
+        self.assertNotIn('root:SetNetworkOwner(nil)', ragdoll)
+
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
