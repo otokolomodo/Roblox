@@ -12,6 +12,42 @@ local function jointLimits(name)
     return 150, -140, 140
 end
 
+local function addFootCollider(character, foot)
+    local collider = Instance.new("Part")
+    collider.Name = "MW_RagdollFootCollider"
+    collider.Size = Vector3.new(
+        math.max(foot.Size.X * 1.15, 1.15),
+        math.max(foot.Size.Y * 2.2, 0.75),
+        math.max(foot.Size.Z * 1.15, 1.15)
+    )
+    collider.CFrame = foot.CFrame * CFrame.new(0, -0.1, 0)
+    collider.Transparency = 1
+    collider.Anchored = false
+    collider.CanCollide = true
+    collider.CanTouch = false
+    collider.CanQuery = false
+    collider.Massless = true
+    collider.CollisionGroup = "Default"
+    collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.65, 0.02, 1, 1)
+    collider.Parent = character
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "MW_RagdollFootColliderWeld"
+    weld.Part0 = foot
+    weld.Part1 = collider
+    weld.Parent = collider
+
+    for _, other in ipairs(character:GetDescendants()) do
+        if other:IsA("BasePart") and other ~= collider then
+            local noCollision = Instance.new("NoCollisionConstraint")
+            noCollision.Name = "MW_RagdollFootColliderNoCollision"
+            noCollision.Part0 = collider
+            noCollision.Part1 = other
+            noCollision.Parent = character
+        end
+    end
+end
+
 function RagdollController.EnableRagdoll(character)
     if not character or not character.Parent or character:GetAttribute("MadWheelRagdoll") then
         return false
@@ -138,10 +174,19 @@ function RagdollController.EnableRagdoll(character)
                 object.CanTouch = true
                 object.Massless = object == root
                 object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.05, 1, 1)
-                if object.CanCollide then
+                if object.CanCollide and object.Name ~= "MW_RagdollFootCollider" then
                     collidableBodyPartCount += 1
                 end
             end
+        end
+    end
+
+    -- R15 foot BaseParts are very thin. Add welded, massless contact colliders
+    -- so fast ragdoll falls cannot tunnel through the arena floor.
+    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
+        local foot = character:FindFirstChild(footName)
+        if foot and foot:IsA("BasePart") then
+            addFootCollider(character, foot)
         end
     end
 
