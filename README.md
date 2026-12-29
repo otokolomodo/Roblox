@@ -6,11 +6,11 @@ Target experience:
 
 ## Release state
 
-- **Live baseline:** Roblox Version 5, confirmed by the user as published and tested on Android.
-- **Latest candidate:** Roblox Version 6, accepted by Roblox as an unpublished Saved version in [save run #52512019831](https://github.com/otokolomodo/Roblox/actions/runs/52512019831).
-- Candidate source: [PR #5 — lobby showcase + vehicle physics rework](https://github.com/otokolomodo/Roblox/pull/5).
-- Candidate build and structural tests passed in [run #52511948205](https://github.com/otokolomodo/Roblox/actions/runs/52511948205).
-- Version 6 remains an older unpublished snapshot. The persistent-ragdoll correction is the next release candidate and will be published only after the candidate build workflow succeeds.
+- **Previous live baseline:** Roblox Version 5, previously confirmed by the user as published and tested on Android.
+- **Current published version:** Roblox Version 7, published successfully in [run #52513262638](https://github.com/otokolomodo/Roblox/actions/runs/52513262638).
+- **Source:** [PR #5 — lobby showcase + vehicle physics rework](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
+- Structural tests and Rojo build passed on the final candidate in [run #52513344222](https://github.com/otokolomodo/Roblox/actions/runs/52513344222).
+- Roblox Version 6 remains an older unpublished snapshot; Version 7 contains the persistent-ragdoll correction.
 
 ## Candidate implementation
 
