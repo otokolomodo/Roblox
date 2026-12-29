@@ -26,9 +26,8 @@ local function measureLimbResponse(referencePart, movingPart, impulsePart, impul
     return relativeAngleDegrees(referencePart, movingPart, before)
 end
 
-local serverFolder = ServerScriptService:WaitForChild("MadWheelServer", 10)
-expect(serverFolder ~= nil, "MadWheelServer folder missing from built place")
-local RagdollController = require(serverFolder:WaitForChild("RagdollController", 10))
+local ragdollBridge = ServerScriptService:WaitForChild("MadWheelPhysicsTestBridge", 10)
+expect(ragdollBridge ~= nil, "Unsandboxed production ragdoll bridge missing from test place")
 
 expect(RunService:IsRunning(), "Physics test is not running in an active Roblox server")
 
@@ -84,7 +83,7 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
 
-local activated = RagdollController.EnableRagdoll(rig)
+local activated = ragdollBridge:Invoke(rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
 local stateAfterActivation = humanoid:GetState()
