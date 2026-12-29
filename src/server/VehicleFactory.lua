@@ -62,6 +62,9 @@ function VehicleFactory.create(player, spawnCFrame, config)
     model:SetAttribute("Durability", config.Durability)
     model:SetAttribute("MaxDurability", config.Durability)
     model:SetAttribute("CanJump", config.CanJump)
+    player:SetAttribute("VehicleDurability", config.Durability)
+    player:SetAttribute("VehicleDurabilityMax", config.Durability)
+    player:SetAttribute("VehicleDestroyed", false)
 
     local chassis = Instance.new("Part")
     chassis.Name = "Chassis"
