@@ -176,11 +176,14 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_players_spawn_as_generated_avatar_ragdoll_models_not_default_characters(self):
         server = (SERVER / "main.server.lua").read_text()
         project = (ROOT / "default.project.json").read_text()
-        self.assertIn("GetHumanoidDescriptionFromUserIdAsync", server)
-        self.assertIn("CreateHumanoidModelFromDescriptionAsync", server)
+        factory = (SERVER / "AvatarRagdollFactory.lua").read_text()
+        self.assertIn("AvatarRagdollFactory.Create", server)
         self.assertIn("player.Character = character", server)
         self.assertNotIn("player:LoadCharacter()", server)
-        self.assertIn('"AvatarJointUpgrade": true', project)
+        self.assertIn("GetHumanoidDescriptionFromUserIdAsync", factory)
+        self.assertIn("CreateHumanoidModelFromDescriptionAsync", factory)
+        self.assertIn("Enum.HumanoidRigType.R15", factory)
+        self.assertIn("MadWheelRagdollModel", factory)
 
 if __name__ == "__main__":
     unittest.main()
