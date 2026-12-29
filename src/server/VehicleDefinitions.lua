@@ -6,7 +6,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 31, Traction = 1.05, Stability = 0.75,
         Durability = 115, BodyColor = Color3.fromRGB(65, 155, 235),
         CanJump = false, Skill = {Name = "WheelieGuard", Cooldown = 8},
-        ChassisSize = Vector3.new(4.5, 1, 5), SeatOffsetY = 2.0,
+        ChassisSize = Vector3.new(4.5, 1.35, 5), SeatOffsetY = 2.2,
     },
     TrashCan = {
         DisplayName = "Trash Can",
@@ -14,7 +14,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 13, Traction = 1.35, Stability = 1.7,
         Durability = 260, BodyColor = Color3.fromRGB(105, 112, 120),
         CanJump = false, Skill = nil,
-        ChassisSize = Vector3.new(6, 5, 6), SeatOffsetY = 5.9,
+        ChassisSize = Vector3.new(6.5, 1.8, 6.5), SeatOffsetY = 3.2,
     },
     Lawnmower = {
         DisplayName = "Lawnmower",
@@ -22,7 +22,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 25, Traction = 1.1, Stability = 0.9,
         Durability = 75, BodyColor = Color3.fromRGB(65, 175, 75),
         CanJump = true, Skill = {Name = "Jump", Cooldown = 8},
-        ChassisSize = Vector3.new(6, 1.5, 6), SeatOffsetY = 5.2,
+        ChassisSize = Vector3.new(6, 1.25, 6), SeatOffsetY = 3.1,
     },
     GamingChair = {
         DisplayName = "Gaming Chair",
@@ -30,7 +30,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 23, Traction = 1.0, Stability = 1.8,
         Durability = 125, BodyColor = Color3.fromRGB(165, 70, 220),
         CanJump = false, Skill = {Name = "Turbo", Cooldown = 8},
-        ChassisSize = Vector3.new(4.5, 1, 5.5), SeatOffsetY = 3.0,
+        ChassisSize = Vector3.new(4.5, 1.25, 5.5), SeatOffsetY = 3.0,
     },
     SittingCloset = {
         DisplayName = "Sitting Closet",
@@ -38,7 +38,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 18, Traction = 1.15, Stability = 1.35,
         Durability = 150, BodyColor = Color3.fromRGB(155, 105, 70),
         CanJump = false, Skill = {Name = "WaterSpill", Cooldown = 8},
-        ChassisSize = Vector3.new(5.5, 5.5, 5), SeatOffsetY = 4.0,
+        ChassisSize = Vector3.new(5.5, 1.6, 5), SeatOffsetY = 3.8,
     },
     ShoppingCart = {
         DisplayName = "Shopping Cart",
@@ -46,7 +46,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 38, Traction = 0.8, Stability = 0.55,
         Durability = 65, BodyColor = Color3.fromRGB(185, 195, 200),
         CanJump = false, Skill = {Name = "Drift", Cooldown = 8, ActiveDuration = 6},
-        ChassisSize = Vector3.new(4.5, 2.5, 6), SeatOffsetY = 3.2,
+        ChassisSize = Vector3.new(4.5, 1.5, 6), SeatOffsetY = 3.0,
     },
 }
 
