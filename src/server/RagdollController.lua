@@ -41,6 +41,59 @@ function RagdollController.EnableRagdoll(character)
         return false
     end
 
+    -- An AJU AnimationConstraint alone is not a free ragdoll joint. Every
+    -- animated joint must have a matching BallSocketConstraint to keep its
+    -- two body parts physically connected after animation drive is removed.
+    local physicalJointCount = 0
+    for _, socket in ipairs(physicalSockets) do
+        if socket.Attachment0 and socket.Attachment1 then
+            physicalJointCount += 1
+        end
+    end
+
+    for _, joint in ipairs(animationJoints) do
+        local attachment0 = joint.Attachment0
+        local attachment1 = joint.Attachment1
+        if not attachment0 or not attachment1 then
+            warn("[MadWheel] Ragdoll aborted: AJU joint is missing attachments: " .. joint:GetFullName())
+            return false
+        end
+
+        local hasSocket = false
+        for _, socket in ipairs(physicalSockets) do
+            if (socket.Attachment0 == attachment0 and socket.Attachment1 == attachment1)
+                or (socket.Attachment0 == attachment1 and socket.Attachment1 == attachment0) then
+                hasSocket = true
+                break
+            end
+        end
+
+        if not hasSocket then
+            local upper, lowerTwist, upperTwist = jointLimits(joint.Name)
+            local socket = Instance.new("BallSocketConstraint")
+            socket.Name = "MW_AJU_RagdollSocket_" .. joint.Name
+            socket.Attachment0 = attachment0
+            socket.Attachment1 = attachment1
+            socket.LimitsEnabled = true
+            socket.UpperAngle = upper
+            socket.TwistLimitsEnabled = true
+            socket.TwistLowerAngle = lowerTwist
+            socket.TwistUpperAngle = upperTwist
+            socket.MaxFrictionTorque = 0
+            socket.Restitution = 0
+            socket.RigidityEnabled = false
+            socket.Parent = character
+            table.insert(physicalSockets, socket)
+            physicalJointCount += 1
+        end
+    end
+
+    if physicalJointCount == 0 and #motors == 0 then
+        warn("[MadWheel] Ragdoll aborted: no physical joints available in " .. character.Name)
+        return false
+    end
+
+    character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount + #motors)
     character:SetAttribute("MadWheelRagdoll", true)
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
@@ -129,7 +182,10 @@ function RagdollController.EnableRagdoll(character)
         socket.RigidityEnabled = false
         socket.Parent = character
         motor:Destroy()
+        physicalJointCount += 1
     end
+
+    character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
 
     -- Each BallSocket-connected body segment is its own physics assembly.
     -- Keep every segment server-owned so server-applied forces and collisions
@@ -140,8 +196,8 @@ function RagdollController.EnableRagdoll(character)
         end
     end
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-    print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | sockets=%d",
-        character.Name, #animationJoints, #motors, #physicalSockets + #motors))
+    print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | physical joints=%d",
+        character.Name, #animationJoints, #motors, physicalJointCount))
     return true
 end
 
