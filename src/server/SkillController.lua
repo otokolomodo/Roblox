@@ -101,7 +101,8 @@ function SkillController.Init(vehicles)
             params.FilterDescendantsInstances = {model, player.Character}
             local groundedRearWheels = 0
             for _, suffix in ipairs({"RL", "RR"}) do
-                local wheel = model:FindFirstChild("RoadWheel_" .. suffix)
+                local wheelFolder = model:FindFirstChild("Wheels")
+                local wheel = wheelFolder and wheelFolder:FindFirstChild(suffix)
                 if wheel then
                     local radius = wheel.Size.Y / 2
                     local ground = Workspace:Raycast(wheel.Position, Vector3.new(0, -(radius + 0.35), 0), params)
