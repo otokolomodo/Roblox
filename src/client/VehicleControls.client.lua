@@ -13,7 +13,7 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 15
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local held = {gas = false, brake = false, left = false, right = false}
+local held = {gas = false, reverse = false, brake = false, left = false, right = false}
 local buttons = {}
 local function makeButton(name, text, size, position)
     local b = Instance.new("TextButton")
@@ -41,12 +41,14 @@ end
 
 makeButton("left", "◀", UDim2.fromOffset(64, 64), UDim2.new(0, 84, 1, -24))
 makeButton("right", "▶", UDim2.fromOffset(64, 64), UDim2.new(0, 154, 1, -24))
-makeButton("brake", "▼", UDim2.fromOffset(64, 64), UDim2.new(1, -88, 1, -24))
+makeButton("reverse", "REV", UDim2.fromOffset(52, 52), UDim2.new(1, -152, 1, -24))
+makeButton("brake", "■", UDim2.fromOffset(64, 64), UDim2.new(1, -88, 1, -24))
 makeButton("gas", "▲", UDim2.fromOffset(72, 72), UDim2.new(1, -18, 1, -96))
 
 local keys = {
     [Enum.KeyCode.W] = "gas", [Enum.KeyCode.Up] = "gas",
-    [Enum.KeyCode.S] = "brake", [Enum.KeyCode.Down] = "brake",
+    [Enum.KeyCode.S] = "reverse", [Enum.KeyCode.Down] = "reverse",
+    [Enum.KeyCode.Space] = "brake",
     [Enum.KeyCode.A] = "left", [Enum.KeyCode.Left] = "left",
     [Enum.KeyCode.D] = "right", [Enum.KeyCode.Right] = "right",
 }
@@ -69,7 +71,7 @@ RunService.RenderStepped:Connect(function(dt)
     accumulator += dt
     if accumulator < 0.08 then return end
     accumulator = 0
-    local throttle = held.gas and 1 or 0
+    local throttle = held.gas and 1 or (held.reverse and -1 or 0)
     local steer = (held.right and 1 or 0) - (held.left and 1 or 0)
     local brake = held.brake and 1 or 0
     remote:FireServer(throttle, steer, brake)
