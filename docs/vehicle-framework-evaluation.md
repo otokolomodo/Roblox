@@ -70,6 +70,6 @@ On Roblox runtime, verify:
 
 ## Release status
 
-- Framework integrated in source; not yet runtime-verified in Roblox Studio or on Android.
+- Framework integrated in source. Build #52566177502 passed structural tests, Rojo place generation, and generated-place validation: https://github.com/otokolomodo/Roblox/actions/runs/52566177502.\n- The resulting place artifact is `roblox-place-rbxlx` (artifact ID 18164132065; expires 2027-01-12).\n- Not yet runtime-verified in Roblox Studio or on Android.
 - No publish performed.
 - Do not mark the game ready until a successful Roblox runtime test confirms the acceptance list above.
