@@ -38,7 +38,8 @@ class MadWheelVehicleContractTests(unittest.TestCase):
         self.assertIn('RoadWheel_', factory)
         self.assertIn("AssemblyMass", physics)
         self.assertIn("VectorForce", factory)
-        self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
+        self.assertIn("hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius", physics)
+        self.assertIn('steeringServo.TargetAngle = steer * 30', physics)
         self.assertIn("driveForce.Force = lateralForce", physics)
         self.assertIn("Torque", factory)
 
