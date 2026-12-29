@@ -218,6 +218,32 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 expect(minY > -2.5, "Ragdoll body fell through the test floor")
 
+local driveBody = lowerTorso
+local driveAttachment = Instance.new("Attachment")
+driveAttachment.Name = "MW_PhysicsTestDriveAttachment"
+driveAttachment.Parent = driveBody
+local driveForce = Instance.new("VectorForce")
+driveForce.Name = "MW_PhysicsTestDriveForce"
+driveForce.Attachment0 = driveAttachment
+driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
+driveForce.ApplyAtCenterOfMass = true
+driveForce.Force = Vector3.new(driveBody.AssemblyMass * 110, 0, 0)
+driveForce.Parent = driveBody
+local driveStartX = driveBody.Position.X
+task.wait(0.8)
+local driveDistance = driveBody.Position.X - driveStartX
+print(string.format("[PHYSICS TEST] Physical drive displacement: %.2f studs", driveDistance))
+driveForce:Destroy()
+driveAttachment:Destroy()
+expect(driveDistance > 0.75, "Ragdoll did not translate under the configured horizontal drive force")
+
+local jumpStartY = driveBody.Position.Y
+driveBody:ApplyImpulse(Vector3.new(0, driveBody.AssemblyMass * 42, 0))
+task.wait(0.25)
+local jumpRise = driveBody.Position.Y - jumpStartY
+print(string.format("[PHYSICS TEST] Physical jump rise: %.2f studs", jumpRise))
+expect(jumpRise > 0.5, "Ragdoll did not respond to the configured jump impulse")
+
 print(string.format("[PHYSICS TEST PASS] AJU=%d Motor6D=%d activeSockets=%d collidableParts=%d arm=%.2f leg=%.2f head=%.2f",
     animationCount, motorCount, activeSockets, physicalParts, armResponse, legResponse, headResponse))
 
@@ -233,4 +259,6 @@ return {
     legResponseDegrees = legResponse,
     headResponseDegrees = headResponse,
     lowestBodyPoint = minY,
+    driveDistance = driveDistance,
+    jumpRise = jumpRise,
 }
