@@ -86,7 +86,7 @@ function VehicleFactory.create(player, spawnCFrame, config)
     seat.Anchored = false
     seat.CanCollide = true
     seat.Massless = true
-    seat.CFrame = chassis.CFrame * CFrame.new(0, config.ChassisSize.Y / 2 + 1.1, 0)
+    seat.CFrame = chassis.CFrame * CFrame.new(0, config.SeatOffsetY or (config.ChassisSize.Y / 2 + 1.1), 0)
     seat.Parent = model
     weldParts(chassis, seat)
 
