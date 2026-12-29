@@ -12,7 +12,7 @@ local function jointLimits(name)
     return 150, -140, 140
 end
 
-local function addFootCollider(character, foot)
+local function addFootCollider(character, foot, lowerLeg)
     local collider = Instance.new("Part")
     collider.Name = "MW_RagdollFootCollider"
     collider.Size = Vector3.new(
@@ -37,14 +37,15 @@ local function addFootCollider(character, foot)
     weld.Part1 = collider
     weld.Parent = collider
 
-    for _, other in ipairs(character:GetDescendants()) do
-        if other:IsA("BasePart") and other ~= collider then
-            local noCollision = Instance.new("NoCollisionConstraint")
-            noCollision.Name = "MW_RagdollFootColliderNoCollision"
-            noCollision.Part0 = collider
-            noCollision.Part1 = other
-            noCollision.Parent = character
-        end
+    -- The proxy becomes the foot's environment collider; keep the thin visual
+    -- foot non-collidable and avoid proxy-vs-shin self-collision.
+    foot.CanCollide = false
+    if lowerLeg then
+        local noCollision = Instance.new("NoCollisionConstraint")
+        noCollision.Name = "MW_RagdollFootColliderNoCollision"
+        noCollision.Part0 = collider
+        noCollision.Part1 = lowerLeg
+        noCollision.Parent = character
     end
 end
 
@@ -183,10 +184,15 @@ function RagdollController.EnableRagdoll(character)
 
     -- R15 foot BaseParts are very thin. Add welded, massless contact colliders
     -- so fast ragdoll falls cannot tunnel through the arena floor.
-    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
-        local foot = character:FindFirstChild(footName)
+    for _, pair in ipairs({
+        {"LeftFoot", "LeftLowerLeg"},
+        {"RightFoot", "RightLowerLeg"},
+    }) do
+        local foot = character:FindFirstChild(pair[1])
+        local lowerLeg = character:FindFirstChild(pair[2])
         if foot and foot:IsA("BasePart") then
-            addFootCollider(character, foot)
+            if foot.CanCollide then collidableBodyPartCount -= 1 end
+            addFootCollider(character, foot, lowerLeg)
         end
     end
 
