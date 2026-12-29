@@ -13,6 +13,11 @@ function RagdollController.EnableRagdoll(character)
     humanoid.AutoRotate = false
     humanoid.PlatformStand = true
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    -- Stop the default avatar animation controller from trying to pose joints.
+    local animate = character:FindFirstChild("Animate")
+    if animate and animate:IsA("LocalScript") then
+        animate.Disabled = true
+    end
 
     for _, part in ipairs(character:GetDescendants()) do
         if part:IsA("BasePart") then
