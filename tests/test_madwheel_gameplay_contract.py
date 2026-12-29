@@ -29,6 +29,8 @@ class VehicleRosterTests(unittest.TestCase):
                 self.assertIn(skill, source)
         self.assertIn("Cooldown = 8", source)
         self.assertIn("ActiveDuration = 6", source)
+        self.assertEqual(source.count("BrakingAcceleration ="), 6)
+        self.assertEqual(source.count("SeatOffsetY ="), 6)
 
 
 class IndependentDamageTests(unittest.TestCase):
@@ -39,6 +41,7 @@ class IndependentDamageTests(unittest.TestCase):
         self.assertIn("VehicleFactory.destroy", source)
         factory = read_source(SERVER / "VehicleFactory.lua")
         self.assertIn("DriverUserId", factory)
+        self.assertIn("physicalDensity = math.clamp(config.Mass / chassisVolume", factory)
 
     def test_impact_damage_is_velocity_based_and_rate_limited(self):
         source = read_source(SERVER / "DamageController.lua")
@@ -75,6 +78,7 @@ class CombatTests(unittest.TestCase):
         self.assertIn("CombatController.IsValidWeapon", server)
         self.assertIn("DualSwords", combat)
         self.assertIn("Lasso", combat)
+        self.assertIn('player:GetAttribute("SelectedWeapon") ~= "Lasso"', combat)
 
 
 class SkillAndMatchTests(unittest.TestCase):
@@ -85,12 +89,15 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("WaterSpill", source)
         self.assertIn("WheelieGuard", source)
         self.assertIn("Drift", source)
+        self.assertIn("ActiveDuration", read_source(SERVER / "VehicleDefinitions.lua"))
 
     def test_match_eliminates_on_hp_or_out_of_bounds_and_tracks_winner(self):
         source = read_source(SERVER / "MatchController.lua")
         self.assertIn("humanoid.Died", source)
         self.assertIn("arenaRadius", source)
         self.assertIn("LastSurvivor", source)
+        self.assertIn("scheduleNextRound", source)
+        self.assertIn("task.delay(10", source)
 
 
 if __name__ == "__main__":
