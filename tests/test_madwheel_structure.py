@@ -24,21 +24,24 @@ class MadWheelArenaContractTests(unittest.TestCase):
 
 
 class MadWheelVehicleContractTests(unittest.TestCase):
-    def test_vehicle_uses_shared_physics_and_vehicle_seat(self):
+    def test_vehicle_uses_shared_physics_and_custom_input(self):
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
         physics = (ROOT / "src/server/VehiclePhysics.lua").read_text()
-        self.assertIn('Instance.new("VehicleSeat")', factory)
+        self.assertNotIn('Instance.new("VehicleSeat")', factory)
         self.assertIn("VehiclePhysics.applyDrive", physics)
-        self.assertIn("seat.ThrottleFloat", physics)
-        self.assertIn("seat.SteerFloat", physics)
+        self.assertIn('GetAttribute("DriveThrottle")', physics)
+        self.assertIn('GetAttribute("DriveSteer")', physics)
+        self.assertIn('attachment.Name = "Suspension" .. point[1]', factory)
+        self.assertIn("suspensionPoints", factory)
         self.assertIn("AssemblyMass", physics)
         self.assertIn("VectorForce", factory)
         self.assertIn("Torque", factory)
 
-    def test_vehicle_spawn_and_driver_seating_are_wired(self):
+    def test_vehicle_spawn_and_ragdoll_mount_are_wired(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
         self.assertIn("VehicleFactory.create", source)
-        self.assertIn("seat:Sit(humanoid)", source)
+        self.assertIn("MadWheelDriverMount", source)
+        self.assertIn("RagdollController.EnableRagdoll", source)
         self.assertIn("RunService.Heartbeat", source)
 
 

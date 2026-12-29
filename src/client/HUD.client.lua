@@ -65,6 +65,7 @@ local function setBar(fill, value, maximum)
 end
 
 local function refresh()
+    gui.Enabled = player:GetAttribute("InLobby") ~= true
     local hp = player:GetAttribute("DriverHP") or 100
     local maxHp = 100
     local durability = player:GetAttribute("VehicleDurability") or 0
@@ -83,6 +84,7 @@ local function refresh()
     end
 end
 
+player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
 for _, attribute in ipairs({"DriverHP", "VehicleDurability", "VehicleDurabilityMax", "VehicleDestroyed", "LastSurvivor"}) do
     player:GetAttributeChangedSignal(attribute):Connect(refresh)
 end

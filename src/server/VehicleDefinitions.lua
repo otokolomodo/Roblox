@@ -22,7 +22,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 25, Traction = 1.1, Stability = 0.9,
         Durability = 75, BodyColor = Color3.fromRGB(65, 175, 75),
         CanJump = true, Skill = {Name = "Jump", Cooldown = 8},
-        ChassisSize = Vector3.new(6, 1.5, 6), SeatOffsetY = 2.2,
+        ChassisSize = Vector3.new(6, 1.5, 6), SeatOffsetY = 5.2,
     },
     GamingChair = {
         DisplayName = "Gaming Chair",
@@ -38,7 +38,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 18, Traction = 1.15, Stability = 1.35,
         Durability = 150, BodyColor = Color3.fromRGB(155, 105, 70),
         CanJump = false, Skill = {Name = "WaterSpill", Cooldown = 8},
-        ChassisSize = Vector3.new(5.5, 5.5, 5), SeatOffsetY = 6.4,
+        ChassisSize = Vector3.new(5.5, 5.5, 5), SeatOffsetY = 4.0,
     },
     ShoppingCart = {
         DisplayName = "Shopping Cart",

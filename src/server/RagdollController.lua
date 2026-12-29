@@ -1,4 +1,4 @@
--- Converts the driver rig's Motor6D joints into physical ball-socket joints.
+-- Persistent physical ragdoll. There is intentionally no GetUp/Recover path.
 local RagdollController = {}
 
 function RagdollController.EnableRagdoll(character)
@@ -11,6 +11,14 @@ function RagdollController.EnableRagdoll(character)
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
+    humanoid.PlatformStand = true
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = part.Name ~= "HumanoidRootPart"
+        end
+    end
 
     for _, joint in ipairs(character:GetDescendants()) do
         if joint:IsA("Motor6D") and joint.Part0 and joint.Part1 then
@@ -34,7 +42,6 @@ function RagdollController.EnableRagdoll(character)
             socket.TwistLowerAngle = -35
             socket.TwistUpperAngle = 35
             socket.Parent = joint.Parent
-
             joint.Enabled = false
         end
     end
@@ -42,25 +49,18 @@ function RagdollController.EnableRagdoll(character)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 end
 
-function RagdollController.Recover(character)
+-- Called only after vehicle destruction. It deliberately preserves all ragdoll
+-- constraints and keeps the Humanoid in Physics instead of restoring Motor6Ds.
+function RagdollController.ReleaseFromVehicle(character)
     if not character or not character.Parent then return end
-    for _, item in ipairs(character:GetDescendants()) do
-        if item:IsA("BallSocketConstraint") and item.Name:match("^RagdollJoint_") then
-            item:Destroy()
-        elseif item:IsA("Attachment") and (item.Name:match("^RagdollA0_") or item.Name:match("^RagdollA1_")) then
-            item:Destroy()
-        elseif item:IsA("Motor6D") then
-            item.Enabled = true
-        end
-    end
-
-    character:SetAttribute("MadWheelRagdoll", false)
     local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid and humanoid.Health > 0 then
-        humanoid.AutoRotate = true
-        humanoid.WalkSpeed = 8
-        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-    end
+    if not humanoid or humanoid.Health <= 0 then return end
+
+    character:SetAttribute("MadWheelRagdoll", true)
+    humanoid.AutoRotate = false
+    humanoid.PlatformStand = true
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 end
 
 return RagdollController

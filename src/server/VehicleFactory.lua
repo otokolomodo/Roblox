@@ -1,4 +1,4 @@
--- Builds all MadWheel vehicle shells from the same physical chassis contract.
+-- Creates the shared physical chassis and four-corner suspension for every vehicle.
 local VehicleFactory = {}
 
 local function weldParts(root, part)
@@ -8,7 +8,7 @@ local function weldParts(root, part)
     weld.Parent = root
 end
 
-local function makeVisualPart(model, root, name, size, offset, color, material, shape)
+local function makeVisualPart(model, root, name, size, offset, color, material, shape, rotation)
     local part = Instance.new("Part")
     part.Name = name
     part.Size = size
@@ -19,7 +19,7 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     part.CanCollide = false
     part.CanTouch = true
     part.Massless = true
-    part.CFrame = root.CFrame * CFrame.new(offset)
+    part.CFrame = root.CFrame * CFrame.new(offset) * (rotation or CFrame.identity)
     part.Parent = model
     weldParts(root, part)
     return part
@@ -28,43 +28,74 @@ end
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
     if name == "Trash Can" then
-        makeVisualPart(model, chassis, "TrashCanBody", Vector3.new(5, 4.8, 5), Vector3.new(0, 2.5, 0), config.BodyColor, Enum.Material.Metal, Enum.PartType.Cylinder)
-        makeVisualPart(model, chassis, "TrashCanLid", Vector3.new(5.3, 0.35, 5.3), Vector3.new(0, 5, 0), Color3.fromRGB(65, 70, 75), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "TrashCanBody", Vector3.new(4.8, 5, 5), Vector3.new(0, -0.1, 0), config.BodyColor, Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanRim", Vector3.new(0.3, 5.35, 5.35), Vector3.new(0, 2.35, 0), Color3.fromRGB(70, 76, 82), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanLid", Vector3.new(0.35, 5.15, 5.15), Vector3.new(0, 2.6, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+        makeVisualPart(model, chassis, "TrashCanHandle", Vector3.new(1.1, 0.2, 0.25), Vector3.new(0, 2.9, 0), Color3.fromRGB(35, 38, 42), Enum.Material.Metal)
     elseif name == "Sitting Closet" then
-        makeVisualPart(model, chassis, "ClosetBody", Vector3.new(5, 5, 4.5), Vector3.new(0, 3, 0), config.BodyColor, Enum.Material.Wood)
-        makeVisualPart(model, chassis, "ClosetDoor", Vector3.new(0.15, 4.5, 4), Vector3.new(2.55, 3, 0), Color3.fromRGB(105, 70, 45), Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetCabinet", Vector3.new(5, 5, 4.5), Vector3.new(0, -0.25, 0), config.BodyColor, Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetDoorLeft", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, -1), Color3.fromRGB(115, 77, 48), Enum.Material.Wood)
+        makeVisualPart(model, chassis, "ClosetDoorRight", Vector3.new(0.18, 4.5, 1.9), Vector3.new(2.58, -0.25, 1), Color3.fromRGB(130, 88, 54), Enum.Material.Wood)
+        for _, z in ipairs({-1.55, 1.55}) do
+            makeVisualPart(model, chassis, "DoorHandle", Vector3.new(0.18, 0.55, 0.18), Vector3.new(2.72, -0.25, z), Color3.fromRGB(220, 185, 95), Enum.Material.Metal, Enum.PartType.Ball)
+        end
+        makeVisualPart(model, chassis, "ClosetTop", Vector3.new(5.35, 0.25, 4.8), Vector3.new(0, 2.4, 0), Color3.fromRGB(95, 62, 40), Enum.Material.Wood)
     elseif name == "Shopping Cart" then
         for _, x in ipairs({-2, 2}) do
-            makeVisualPart(model, chassis, "CartRail", Vector3.new(0.18, 2.2, 0.18), Vector3.new(x, 2, -1.7), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
-            makeVisualPart(model, chassis, "CartRail", Vector3.new(0.18, 2.2, 0.18), Vector3.new(x, 2, 2.3), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+            makeVisualPart(model, chassis, "CartSideRail", Vector3.new(0.22, 2.5, 0.22), Vector3.new(x, 2, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+            makeVisualPart(model, chassis, "CartCrossRail", Vector3.new(4, 0.16, 0.16), Vector3.new(0, 2.9, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
         end
-        makeVisualPart(model, chassis, "CartHandle", Vector3.new(4.2, 0.2, 0.2), Vector3.new(0, 3.1, -2.8), Color3.fromRGB(45, 48, 52), Enum.Material.Metal)
+        for y = 1.1, 2.5, 0.45 do
+            makeVisualPart(model, chassis, "CartWireFront", Vector3.new(4, 0.12, 0.12), Vector3.new(0, y, 2.2), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+            makeVisualPart(model, chassis, "CartWireBack", Vector3.new(4, 0.12, 0.12), Vector3.new(0, y, -2.2), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+        end
+        for _, x in ipairs({-1.8, 1.8}) do
+            makeVisualPart(model, chassis, "CartHandleSupport", Vector3.new(0.14, 1.5, 0.14), Vector3.new(x, 3, -2.4), Color3.fromRGB(65, 70, 75), Enum.Material.Metal)
+        end
+        makeVisualPart(model, chassis, "CartHandle", Vector3.new(4.1, 0.22, 0.25), Vector3.new(0, 3.75, -2.4), Color3.fromRGB(45, 48, 52), Enum.Material.Metal)
     elseif name == "Gaming Chair" then
-        makeVisualPart(model, chassis, "ChairBack", Vector3.new(3.4, 4, 0.55), Vector3.new(0, 2.6, 2), config.BodyColor)
-        makeVisualPart(model, chassis, "ChairHeadrest", Vector3.new(2.3, 1, 0.7), Vector3.new(0, 4.9, 2), Color3.fromRGB(35, 30, 45))
+        makeVisualPart(model, chassis, "ChairSeat", Vector3.new(3.8, 0.7, 3.5), Vector3.new(0, 1.5, 0), config.BodyColor)
+        makeVisualPart(model, chassis, "ChairBack", Vector3.new(3.5, 4.4, 0.8), Vector3.new(0, 3.7, 1.7), config.BodyColor)
+        makeVisualPart(model, chassis, "ChairHeadrest", Vector3.new(2.4, 1, 0.9), Vector3.new(0, 6, 1.7), Color3.fromRGB(35, 30, 45))
+        for _, x in ipairs({-2.2, 2.2}) do
+            makeVisualPart(model, chassis, "ChairArm", Vector3.new(0.35, 0.35, 2), Vector3.new(x, 2.5, 0.2), Color3.fromRGB(30, 32, 40), Enum.Material.Metal)
+        end
+        makeVisualPart(model, chassis, "ChairBase", Vector3.new(0.45, 1.4, 0.45), Vector3.new(0, 0.4, 0), Color3.fromRGB(45, 48, 55), Enum.Material.Metal)
     elseif name == "Wheelchair" then
-        makeVisualPart(model, chassis, "WheelchairSeat", Vector3.new(4.2, 0.35, 4), Vector3.new(0, 1, 0), config.BodyColor)
-        makeVisualPart(model, chassis, "WheelchairBack", Vector3.new(4, 2.6, 0.35), Vector3.new(0, 2.3, 1.8), config.BodyColor)
-        for _, x in ipairs({-2.6, 2.6}) do
-            makeVisualPart(model, chassis, "LargeWheel", Vector3.new(0.3, 3.5, 3.5), Vector3.new(x, 0, 0.2), Color3.fromRGB(25, 25, 28), Enum.Material.Rubber, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "WheelchairSeat", Vector3.new(3.8, 0.45, 3.5), Vector3.new(0, 1.2, 0), config.BodyColor)
+        makeVisualPart(model, chassis, "WheelchairBack", Vector3.new(3.8, 2.8, 0.45), Vector3.new(0, 2.6, 1.55), config.BodyColor)
+        for _, x in ipairs({-2.45, 2.45}) do
+            makeVisualPart(model, chassis, "LargeWheel", Vector3.new(0.38, 3.6, 3.6), Vector3.new(x, 0.1, 0), Color3.fromRGB(22, 23, 27), Enum.Material.Rubber, Enum.PartType.Cylinder)
+            makeVisualPart(model, chassis, "WheelHub", Vector3.new(0.42, 1.15, 1.15), Vector3.new(x * 1.02, 0.1, 0), Color3.fromRGB(145, 155, 170), Enum.Material.Metal, Enum.PartType.Cylinder)
+        end
+        for _, x in ipairs({-1.6, 1.6}) do
+            makeVisualPart(model, chassis, "FootRest", Vector3.new(0.18, 0.18, 1.5), Vector3.new(x, 0.25, -2.1), Color3.fromRGB(75, 80, 88), Enum.Material.Metal)
+            makeVisualPart(model, chassis, "ArmRest", Vector3.new(0.22, 0.22, 2.4), Vector3.new(x, 2.1, 0.1), Color3.fromRGB(45, 48, 55), Enum.Material.Metal)
         end
     else
-        makeVisualPart(model, chassis, "MowerDeck", Vector3.new(6.2, 0.6, 4.5), Vector3.new(0, 0.9, 0.5), config.BodyColor, Enum.Material.Metal)
-        makeVisualPart(model, chassis, "MowerHandle", Vector3.new(0.2, 2.2, 0.2), Vector3.new(0, 2.2, 2.7), Color3.fromRGB(35, 40, 35), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "MowerDeck", Vector3.new(6.2, 0.85, 4.5), Vector3.new(0, 1, 0.5), config.BodyColor, Enum.Material.Metal)
+        makeVisualPart(model, chassis, "MowerEngine", Vector3.new(3.1, 1.7, 2.8), Vector3.new(0, 2.1, -0.1), Color3.fromRGB(45, 85, 38), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "MowerEngineCap", Vector3.new(2.4, 0.35, 2.1), Vector3.new(0, 3.05, -0.1), Color3.fromRGB(35, 45, 35), Enum.Material.Metal)
+        for _, x in ipairs({-1.5, 1.5}) do
+            makeVisualPart(model, chassis, "MowerHandleSupport", Vector3.new(0.16, 2.5, 0.16), Vector3.new(x, 2.1, 2.6), Color3.fromRGB(35, 40, 35), Enum.Material.Metal)
+        end
+        makeVisualPart(model, chassis, "MowerHandleGrip", Vector3.new(3.3, 0.22, 0.22), Vector3.new(0, 3.35, 2.6), Color3.fromRGB(25, 28, 25), Enum.Material.Rubber)
     end
 end
 
-function VehicleFactory.create(player, spawnCFrame, config)
+function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local model = Instance.new("Model")
-    model.Name = "MadWheelVehicle_" .. player.UserId
-    model:SetAttribute("DriverUserId", player.UserId)
+    model.Name = (isPreview and "MadWheelShowcase_" or "MadWheelVehicle_") .. player.UserId
     model:SetAttribute("VehicleName", config.DisplayName)
-    model:SetAttribute("Durability", config.Durability)
-    model:SetAttribute("MaxDurability", config.Durability)
-    model:SetAttribute("CanJump", config.CanJump)
-    player:SetAttribute("VehicleDurability", config.Durability)
-    player:SetAttribute("VehicleDurabilityMax", config.Durability)
-    player:SetAttribute("VehicleDestroyed", false)
+    if not isPreview then
+        model:SetAttribute("DriverUserId", player.UserId)
+        model:SetAttribute("Durability", config.Durability)
+        model:SetAttribute("MaxDurability", config.Durability)
+        model:SetAttribute("CanJump", config.CanJump)
+        player:SetAttribute("VehicleDurability", config.Durability)
+        player:SetAttribute("VehicleDurabilityMax", config.Durability)
+        player:SetAttribute("VehicleDestroyed", false)
+    end
 
     local chassis = Instance.new("Part")
     chassis.Name = "Chassis"
@@ -72,8 +103,8 @@ function VehicleFactory.create(player, spawnCFrame, config)
     chassis.Color = config.BodyColor
     chassis.Material = Enum.Material.Metal
     chassis.Anchored = false
-    chassis.CanCollide = true
-    chassis.CanTouch = true
+    chassis.CanCollide = not isPreview
+    chassis.CanTouch = not isPreview
     local chassisVolume = config.ChassisSize.X * config.ChassisSize.Y * config.ChassisSize.Z
     local physicalDensity = math.clamp(config.Mass / chassisVolume, 0.1, 100)
     chassis.CustomPhysicalProperties = PhysicalProperties.new(physicalDensity, config.Traction, 0.15, 1, 1)
@@ -81,61 +112,85 @@ function VehicleFactory.create(player, spawnCFrame, config)
     chassis.Parent = model
     model.PrimaryPart = chassis
 
-    local seat = Instance.new("VehicleSeat")
-    seat.Name = "DriverSeat"
-    seat.Size = Vector3.new(2.5, 1, 2.5)
-    seat.Color = Color3.fromRGB(35, 38, 45)
-    seat.Material = Enum.Material.SmoothPlastic
-    seat.Anchored = false
-    seat.CanCollide = true
-    seat.Massless = true
-    seat.CFrame = chassis.CFrame * CFrame.new(0, config.SeatOffsetY or (config.ChassisSize.Y / 2 + 1.1), 0)
-    seat.Parent = model
-    weldParts(chassis, seat)
-
     addVehicleBody(model, chassis, config)
 
-    local halfWidth = config.ChassisSize.X / 2
-    local halfLength = config.ChassisSize.Z / 2
-    for _, x in ipairs({-halfWidth, halfWidth}) do
-        for _, z in ipairs({-halfLength * 0.7, halfLength * 0.7}) do
-            makeVisualPart(
-                model, chassis, "Wheel",
-                Vector3.new(0.75, 1.4, 1.4),
-                Vector3.new(x, -config.ChassisSize.Y / 2, z),
-                Color3.fromRGB(18, 18, 20),
-                Enum.Material.Rubber,
-                Enum.PartType.Cylinder
-            )
+    if config.DisplayName ~= "Wheelchair" then
+        local wheelRadius = config.DisplayName == "Gaming Chair" and 0.85 or 1.05
+        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.55
+        local halfWheelX = config.ChassisSize.X * 0.48
+        local halfWheelZ = config.ChassisSize.Z * 0.34
+        for _, x in ipairs({-halfWheelX, halfWheelX}) do
+            for _, z in ipairs({-halfWheelZ, halfWheelZ}) do
+                makeVisualPart(
+                    model, chassis, "RoadWheel",
+                    Vector3.new(wheelWidth, wheelRadius * 2, wheelRadius * 2),
+                    Vector3.new(x, -config.ChassisSize.Y / 2 - 0.2, z),
+                    Color3.fromRGB(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder
+                )
+                makeVisualPart(
+                    model, chassis, "WheelHub",
+                    Vector3.new(wheelWidth * 1.08, wheelRadius * 0.75, wheelRadius * 0.75),
+                    Vector3.new(x * 1.01, -config.ChassisSize.Y / 2 - 0.2, z),
+                    Color3.fromRGB(130, 140, 150), Enum.Material.Metal, Enum.PartType.Cylinder
+                )
+            end
         end
     end
 
-    local forceAttachment = Instance.new("Attachment")
-    forceAttachment.Name = "PhysicsAttachment"
-    forceAttachment.Parent = chassis
+    local halfWidth = config.ChassisSize.X * 0.38
+    local halfLength = config.ChassisSize.Z * 0.36
+    local suspensionPoints = {
+        {"FL", -halfWidth, -halfLength}, {"FR", halfWidth, -halfLength},
+        {"RL", -halfWidth, halfLength}, {"RR", halfWidth, halfLength},
+    }
+    for _, point in ipairs(suspensionPoints) do
+        local attachment = Instance.new("Attachment")
+        attachment.Name = "Suspension" .. point[1]
+        attachment.Position = Vector3.new(point[2], -config.ChassisSize.Y / 2 + 0.1, point[3])
+        attachment.Parent = chassis
+
+        local force = Instance.new("VectorForce")
+        force.Name = "SuspensionForce" .. point[1]
+        force.Attachment0 = attachment
+        force.RelativeTo = Enum.ActuatorRelativeTo.World
+        force.ApplyAtCenterOfMass = false
+        force.Parent = chassis
+    end
+
+    local driveAttachment = Instance.new("Attachment")
+    driveAttachment.Name = "DriveAttachment"
+    driveAttachment.Parent = chassis
 
     local driveForce = Instance.new("VectorForce")
     driveForce.Name = "DriveForce"
-    driveForce.Attachment0 = forceAttachment
+    driveForce.Attachment0 = driveAttachment
     driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
     driveForce.ApplyAtCenterOfMass = true
     driveForce.Parent = chassis
 
     local steeringTorque = Instance.new("Torque")
     steeringTorque.Name = "SteeringTorque"
-    steeringTorque.Attachment0 = forceAttachment
+    steeringTorque.Attachment0 = driveAttachment
     steeringTorque.RelativeTo = Enum.ActuatorRelativeTo.World
     steeringTorque.Parent = chassis
 
     model.Parent = workspace
-    chassis:SetNetworkOwner(nil)
-    return model, seat
+    if isPreview then
+        for _, item in ipairs(model:GetDescendants()) do
+            if item:IsA("BasePart") then
+                item.Anchored = true
+                item.CanCollide = false
+                item.CanTouch = false
+            end
+        end
+    else
+        chassis:SetNetworkOwner(nil)
+    end
+    return model, chassis
 end
 
 function VehicleFactory.destroy(vehicleModel)
-    if vehicleModel and vehicleModel.Parent then
-        vehicleModel:Destroy()
-    end
+    if vehicleModel and vehicleModel.Parent then vehicleModel:Destroy() end
 end
 
 return VehicleFactory

@@ -59,6 +59,11 @@ class RagdollTests(unittest.TestCase):
         self.assertIn("BallSocketConstraint", source)
         self.assertIn("Motor6D", source)
         self.assertIn("EnableRagdoll", source)
+        self.assertIn("SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)", source)
+        self.assertIn("PlatformStand = true", source)
+        self.assertIn("ReleaseFromVehicle", source)
+        self.assertNotIn("function RagdollController.Recover", source)
+        self.assertNotIn("GettingUp)", source)
 
 
 class CombatTests(unittest.TestCase):
@@ -76,13 +81,14 @@ class CombatTests(unittest.TestCase):
         client = read_source(CLIENT / "Loadout.client.lua")
         self.assertIn("OnServerEvent", server)
         self.assertIn("FireServer", client)
-        self.assertIn("UDim2.fromScale(0.94, 0.94)", client)
+        self.assertIn("SelectionPanel", client)
+        self.assertIn("CharacterPreview", client)
         self.assertIn("VehicleDefinitions", server)
-        self.assertIn("HasSelectedLoadout", server)
-        self.assertIn("alreadySelected", server)
+        self.assertIn('GetAttribute("InLobby") ~= true', server)
+        self.assertNotIn("player:LoadCharacter()", server)
         main = read_source(SERVER / "main.server.lua")
         self.assertIn("Players.CharacterAutoLoads = false", main)
-        self.assertIn("HasSelectedLoadout", main)
+        self.assertIn('"RequestPlay"', main)
         combat = read_source(SERVER / "CombatController.lua")
         self.assertIn("CombatController.IsValidWeapon", server)
         self.assertIn("DualSwords", combat)
@@ -116,3 +122,57 @@ class SkillAndMatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LobbyAndVehicleFoundationTests(unittest.TestCase):
+    def test_lobby_is_default_and_play_is_explicit(self):
+        main = read_source(SERVER / "main.server.lua")
+        self.assertIn('SetAttribute("InLobby", true)', main)
+        self.assertIn('"RequestPlay"', main)
+        self.assertIn("requestPlay.OnServerEvent", main)
+        self.assertNotIn("task.spawn(spawnPlayerVehicle, player, player.Character)", main)
+        self.assertIn("LobbyScene", main)
+        self.assertIn("updateLobbyShowcase", main)
+        self.assertIn("isPreview", read_source(SERVER / "VehicleFactory.lua"))
+
+    def test_lobby_ui_has_fullscreen_scene_overlay_and_navigation(self):
+        lobby = read_source(CLIENT / "Lobby.client.lua")
+        for token in ("Loadout", "Setting", "Store", "PLAY", "UDim2.new(1, 0, 0, 54)", "DisplayOrder", "RequestPlay", "Scriptable"):
+            self.assertIn(token, lobby)
+        loadout = read_source(CLIENT / "Loadout.client.lua")
+        for token in ("Back", "Preview", "SelectedVehicle", "SelectedWeapon", "SelectLoadout"):
+            self.assertIn(token, loadout)
+
+    def test_vehicle_drive_is_custom_and_suspension_is_four_corner(self):
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        physics = read_source(SERVER / "VehiclePhysics.lua")
+        self.assertNotIn("Instance.new(\"VehicleSeat\")", factory)
+        self.assertIn("DriveVehicle", read_source(SERVER / "main.server.lua"))
+        self.assertIn('attachment.Name = "Suspension" .. point[1]', factory)
+        self.assertIn("suspensionPoints", factory)
+        self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
+        self.assertIn("GetAttribute(\"DriveSteer\")", physics)
+        self.assertIn("GetAttribute(\"DriveBrake\")", physics)
+        self.assertIn("FilterDescendantsInstances = {vehicleModel, driverCharacter}", physics)
+        self.assertIn("SuspensionForce", physics)
+        self.assertIn("PreviewVehicle", read_source(CLIENT / "Loadout.client.lua"))
+
+    def test_driver_is_not_sat_in_vehicle_seat_before_ragdoll(self):
+        main = read_source(SERVER / "main.server.lua")
+        self.assertNotIn("seat:Sit(humanoid)", main)
+        self.assertIn("EnableRagdoll", main)
+        ragdoll = read_source(SERVER / "RagdollController.lua")
+        self.assertIn('part.CanCollide = part.Name ~= "HumanoidRootPart"', ragdoll)
+
+    def test_driver_stays_ragdolled_after_vehicle_destruction(self):
+        damage = read_source(SERVER / "DamageController.lua")
+        ragdoll = read_source(SERVER / "RagdollController.lua")
+        main = read_source(SERVER / "main.server.lua")
+        self.assertIn("RagdollController.ReleaseFromVehicle(character)", damage)
+        self.assertNotIn("RagdollController.Recover", damage)
+        self.assertIn("BallSocketConstraint", ragdoll)
+        self.assertIn("GettingUp, false", ragdoll)
+        self.assertIn("PlatformStand = true", ragdoll)
+        self.assertIn("RagdollController.EnableRagdoll(character)", main)
+        self.assertNotIn("task.wait(0.15)", main)
+        self.assertNotIn("seat:Sit(humanoid)", main)
