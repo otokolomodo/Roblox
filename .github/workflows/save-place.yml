@@ -1,8 +1,6 @@
-name: Publish MadWheel release
+name: Save Place to Roblox (unpublished)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +21,7 @@ jobs:
           mkdir -p build
           rojo build default.project.json --output build/roblox-game.rbxlx
           test -s build/roblox-game.rbxlx
-      - name: Publish approved MadWheel place version
+      - name: Save unpublished place version
         env:
           ROBLOX_API: ${{ secrets.ROBLOX_API }}
         run: |
@@ -36,7 +34,7 @@ jobs:
           status="$(curl --silent --show-error --location \
             --output "$response_file" --write-out "%{http_code}" \
             --request POST \
-            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Published" \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Saved" \
             --header "x-api-key: ${ROBLOX_API}" \
             --header "Content-Type: application/xml" \
             --data-binary "@build/roblox-game.rbxlx")"
@@ -45,4 +43,4 @@ jobs:
             echo "::error::Roblox save request failed with HTTP $status"
             exit 1
           fi
-          echo "Roblox accepted the explicitly approved published place version."
+          echo "Roblox accepted an unpublished saved place version."
