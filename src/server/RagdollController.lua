@@ -112,13 +112,12 @@ function RagdollController.EnableRagdoll(character)
     humanoid.JumpHeight = 0
 
     local animate = character:FindFirstChild("Animate")
-    if animate then animate:Destroy() end
+    if animate and animate:IsA("LocalScript") then animate.Disabled = true end
     local animator = humanoid:FindFirstChildOfClass("Animator")
     if animator then
         for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
             track:Stop(0)
         end
-        animator:Destroy()
     end
 
     local collidableBodyPartCount = 0
@@ -143,16 +142,16 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
-    -- Enable every physical joint first, then remove animation-driven joints.
-    -- This avoids a frame where body parts are no longer connected.
+    -- Keep AJU physical sockets enabled and let the paired AnimationConstraints
+    -- enter force-free mode; this is the documented AJU ragdoll transition.
     for _, socket in ipairs(physicalSockets) do
         socket.Enabled = true
         socket.RigidityEnabled = false
         socket.MaxFrictionTorque = 0
     end
 
-    -- AJU AnimationConstraints otherwise keep tracking their last animated pose.
-    -- The BallSocketConstraints above now preserve the anatomical connections.
+    -- Stop animation tracks, but keep each AnimationConstraint enabled and
+    -- non-kinematic with zero force/torque, matching the AJU ragdoll pattern.
     for _, joint in ipairs(animationJoints) do
         joint.MaxForce = 0
         joint.MaxTorque = 0
