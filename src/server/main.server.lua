@@ -181,7 +181,8 @@ local function spawnPlayerVehicle(player, character)
     player:SetAttribute("ActiveSkill", config.Skill and config.Skill.Name or nil)
 
     local mountHeight = config.SeatOffsetY
-    root.CFrame = chassis.CFrame * CFrame.new(0, mountHeight, 0)
+    local mountOffset = config.DisplayName == "Lawnmower" and CFrame.new(0, mountHeight, 3.4) or CFrame.new(0, mountHeight, 0)
+    root.CFrame = chassis.CFrame * mountOffset
     root.Massless = true
     root.CanCollide = false
     local mount = Instance.new("WeldConstraint")
