@@ -138,5 +138,18 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
 
 
+    def test_aju_animation_constraints_remain_enabled_in_force_free_physics_mode(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('joint.IsKinematic = false', source)
+        self.assertIn('joint.MaxForce = 0', source)
+        self.assertIn('joint.MaxTorque = 0', source)
+        self.assertNotIn('joint.Enabled = false', source)
+
+    def test_ragdoll_uses_ragdoll_state_and_disables_getting_up(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
+        self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
+
+
 if __name__ == "__main__":
     unittest.main()
