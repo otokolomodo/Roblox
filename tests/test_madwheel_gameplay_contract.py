@@ -83,7 +83,7 @@ class CombatTests(unittest.TestCase):
         self.assertIn("isActiveDriver", source)
         self.assertIn('player:GetAttribute("InLobby") == true', source)
         self.assertIn('player:GetAttribute("VehicleDestroyed") == true', source)
-        self.assertIn('record.model:GetAttribute("DriverUserId") ~= player.UserId', source)
+        self.assertIn('model:GetAttribute("DriverUserId") ~= player.UserId', source)
         self.assertIn("humanoid.Health > 0", source)
         self.assertIn("distance * 0.8", source)
 
