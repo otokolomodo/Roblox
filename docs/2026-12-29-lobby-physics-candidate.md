@@ -66,3 +66,12 @@
 - Reduced wheel hinge MotorMaxAcceleration from 120 to 45 so wheel angular velocity ramps less abruptly instead of snapping toward target speed.
 - Added structural regression coverage for all three changes.
 - These are controlled tuning changes based on the current constraint geometry. They are not a claim that handling is fixed: the next Android runtime test must check straight-line acceleration, reverse, steering, braking, suspension settling, and rollover recovery for at least the Wheelchair and Lawnmower.
+
+
+## Mobile control and seated-driver correction
+
+- Disable Roblox default PlayerModule movement controls while mounted so the only movement surface is MadWheel's custom left joystick; restore default controls in the lobby.
+- Track touch movement with `UserInputService.TouchMoved` and touch release with `TouchEnded`, rather than relying only on generic `InputChanged` identity.
+- Apply the seated driver pose before ragdoll conversion: waist recline, forward-folded hips, and bent knees. Explicitly position each downstream limb before Motor6Ds are disabled so the pose is not merely a joint-angle setting.
+- Added structural regression assertions for the single-stick control path and seated pose ordering. This does not prove runtime mobile touch behavior or avatar pose quality; both still need Roblox Android validation.
+- Vehicle propulsion/physics remains a separate unresolved runtime defect reported by the player; no claim that this pass fixes inability to drive.
