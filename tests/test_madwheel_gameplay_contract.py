@@ -105,6 +105,8 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("OnServerEvent", source)
         self.assertIn("cooldownUntil", source)
         self.assertIn("WaterSpill", source)
+        self.assertIn("Vector3.new(0, 0, 5)", source)
+        self.assertIn("CFrame.new(spillPosition.X, 0.06, spillPosition.Z)", source)
         self.assertIn("WheelieGuard", source)
         self.assertIn("Drift", source)
         self.assertNotIn("chassis:ApplyImpulse(chassis.CFrame.LookVector", source)
