@@ -7,6 +7,12 @@
       "MadWheelServer": {
         "$path": "src/server"
       },
+      "MadWheelPhysicsInvoke": {
+        "$className": "BindableFunction",
+        "$properties": {
+          "Sandboxed": true
+        }
+      },
       "MadWheelPhysicsTestBridge": {
         "$path": "tests/luau/physics_test_bridge.server.lua"
       }
