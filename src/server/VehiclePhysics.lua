@@ -6,10 +6,10 @@ local function applySuspension(chassis, vehicleModel, mass, driverCharacter, con
     local rayParams = RaycastParams.new()
     rayParams.FilterType = Enum.RaycastFilterType.Exclude
     rayParams.FilterDescendantsInstances = {vehicleModel, driverCharacter}
-    local restLength = config.DisplayName == "Gaming Chair" and 1.85 or 2.0
-    local maxLength = 3.2
-    local springK = mass * Workspace.Gravity / (4 * 0.72)
-    local damping = mass * 5.5
+    local restLength = 1.6
+    local maxLength = 2.35
+    local springK = mass * Workspace.Gravity / (4 * 0.55)
+    local damping = mass * 4.8
     for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
         local attachment = chassis:FindFirstChild("Suspension" .. suffix)
         local force = chassis:FindFirstChild("SuspensionForce" .. suffix)
@@ -78,9 +78,18 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
 
     local speedFactor = math.clamp(math.abs(forwardSpeed) / 12, 0.15, 1)
     local yawTorque = -steer * mass * config.TurnAcceleration * config.Stability * speedFactor
-    local uprightAxis = chassis.CFrame.UpVector:Cross(Vector3.yAxis)
-    local stabilityTorque = uprightAxis * mass * config.Stability * 12
-        - chassis.AssemblyAngularVelocity * mass * config.Stability * 0.8
+    -- Cross-product order matters: this torque must rotate a tilted chassis back
+    -- toward world-up, not amplify its roll/pitch.
+    local uprightAxis = Vector3.yAxis:Cross(chassis.CFrame.UpVector)
+    local stabilityTorque = uprightAxis * mass * config.Stability * 16
+        - chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5
+    local wheelRadius = config.DisplayName == "Trash Can" and 1.15 or 0.95
+    for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
+        local motor = chassis:FindFirstChild("WheelMotor_" .. suffix)
+        if motor then
+            motor.AngularVelocity = -forwardSpeed / wheelRadius
+        end
+    end
     steeringTorque.Torque = Vector3.new(0, yawTorque, 0) + stabilityTorque
     if now < (vehicleModel:GetAttribute("WheelieGuardUntil") or 0) then
         steeringTorque.Torque += chassis.CFrame.RightVector * mass * 22
