@@ -59,7 +59,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
             local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0 or speedLimited
             hinge.ActuatorType = shouldMotor and Enum.ActuatorType.Motor or Enum.ActuatorType.None
             if shouldMotor then
-                local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius
+                local targetSpeed = (brake > 0 or speedLimited) and 0 or -motorThrottle * maxSpeed / wheelRadius
                 hinge.AngularVelocity = targetSpeed
                 local braking = brake > 0 or speedLimited
                 local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 1.1
