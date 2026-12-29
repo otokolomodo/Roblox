@@ -131,21 +131,23 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
-    -- AJU already supplies anatomical BallSocketConstraints. Release the paired
-    -- AnimationConstraints instead of destroying/rebuilding the upgraded rig.
+    -- Enable every physical joint first, then remove animation-driven joints.
+    -- This avoids a frame where body parts are no longer connected.
+    for _, socket in ipairs(physicalSockets) do
+        socket.Enabled = true
+        socket.RigidityEnabled = false
+        socket.MaxFrictionTorque = 0
+    end
+
+    -- AJU AnimationConstraints otherwise keep tracking their last animated pose.
+    -- The BallSocketConstraints above now preserve the anatomical connections.
     for _, joint in ipairs(animationJoints) do
-        -- Zero the motor-like drive before releasing kinematic snapping.
         joint.MaxForce = 0
         joint.MaxTorque = 0
         joint.AngularStrength = 0
         joint.LinearStrength = 0
         joint.IsKinematic = false
-    end
-
-    for _, socket in ipairs(physicalSockets) do
-        socket.Enabled = true
-        socket.RigidityEnabled = false
-        socket.MaxFrictionTorque = 0
+        joint.Enabled = false
     end
 
     -- Legacy R6 / non-AJU rigs need their own physical joints.
