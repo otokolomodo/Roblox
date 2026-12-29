@@ -13,7 +13,9 @@ The current vertical slice contains:
 - A shared mass-aware force/torque movement module with traction and speed limits.
 - A lethal out-of-bounds check.
 
-Not implemented yet: six distinct vehicle models/skills, physical ragdoll sway, separate character HP and vehicle durability, vehicle destruction, weapons, lasso, loadout selection, and full FFA match flow. A successful build is not proof of gameplay behavior; Android playtesting is required.
+Saved Roblox place version: `3` (unpublished), accepted by run [#52492417690](https://github.com/otokolomodo/Roblox/actions/runs/52492417690). Build and structural tests passed in run [#52492456280](https://github.com/otokolomodo/Roblox/actions/runs/52492456280).
+
+Not implemented yet: six distinct vehicle models/skills, physical ragdoll sway, separate character HP and vehicle durability, vehicle destruction, weapons, lasso, loadout selection, and full FFA match flow. A successful build is not proof of gameplay behavior; Android playtesting is required. The saved version is unpublished and does not replace the live game.
 
 ## Project workflow
 
