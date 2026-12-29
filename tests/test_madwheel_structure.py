@@ -1,5 +1,4 @@
 import pathlib
-import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -8,9 +7,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 class MadWheelArenaContractTests(unittest.TestCase):
     def test_arena_is_a_flat_circular_platform(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
-        self.assertIn('arenaFloor.Shape = Enum.PartType.Cylinder', source)
-        self.assertIn('arenaFloor.Size = Vector3.new(4, ARENA_RADIUS * 2, ARENA_RADIUS * 2)', source)
-        self.assertIn('ARENA_RADIUS = 100', source)
+        self.assertIn("arenaFloor.Shape = Enum.PartType.Cylinder", source)
+        self.assertIn("arenaFloor.Size = Vector3.new(4, ARENA_RADIUS * 2, ARENA_RADIUS * 2)", source)
+        self.assertIn("ARENA_RADIUS = 100", source)
 
     def test_old_obstacle_geometry_is_removed(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
@@ -18,10 +17,29 @@ class MadWheelArenaContractTests(unittest.TestCase):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, source)
 
-    def test_spawn_points_are_inside_circle_and_spread_around_arena(self):
+    def test_spawn_points_are_spread_around_arena(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
         self.assertIn("spawnPositions", source)
-        self.assertGreaterEqual(len(re.findall(r"Vector3\.new\(", source)), 4)
+        self.assertGreaterEqual(source.count("Vector3.new("), 4)
+
+
+class MadWheelVehicleContractTests(unittest.TestCase):
+    def test_vehicle_uses_shared_physics_and_vehicle_seat(self):
+        factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
+        physics = (ROOT / "src/server/VehiclePhysics.lua").read_text()
+        self.assertIn("Instance.new(\"VehicleSeat\")", factory)
+        self.assertIn("VehiclePhysics.applyDrive", physics)
+        self.assertIn("seat.ThrottleFloat", physics)
+        self.assertIn("seat.SteerFloat", physics)
+        self.assertIn("AssemblyMass", physics)
+        self.assertIn("VectorForce", factory)
+        self.assertIn("Torque", factory)
+
+    def test_vehicle_spawn_and_driver_seating_are_wired(self):
+        source = (ROOT / "src/server/main.server.lua").read_text()
+        self.assertIn("VehicleFactory.create", source)
+        self.assertIn("seat:Sit(humanoid)", source)
+        self.assertIn("RunService.Heartbeat", source)
 
 
 class RobloxReleaseSafetyTests(unittest.TestCase):
