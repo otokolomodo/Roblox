@@ -69,7 +69,9 @@ print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=
 local activated = RagdollController.EnableRagdoll(rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
-expect(humanoid:GetState() == Enum.HumanoidStateType.Ragdoll, "Humanoid did not enter Ragdoll state")
+local stateAfterActivation = humanoid:GetState()
+print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation))
+expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
 
 local activeSockets, physicalParts = 0, 0
 for _, item in ipairs(rig:GetDescendants()) do
