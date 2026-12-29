@@ -106,12 +106,10 @@ function RagdollController.EnableRagdoll(character)
     end
 
     humanoid.BreakJointsOnDeath = false
-    humanoid.RequiresNeck = false
+    humanoid.RequiresNeck = true
     humanoid.AutoRotate = false
-    humanoid.PlatformStand = true
     humanoid.JumpPower = 0
     humanoid.JumpHeight = 0
-    humanoid.EvaluateStateMachine = false
 
     local animate = character:FindFirstChild("Animate")
     if animate then animate:Destroy() end
@@ -158,10 +156,10 @@ function RagdollController.EnableRagdoll(character)
     for _, joint in ipairs(animationJoints) do
         joint.MaxForce = 0
         joint.MaxTorque = 0
-        joint.AngularStrength = 0
-        joint.LinearStrength = 0
         joint.IsKinematic = false
-        joint.Enabled = false
+        -- Keep the AJU constraint enabled in force-free mode. Its paired
+        -- BallSocketConstraint supplies the physical articulation; disabling
+        -- the AnimationConstraint is not the AJU ragdoll transition.
     end
 
     -- Legacy R6 / non-AJU rigs need their own physical joints.
@@ -209,7 +207,8 @@ function RagdollController.EnableRagdoll(character)
             pcall(function() object:SetNetworkOwner(nil) end)
         end
     end
-    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
     character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
     character:SetAttribute("MadWheelCollidableBodyPartCount", collidableBodyPartCount)
     character:SetAttribute("MadWheelRagdoll", true)
