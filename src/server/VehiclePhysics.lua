@@ -6,8 +6,7 @@ local function applySuspension(chassis, vehicleModel, mass)
     local rayParams = RaycastParams.new()
     rayParams.FilterType = Enum.RaycastFilterType.Exclude
     rayParams.FilterDescendantsInstances = {vehicleModel}
-    local wheelRadius = 1.35
-    local restLength = 2.15
+    local restLength = 2.0
     local maxLength = 3.2
     local springK = mass * Workspace.Gravity / (4 * 0.72)
     local damping = mass * 5.5
@@ -16,10 +15,10 @@ local function applySuspension(chassis, vehicleModel, mass)
         local force = chassis:FindFirstChild("SuspensionForce" .. suffix)
         if attachment and force then
             local origin = attachment.WorldPosition
-            local result = Workspace:Raycast(origin, -chassis.CFrame.UpVector * (maxLength + wheelRadius), rayParams)
+            local result = Workspace:Raycast(origin, -chassis.CFrame.UpVector * (maxLength), rayParams)
             local applied = Vector3.zero
             if result and result.Instance.Name == "ArenaFloor" then
-                local distance = (origin - result.Position).Magnitude - wheelRadius
+                local distance = (origin - result.Position).Magnitude
                 local compression = math.clamp(restLength - distance, 0, restLength)
                 local pointVelocity = chassis:GetVelocityAtPosition(origin)
                 local spring = compression * springK
