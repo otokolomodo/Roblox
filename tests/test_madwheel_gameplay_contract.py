@@ -116,3 +116,38 @@ class SkillAndMatchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LobbyAndVehicleFoundationTests(unittest.TestCase):
+    def test_lobby_is_default_and_play_is_explicit(self):
+        main = read_source(SERVER / "main.server.lua")
+        self.assertIn('SetAttribute("InLobby", true)', main)
+        self.assertIn('"RequestPlay"', main)
+        self.assertIn("StartMatchForPlayer", main)
+        self.assertNotIn("task.spawn(spawnPlayerVehicle, player, player.Character)", main)
+
+    def test_lobby_ui_has_fullscreen_scene_overlay_and_navigation(self):
+        lobby = read_source(CLIENT / "Lobby.client.lua")
+        for token in ("Loadout", "Setting", "Store", "PLAY", "UDim2.fromScale(1, 1)", "DisplayOrder", "RequestPlay"):
+            self.assertIn(token, lobby)
+        loadout = read_source(CLIENT / "Loadout.client.lua")
+        for token in ("Back", "Preview", "SelectedVehicle", "SelectedWeapon", "SelectLoadout"):
+            self.assertIn(token, loadout)
+
+    def test_vehicle_drive_is_custom_and_suspension_is_four_corner(self):
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        physics = read_source(SERVER / "VehiclePhysics.lua")
+        self.assertNotIn("Instance.new(\"VehicleSeat\")", factory)
+        self.assertIn("DriveVehicle", factory)
+        self.assertIn("SuspensionFL", factory)
+        self.assertIn("SuspensionFR", factory)
+        self.assertIn("SuspensionRL", factory)
+        self.assertIn("SuspensionRR", factory)
+        self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
+        self.assertIn("GetAttribute(\"DriveSteer\")", physics)
+        self.assertIn("suspensionPoints", physics)
+
+    def test_driver_is_not_sat_in_vehicle_seat_before_ragdoll(self):
+        main = read_source(SERVER / "main.server.lua")
+        self.assertNotIn("seat:Sit(humanoid)", main)
+        self.assertIn("EnableRagdoll", main)
