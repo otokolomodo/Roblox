@@ -207,8 +207,10 @@ function RagdollController.EnableRagdoll(character)
             pcall(function() object:SetNetworkOwner(nil) end)
         end
     end
+    humanoid.PlatformStand = true
+    humanoid.EvaluateStateMachine = false
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
-    humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
     character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
     character:SetAttribute("MadWheelCollidableBodyPartCount", collidableBodyPartCount)
     character:SetAttribute("MadWheelRagdoll", true)
