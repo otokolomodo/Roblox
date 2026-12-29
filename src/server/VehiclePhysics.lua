@@ -24,6 +24,12 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local throttle = math.clamp(player:GetAttribute("DriveThrottle") or 0, -1, 1)
     local steer = math.clamp(player:GetAttribute("DriveSteer") or 0, -1, 1)
     local brake = math.clamp(player:GetAttribute("DriveBrake") or 0, 0, 1)
+    if player:GetAttribute("DriveCameraLock") == true then
+        local cameraYaw = player:GetAttribute("DriveCameraYaw") or 0
+        local targetForward = Vector3.new(-math.sin(cameraYaw), 0, -math.cos(cameraYaw))
+        local headingError = math.atan2(forward:Cross(targetForward).Y, forward:Dot(targetForward))
+        steer = math.clamp(headingError / math.rad(32), -1, 1)
+    end
     local now = os.clock()
 
     local driftUntil = vehicleModel:GetAttribute("DriftUntil") or 0

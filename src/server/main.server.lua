@@ -260,12 +260,15 @@ requestPlay.OnServerEvent:Connect(function(player)
     player:LoadCharacter()
 end)
 
-driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake)
+driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake, cameraYaw, cameraLock)
     if not vehicles[player] or player:GetAttribute("InLobby") == true or player:GetAttribute("VehicleDestroyed") == true or (player:GetAttribute("DriverHP") or 100) <= 0 then return end
     if typeof(throttle) ~= "number" or typeof(steer) ~= "number" or typeof(brake) ~= "number" then return end
+    if typeof(cameraYaw) ~= "number" or typeof(cameraLock) ~= "boolean" then return end
     player:SetAttribute("DriveThrottle", math.clamp(throttle, -1, 1))
     player:SetAttribute("DriveSteer", math.clamp(steer, -1, 1))
     player:SetAttribute("DriveBrake", math.clamp(brake, 0, 1))
+    player:SetAttribute("DriveCameraYaw", math.clamp(cameraYaw, -math.pi, math.pi))
+    player:SetAttribute("DriveCameraLock", cameraLock)
 end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)

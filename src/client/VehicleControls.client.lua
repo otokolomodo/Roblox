@@ -1,8 +1,9 @@
--- Touch-first vehicle controls with keyboard fallback.
+-- Mobile-first single-stick vehicle controls with optional camera-heading lock.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("DriveVehicle")
@@ -13,45 +14,130 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 15
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local held = {gas = false, reverse = false, brake = false, left = false, right = false}
-local buttons = {}
-local function makeButton(name, text, size, position)
-    local b = Instance.new("TextButton")
-    b.Name = name
-    b.Size = size
-    b.Position = position
-    b.AnchorPoint = Vector2.new(1, 1)
-    b.BackgroundColor3 = Color3.fromRGB(30, 38, 52)
-    b.BackgroundTransparency = 0.18
-    b.Text = text
-    b.TextColor3 = Color3.new(1, 1, 1)
-    b.TextScaled = true
-    b.Font = Enum.Font.GothamBlack
-    b.Visible = false
-    b.Parent = gui
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 12)
-    b.InputBegan:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then held[name] = true end
-    end)
-    b.InputEnded:Connect(function(input)
-        if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then held[name] = false end
-    end)
-    buttons[name] = b
+local activeTouch = nil
+local stickVector = Vector2.zero
+local cameraLock = false
+local lastSend = 0
+local sendInterval = 0.06
+local DEADZONE = 0.12
+local MAX_RADIUS = 54
+
+local base = Instance.new("Frame")
+base.Name = "MovementJoystick"
+base.AnchorPoint = Vector2.new(0, 1)
+base.Position = UDim2.new(0, 22, 1, -24)
+base.Size = UDim2.fromOffset(148, 148)
+base.BackgroundColor3 = Color3.fromRGB(15, 20, 29)
+base.BackgroundTransparency = 0.22
+base.BorderSizePixel = 0
+base.Visible = false
+base.Active = true
+base.Parent = gui
+Instance.new("UICorner", base).CornerRadius = UDim.new(1, 0)
+local baseStroke = Instance.new("UIStroke")
+baseStroke.Color = Color3.fromRGB(120, 150, 180)
+baseStroke.Transparency = 0.35
+baseStroke.Thickness = 2
+baseStroke.Parent = base
+
+local center = Instance.new("Frame")
+center.Name = "StickKnob"
+center.AnchorPoint = Vector2.new(0.5, 0.5)
+center.Position = UDim2.fromScale(0.5, 0.5)
+center.Size = UDim2.fromOffset(66, 66)
+center.BackgroundColor3 = Color3.fromRGB(0, 185, 210)
+center.BackgroundTransparency = 0.05
+center.BorderSizePixel = 0
+center.Parent = base
+Instance.new("UICorner", center).CornerRadius = UDim.new(1, 0)
+local centerStroke = Instance.new("UIStroke")
+centerStroke.Color = Color3.fromRGB(220, 250, 255)
+centerStroke.Thickness = 2
+centerStroke.Transparency = 0.2
+centerStroke.Parent = center
+
+local hint = Instance.new("TextLabel")
+hint.Name = "JoystickHint"
+hint.AnchorPoint = Vector2.new(0.5, 0)
+hint.Position = UDim2.new(0.5, 0, 1, 5)
+hint.Size = UDim2.fromOffset(170, 20)
+hint.BackgroundTransparency = 1
+hint.Text = "DRIVE"
+hint.TextColor3 = Color3.fromRGB(230, 238, 248)
+hint.TextTransparency = 0.15
+hint.TextSize = 12
+hint.Font = Enum.Font.GothamBold
+hint.Parent = base
+
+local lockButton = Instance.new("TextButton")
+lockButton.Name = "CameraLockToggle"
+lockButton.AnchorPoint = Vector2.new(1, 1)
+lockButton.Position = UDim2.new(1, -18, 1, -24)
+lockButton.Size = UDim2.fromOffset(124, 48)
+lockButton.BackgroundColor3 = Color3.fromRGB(28, 38, 53)
+lockButton.BackgroundTransparency = 0.08
+lockButton.BorderSizePixel = 0
+lockButton.TextColor3 = Color3.fromRGB(240, 245, 250)
+lockButton.TextSize = 14
+lockButton.Font = Enum.Font.GothamBold
+lockButton.Text = "CAM LOCK  OFF"
+lockButton.Visible = false
+lockButton.Parent = gui
+Instance.new("UICorner", lockButton).CornerRadius = UDim.new(0, 12)
+local lockStroke = Instance.new("UIStroke")
+lockStroke.Color = Color3.fromRGB(110, 135, 160)
+lockStroke.Transparency = 0.35
+lockStroke.Parent = lockButton
+
+local function setStick(screenPosition)
+    local centerPosition = base.AbsolutePosition + base.AbsoluteSize / 2
+    local delta = Vector2.new(screenPosition.X, screenPosition.Y) - centerPosition
+    local clamped = delta.Magnitude > MAX_RADIUS and delta.Unit * MAX_RADIUS or delta
+    stickVector = Vector2.new(clamped.X / MAX_RADIUS, -clamped.Y / MAX_RADIUS)
+    center.Position = UDim2.new(0.5, clamped.X, 0.5, clamped.Y)
 end
 
-makeButton("left", "◀", UDim2.fromOffset(64, 64), UDim2.new(0, 84, 1, -24))
-makeButton("right", "▶", UDim2.fromOffset(64, 64), UDim2.new(0, 154, 1, -24))
-makeButton("reverse", "REV", UDim2.fromOffset(52, 52), UDim2.new(1, -152, 1, -24))
-makeButton("brake", "■", UDim2.fromOffset(64, 64), UDim2.new(1, -88, 1, -24))
-makeButton("gas", "▲", UDim2.fromOffset(72, 72), UDim2.new(1, -18, 1, -96))
+local function resetStick()
+    activeTouch = nil
+    stickVector = Vector2.zero
+    center.Position = UDim2.fromScale(0.5, 0.5)
+end
+
+base.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        if activeTouch == nil then
+            activeTouch = input
+            setStick(input.Position)
+        end
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if activeTouch and input == activeTouch then
+        setStick(input.Position)
+    elseif activeTouch and activeTouch.UserInputType == Enum.UserInputType.Touch
+        and input.UserInputType == Enum.UserInputType.Touch and input == activeTouch then
+        setStick(input.Position)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if activeTouch and input == activeTouch then resetStick() end
+end)
+
+lockButton.Activated:Connect(function()
+    cameraLock = not cameraLock
+    lockButton.Text = cameraLock and "CAM LOCK  ON" or "CAM LOCK  OFF"
+    lockButton.BackgroundColor3 = cameraLock and Color3.fromRGB(0, 125, 150) or Color3.fromRGB(28, 38, 53)
+end)
 
 local keys = {
-    [Enum.KeyCode.W] = "gas", [Enum.KeyCode.Up] = "gas",
-    [Enum.KeyCode.S] = "reverse", [Enum.KeyCode.Down] = "reverse",
-    [Enum.KeyCode.Space] = "brake",
+    [Enum.KeyCode.W] = "forward", [Enum.KeyCode.Up] = "forward",
+    [Enum.KeyCode.S] = "back", [Enum.KeyCode.Down] = "back",
     [Enum.KeyCode.A] = "left", [Enum.KeyCode.Left] = "left",
     [Enum.KeyCode.D] = "right", [Enum.KeyCode.Right] = "right",
 }
+local held = {}
 UserInputService.InputBegan:Connect(function(input, processed)
     if not processed and keys[input.KeyCode] then held[keys[input.KeyCode]] = true end
 end)
@@ -59,20 +145,46 @@ UserInputService.InputEnded:Connect(function(input)
     if keys[input.KeyCode] then held[keys[input.KeyCode]] = false end
 end)
 
-local accumulator = 0
-RunService.RenderStepped:Connect(function(dt)
-    local active = player:GetAttribute("InLobby") ~= true and player:GetAttribute("VehicleDestroyed") ~= true and (player:GetAttribute("DriverHP") or 100) > 0
-    for _, b in pairs(buttons) do b.Visible = active end
+local function isDriving()
+    return player:GetAttribute("InLobby") ~= true
+        and player:GetAttribute("VehicleDestroyed") ~= true
+        and (player:GetAttribute("DriverHP") or 100) > 0
+end
+
+RunService.RenderStepped:Connect(function()
+    local active = isDriving()
+    base.Visible = active and UserInputService.TouchEnabled
+    lockButton.Visible = active
     if not active then
-        for key in pairs(held) do held[key] = false end
-        if accumulator > 0 then remote:FireServer(0, 0, 0); accumulator = 0 end
+        resetStick()
+        table.clear(held)
+        if lastSend ~= 0 then
+            remote:FireServer(0, 0, 0, 0, cameraLock)
+            lastSend = 0
+        end
         return
     end
-    accumulator += dt
-    if accumulator < 0.08 then return end
-    accumulator = 0
-    local throttle = held.gas and 1 or (held.reverse and -1 or 0)
-    local steer = (held.left and 1 or 0) - (held.right and 1 or 0)
-    local brake = held.brake and 1 or 0
-    remote:FireServer(throttle, steer, brake)
+
+    local x, y = stickVector.X, stickVector.Y
+    if not UserInputService.TouchEnabled then
+        x = (held.right and 1 or 0) - (held.left and 1 or 0)
+        y = (held.forward and 1 or 0) - (held.back and 1 or 0)
+    end
+    if math.abs(x) < DEADZONE then x = 0 end
+    if math.abs(y) < DEADZONE then y = 0 end
+
+    local throttle = math.clamp(y, -1, 1)
+    local steer = cameraLock and 0 or math.clamp(x, -1, 1)
+    local cameraYaw = 0
+    local camera = Workspace.CurrentCamera
+    if camera then
+        local look = camera.CFrame.LookVector
+        cameraYaw = math.atan2(-look.X, -look.Z)
+    end
+
+    local now = os.clock()
+    if now - lastSend >= sendInterval then
+        remote:FireServer(throttle, steer, 0, cameraYaw, cameraLock)
+        lastSend = now
+    end
 end)
