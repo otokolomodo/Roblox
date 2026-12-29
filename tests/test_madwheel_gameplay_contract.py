@@ -68,7 +68,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_aju_ragdoll_refuses_to_disable_animation_without_physical_joint(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('if physicalJointCount == 0 then', source)
+        self.assertIn('if physicalJointCount == 0 and #motors == 0 then', source)
         self.assertIn('return false', source)
         self.assertIn('joint.IsKinematic = false', source)
 
