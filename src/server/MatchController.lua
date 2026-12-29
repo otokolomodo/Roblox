@@ -34,6 +34,10 @@ local function scheduleNextRound()
     if roundResetScheduled then return end
     roundResetScheduled = true
     task.delay(10, function()
+        -- A new round must not inherit alive/participant entries from the
+        -- previous round; lobby characters are not active match participants.
+        for player in pairs(alive) do alive[player] = nil end
+        for player in pairs(participants) do participants[player] = nil end
         Workspace:SetAttribute("MatchState", "WaitingForPlayers")
         Workspace:SetAttribute("MatchWinnerUserId", nil)
         for _, player in ipairs(Players:GetPlayers()) do
