@@ -1,4 +1,4 @@
--- Shared mass-aware vehicle movement model for every MadWheel vehicle.
+-- One mass-aware hybrid physics path shared by the entire MadWheel roster.
 local Workspace = game:GetService("Workspace")
 
 local VehiclePhysics = {}
@@ -21,9 +21,22 @@ function VehiclePhysics.applyDrive(vehicleModel, seat, config)
     local forwardSpeed = velocity:Dot(forward)
     local throttle = seat.ThrottleFloat
     local steer = seat.SteerFloat
+    local now = os.clock()
 
-    local tractionLimit = mass * Workspace.Gravity * config.Traction
-    local requestedForce = mass * config.Acceleration * throttle
+    local traction = config.Traction
+    local driftUntil = vehicleModel:GetAttribute("DriftUntil") or 0
+    if now < driftUntil then
+        traction = traction * 0.62
+    end
+
+    local tractionLimit = mass * Workspace.Gravity * traction
+    local acceleration = config.Acceleration
+    local turboUntil = vehicleModel:GetAttribute("TurboUntil") or 0
+    if now < turboUntil then
+        acceleration = acceleration * 2.1
+    end
+
+    local requestedForce = mass * acceleration * throttle
     local longitudinalForce = math.clamp(requestedForce, -tractionLimit, tractionLimit)
 
     if math.abs(forwardSpeed) > config.MaxSpeed and throttle * forwardSpeed > 0 then
@@ -36,8 +49,14 @@ function VehiclePhysics.applyDrive(vehicleModel, seat, config)
     driveForce.Force = forward * longitudinalForce
 
     local speedFactor = math.clamp(math.abs(forwardSpeed) / 12, 0.15, 1)
-    local yawTorque = -steer * mass * config.TurnAcceleration * speedFactor
+    local turnScale = config.TurnAcceleration * config.Stability
+    local yawTorque = -steer * mass * turnScale * speedFactor
     steeringTorque.Torque = Vector3.new(0, yawTorque, 0)
+
+    local wheelieUntil = vehicleModel:GetAttribute("WheelieGuardUntil") or 0
+    if now < wheelieUntil then
+        steeringTorque.Torque += chassis.CFrame.RightVector * mass * 22
+    end
 end
 
 return VehiclePhysics
