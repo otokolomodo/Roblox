@@ -203,7 +203,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertNotIn('"LargeWheel"', factory)
         self.assertIn("item:CanSetNetworkOwnership()", factory)
         self.assertIn("item:SetNetworkOwner(nil)", factory)
-        self.assertIn("hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius", physics)
+        self.assertIn("hinge.AngularVelocity = targetSpeed", physics)
         self.assertIn('Instance.new("PrismaticConstraint")', factory)
         self.assertNotIn('makeVisualPart(\n                    model, chassis, "RoadWheel"', factory)
 
