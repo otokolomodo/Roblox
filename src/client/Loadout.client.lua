@@ -133,7 +133,7 @@ local function refreshChoiceStyles()
     for key, button in pairs(vehicleButtons) do
         local selected = key == selectedVehicle
         button.BackgroundColor3 = selected and Color3.fromRGB(0, 135, 158) or Color3.fromRGB(48, 61, 79)
-        button.Text = (selected and "✓  " or "") .. key
+        button.Text = (selected and "✓  " or "") .. tostring(button:GetAttribute("ChoiceLabel") or key)
     end
     for key, button in pairs(weaponButtons) do
         local selected = key == selectedWeapon
@@ -167,6 +167,7 @@ local function makeChoice(text, y, callback)
     b.BackgroundColor3 = Color3.fromRGB(48, 61, 79)
     b.TextColor3 = Color3.new(1, 1, 1)
     b.Text = text
+    b:SetAttribute("ChoiceLabel", text)
     b.TextScaled = true
     b.Font = Enum.Font.GothamSemibold
     b.AutoButtonColor = true
@@ -185,6 +186,7 @@ for i, item in ipairs(vehicles) do
     vehicleButtons[item[1]] = makeChoice(item[2], 42 + (i - 1) * 48, function()
         selectedVehicle = item[1]
         refreshText()
+        task.delay(0.2, refreshPreview)
     end)
 end
 makeLabel("WEAPONS", 345)
