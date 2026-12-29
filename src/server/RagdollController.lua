@@ -153,12 +153,29 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
+    -- Create the foot proxies before finalizing collision flags. Humanoid rig
+    -- setup may otherwise reapply its default limb collision flags afterwards.
+    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
+        local foot = character:FindFirstChild(footName)
+        if foot and foot:IsA("BasePart") then
+            addFootCollider(character, foot)
+        end
+    end
+
     local collidableBodyPartCount = 0
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             object.CollisionGroup = "Default"
-            local accessory = object:FindFirstAncestorOfClass("Accessory")
-            if accessory then
+            if object.Name == "MW_RagdollFootCollider" then
+                object.Anchored = false
+                object.CanCollide = true
+                object.CanTouch = false
+                object.CanQuery = false
+                object.Massless = true
+                object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.65, 0.02, 1, 1)
+            else
+                local accessory = object:FindFirstAncestorOfClass("Accessory")
+                if accessory then
                 object.CanCollide = false
                 object.CanTouch = false
                 object.Massless = true
@@ -168,19 +185,11 @@ function RagdollController.EnableRagdoll(character)
                 object.CanTouch = true
                 object.Massless = object == root
                 object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.05, 1, 1)
-                if object.CanCollide and object.Name ~= "MW_RagdollFootCollider" then
+                if object.CanCollide then
                     collidableBodyPartCount += 1
                 end
+                end
             end
-        end
-    end
-
-    -- R15 foot BaseParts are very thin. Add welded, massless contact colliders
-    -- so fast ragdoll falls cannot tunnel through the arena floor.
-    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
-        local foot = character:FindFirstChild(footName)
-        if foot and foot:IsA("BasePart") then
-            addFootCollider(character, foot)
         end
     end
 
