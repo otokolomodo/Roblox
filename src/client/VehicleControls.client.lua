@@ -4,20 +4,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local GuiService = game:GetService("GuiService")
 local player = Players.LocalPlayer
-local defaultControls
-local controlsDisabled = false
-
--- Roblox CoreGui mobile movement controls are not part of MadWheel driving.
--- Disable them only while the player is mounted; the custom joystick remains active.
-task.spawn(function()
-    local playerScripts = player:WaitForChild("PlayerScripts")
-    local playerModule = playerScripts:WaitForChild("PlayerModule")
-    local ok, module = pcall(require, playerModule)
-    if ok and module and module.GetControls then
-        defaultControls = module:GetControls()
-    end
-end)
+local touchControlsDisabled = false
 local remote = ReplicatedStorage:WaitForChild("DriveVehicle")
 local gui = Instance.new("ScreenGui")
 gui.Name = "MadWheelVehicleControls"
@@ -173,9 +162,11 @@ end
 
 RunService.RenderStepped:Connect(function()
     local active = isDriving()
-    if defaultControls and controlsDisabled ~= active then
-        controlsDisabled = active
-        if active then defaultControls:Disable() else defaultControls:Enable() end
+    if UserInputService.TouchEnabled and touchControlsDisabled ~= active then
+        touchControlsDisabled = active
+        -- Match the proven A-Chassis mobile pattern: hide CoreGui movement controls
+        -- while mounted so the custom MadWheel joystick is the only driving stick.
+        GuiService.TouchControlsEnabled = not active
     end
     base.Visible = active and UserInputService.TouchEnabled
     lockButton.Visible = active
