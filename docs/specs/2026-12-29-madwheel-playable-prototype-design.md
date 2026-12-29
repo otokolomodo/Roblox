@@ -1,7 +1,7 @@
 # MadWheel Playable Prototype — Design Specification
 
 Date: 2026-12-29
-Status: Design review
+Status: Approved for implementation; first vertical slice saved for device testing
 Project: `otokolomodo/Roblox`
 Experience: MadWheel (Universe `8742343483`, Place `131714220255648`)
 
@@ -117,7 +117,7 @@ Exact control layout can be tuned after the first device playtest. Desktop keybo
 - Use Luau and the existing Rojo project structure.
 - Keep generated place files and build outputs out of source control unless specifically needed.
 - Never place the Roblox API key in source, logs, commits, or chat.
-- The current `.github/workflows/save-place.yml` uses `versionType=Published` while README describes a save-only workflow. This is a release-safety mismatch. Before any upload workflow is run, correct it to `versionType=Saved`, name it accordingly, and verify the request endpoint. Publishing requires a separate explicit user request.
+- The save workflow was corrected to `versionType=Saved`, renamed `Save Place to Roblox (unpublished)`, and verified by GitHub Actions; Roblox returned saved place version `3`. The workflow is manual-only again. Publishing requires a separate explicit user request.
 - Do not alter GitHub repository visibility or Roblox experience privacy as part of this project.
 
 ## 7. Testing and acceptance criteria
