@@ -168,6 +168,7 @@ local function spawnPlayerVehicle(player, character)
     player:SetAttribute("PendingMatch", false)
     player:SetAttribute("DriveThrottle", 0)
     player:SetAttribute("DriveSteer", 0)
+    player:SetAttribute("DriveBrake", 0)
 
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local base = spawnPositions[spawnIndex]
@@ -244,11 +245,12 @@ requestPlay.OnServerEvent:Connect(function(player)
     player:LoadCharacter()
 end)
 
-driveRemote.OnServerEvent:Connect(function(player, throttle, steer)
+driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake)
     if not vehicles[player] or player:GetAttribute("InLobby") == true then return end
-    if typeof(throttle) ~= "number" or typeof(steer) ~= "number" then return end
+    if typeof(throttle) ~= "number" or typeof(steer) ~= "number" or typeof(brake) ~= "number" then return end
     player:SetAttribute("DriveThrottle", math.clamp(throttle, -1, 1))
     player:SetAttribute("DriveSteer", math.clamp(steer, -1, 1))
+    player:SetAttribute("DriveBrake", math.clamp(brake, 0, 1))
 end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)
