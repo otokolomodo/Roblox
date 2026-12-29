@@ -32,6 +32,34 @@ expect(ragdollBridge ~= nil, "Unsandboxed production ragdoll bridge missing from
 
 expect(RunService:IsRunning(), "Physics test is not running in an active Roblox server")
 
+-- Exercise the same per-user avatar-description -> generated Character model
+-- pipeline used by production, using a stable public test account.
+local avatarProbe = ragdollBridge:Invoke("createAvatar", {
+    UserId = 1,
+    Name = "MadWheelAvatarFactoryProbe",
+    DisplayName = "Avatar Factory Probe",
+})
+expect(avatarProbe and avatarProbe:IsA("Model"), "Avatar factory did not return a Model")
+expect(avatarProbe:GetAttribute("MadWheelAvatarUserId") == 1,
+    "Generated avatar model did not retain the source UserId")
+expect(avatarProbe:GetAttribute("MadWheelRagdollModel") == true,
+    "Generated avatar model is not marked as the MadWheel ragdoll character")
+expect(avatarProbe:FindFirstChildOfClass("Humanoid") ~= nil,
+    "Generated avatar model is missing its Humanoid")
+expect(avatarProbe:FindFirstChild("Head") ~= nil
+    and avatarProbe:FindFirstChild("HumanoidRootPart") ~= nil,
+    "Generated avatar model is missing standard R15 body parts")
+local avatarAnimationConstraints = 0
+for _, item in ipairs(avatarProbe:GetDescendants()) do
+    if item:IsA("AnimationConstraint") then
+        avatarAnimationConstraints += 1
+    end
+end
+print(string.format("[PHYSICS TEST] Per-user avatar factory: UserId=1 AJU=%d", avatarAnimationConstraints))
+expect(avatarAnimationConstraints > 0,
+    "Generated player avatar did not receive Avatar Joint Upgrade constraints")
+avatarProbe:Destroy()
+
 local physicsProbe = Instance.new("Part")
 physicsProbe.Name = "EnginePhysicsProbe"
 physicsProbe.Anchored = false
@@ -127,7 +155,7 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
 
-local activated = ragdollBridge:Invoke(rig)
+local activated = ragdollBridge:Invoke("ragdoll", rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
 local stateAfterActivation = humanoid:GetState()
