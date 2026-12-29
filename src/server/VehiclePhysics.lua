@@ -26,7 +26,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local acceleration = config.Acceleration
     local maxSpeed = config.MaxSpeed
     if drifting then acceleration *= 1.25; maxSpeed *= 1.15 end
-    if now < (vehicleModel:GetAttribute("TurboUntil") or 0) then acceleration *= 2.1 end
+    if now < (vehicleModel:GetAttribute("TurboUntil") or 0) then acceleration *= 2.1; maxSpeed *= 1.35 end
 
     local motorThrottle = brake > 0 and 0 or throttle
     if math.abs(forwardSpeed) >= maxSpeed and throttle * forwardSpeed > 0 then
@@ -44,19 +44,32 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
         local hinge = carrier and carrier:FindFirstChild("WheelMotor_" .. suffix)
         if hinge then
             local wheelRadius = hinge:GetAttribute("WheelRadius") or 0.95
-            hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius
-            local wheelTorque = mass * (brake > 0 and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
-            hinge.MotorMaxTorque = math.max(wheelTorque, 1500)
+            local wheel = vehicleModel:FindFirstChild("RoadWheel_" .. suffix)
+            if wheel and wheel:GetAttribute("DriftState") ~= drifting then
+                wheel:SetAttribute("DriftState", drifting)
+                wheel.CustomPhysicalProperties = PhysicalProperties.new(
+                    0.7, math.clamp(config.Traction * (drifting and 0.62 or 1), 0.1, 2.0), 0.02, 1, 1
+                )
+            end
+            local steeringServo = carrier:FindFirstChild("SteeringServo_" .. suffix)
+            if steeringServo then
+                steeringServo.TargetAngle = steer * 30
+            end
+            local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0
+            hinge.ActuatorType = shouldMotor and Enum.ActuatorType.Motor or Enum.ActuatorType.None
+            if shouldMotor then
+                hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius
+                local wheelTorque = mass * (brake > 0 and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
+                hinge.MotorMaxTorque = math.max(wheelTorque, 1500)
+            end
         end
     end
 
-    local speedFactor = math.clamp(math.abs(forwardSpeed) / 12, 0.15, 1)
-    local yawTorque = -steer * mass * config.TurnAcceleration * config.Stability * speedFactor
     -- Up cross world-up produces the restoring roll/pitch torque axis.
     local uprightAxis = chassis.CFrame.UpVector:Cross(Vector3.yAxis)
     local stabilityTorque = uprightAxis * mass * config.Stability * 16
         - chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5
-    steeringTorque.Torque = Vector3.new(0, yawTorque, 0) + stabilityTorque
+    steeringTorque.Torque = stabilityTorque
     if now < (vehicleModel:GetAttribute("WheelieGuardUntil") or 0) then
         steeringTorque.Torque += chassis.CFrame.RightVector * mass * 22
     end
