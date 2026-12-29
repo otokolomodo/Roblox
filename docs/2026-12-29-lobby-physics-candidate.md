@@ -24,6 +24,6 @@
 - Latest completed GitHub Actions build run: https://github.com/otokolomodo/Roblox/actions/runs/52534376377 (run #260).
 - Result: build job completed successfully; structural tests, Rojo place build, generated place validation, and artifact upload passed.
 - New regression coverage includes enemy-vehicle melee damage/owner-vehicle immunity, clearing stale round participants on reset, floppy ragdoll constraints, and disabled default animation.
-- R6/R15 naming compatibility was added in commit 786ddad5980cd53d9f043c7dc678e1ba22e0abc1 with test coverage; its Actions run #261 is queued at time of this update: https://github.com/otokolomodo/Roblox/actions/runs/52537083483.
+- R6/R15 naming compatibility was added in commit 786ddad5980cd53d9f043c7dc678e1ba22e0abc1 with test coverage; Actions run #261 completed successfully: https://github.com/otokolomodo/Roblox/actions/runs/52537083483. Structural tests, Rojo build, place validation, and artifact upload all passed.
 - This is source/build verification only. Roblox Android runtime behavior is not yet verified.
 - Candidate branch is not published. The Save Place workflow remains manual-only and uses Saved (unpublished) mode. Do not publish without explicit approval.
