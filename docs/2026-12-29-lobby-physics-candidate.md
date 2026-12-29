@@ -86,9 +86,9 @@
 
 ### Creator Store geometry candidates (not imported yet)
 - Wheelchair: https://create.roblox.com/store/asset/136484762793914/wheelchair (11 MeshParts, ~19.2k triangles); low-poly fallback https://create.roblox.com/store/asset/1286945147/Wheelchair (~420 triangles).
-- Lawn mower: https://create.roblox.com/store/asset/72706756/Lawn-Mower-D (~1.5k triangles).
+- Lawn mower: https://create.roblox.com/store/asset/4855391219/MEME-LAWNMOWER-CAR-AHHHHHHHHHH (~1.5k triangles).
 - Shopping cart: https://create.roblox.com/store/asset/14425133205/Rusted-Shopping-Cart (98% with 40+ votes, 1 MeshPart, ~9.8k triangles).
-- Rectangular dumpster: https://create.roblox.com/store/asset/5445733952/Metal-Dumpster (~1.2k triangles); this matches the requested rectangular dumpster, not a round barrel.
+- Rectangular dumpster: https://create.roblox.com/store/asset/5018305314/Blue-Dumpster (~4.8k triangles); this matches the requested rectangular dumpster, not a round barrel.
 - Gaming chair: https://create.roblox.com/store/asset/9435226454/gaming-chair (3 MeshParts, ~21.8k triangles).
 - Closet: no suitable exact asset found yet; still needs a full-height rectangular wardrobe shell and a rolling base.
 - Do not import embedded scripts from public models blindly. Roblox Creator Store docs https://create.roblox.com/docs/production/creator-store explain that models may contain scripts. Import geometry only after auditing descendants and stripping unrelated scripts, sounds, welds, seats, and controllers.
@@ -130,3 +130,5 @@ The recent experimental motor sign flip was reverted. With the axle along +X and
 ### Asset loading fallback
 - Loader now tries AssetService:LoadAssetAsync when third-party loading is enabled, then falls back to InsertService:LoadAsset for assets already added to the experience creator's inventory.
 - If the assets are not in inventory and third-party loading remains disabled, the loader reports the exact asset ID and does not restore primitive placeholder bodies. The creator can use the Creator Store links above and select Get Model / Get MeshPart to add the assets to inventory.
+
+- Higher-detail asset selection: the lawnmower shell was upgraded from the 2012 low-poly candidate to the 2020 single-MeshPart 8.8k-triangle mower-car model (asset 4855391219); its 4 embedded scripts are stripped. The dumpster shell was upgraded to the 4.8k-triangle Blue Dumpster model (asset 5018305314), preserving the rectangular dumpster silhouette.
