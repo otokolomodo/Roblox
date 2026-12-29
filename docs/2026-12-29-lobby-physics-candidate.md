@@ -18,6 +18,7 @@
 - Round reset returns players to the lobby and clears the previous round's participant/alive tables before loading lobby characters.
 - Melee weapons now damage enemy drivers or enemy vehicle durability on qualifying physical contact; owner vehicle hits and inactive/dead attackers are rejected.
 - Lasso requests validate active driver state, nearest active target, and selected weapon on the server; the rope tether remains temporary and applies symmetric impulse.
+- Vehicle skill requests now share active-driver authorization: reject lobby players, dead players, destroyed vehicles, and records whose vehicle owner does not match the requesting player. Per-player skill cooldown state is cleared on PlayerRemoving.
 - Vehicle silhouettes have more volume and unique parts; this is still an intermediate procedural art pass, not final asset quality.
 
 ## Verification
@@ -25,5 +26,6 @@
 - Result: build job completed successfully; structural tests, Rojo place build, generated place validation, and artifact upload passed.
 - New regression coverage includes enemy-vehicle melee damage/owner-vehicle immunity, clearing stale round participants on reset, floppy ragdoll constraints, and disabled default animation.
 - R6/R15 naming compatibility was added in commit 786ddad5980cd53d9f043c7dc678e1ba22e0abc1 with test coverage; Actions run #261 completed successfully: https://github.com/otokolomodo/Roblox/actions/runs/52537083483. Structural tests, Rojo build, place validation, and artifact upload all passed.
+- Skill authorization regression coverage was added after the previous CI run. The latest two commits are `66729d9dbac018b07608bcbcac086bb628843860` (server guard) and `b8fc92ba0a44c4f5d725baf87df2ee871f7636be` (regression test). A new Actions run has not yet been observed for these commits; the previous #261 success predates this change.
 - This is source/build verification only. Roblox Android runtime behavior is not yet verified.
 - Candidate branch is not published. The Save Place workflow remains manual-only and uses Saved (unpublished) mode. Do not publish without explicit approval.
