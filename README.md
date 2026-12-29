@@ -20,7 +20,10 @@ Target experience:
 - Setting and Store open centered overlays with Close controls.
 - Players start in the lobby. The server spawns an arena vehicle only after an explicit Play request.
 - VehicleSeat has been removed from the drive path. Server-validated touch/keyboard throttle, steering, and independent brake input drive the shared physics system.
-- Four-corner raycast suspension replaces the old single center raycast; the raycasts exclude the driver's ragdoll character.
+- Four independent wheel modules use prismatic suspension travel, spring/damper constraints, and powered HingeConstraint axles; propulsion is delivered through tire-ground contact rather than pushing the chassis forward with a VectorForce.
+- Wheel radius is vehicle-specific (including large rear wheels/small front casters for the wheelchair); steering and lateral grip remain in the shared hybrid controller.
+- Spawn height is derived from chassis and wheel geometry. Driver mount offsets were lowered to reduce the combined vehicle/ragdoll center of mass.
+- Trash Can gameplay placeholder is a rectangular dumpster silhouette; final Creator Store/model art remains deferred.
 - The driver is mounted to the chassis immediately on Play; Motor6D joints are replaced by physical ball-socket joints without a standing transition.
 - Ragdoll is persistent: vehicle destruction releases the chassis mount only. BallSocketConstraints remain active, Humanoid stays in Physics/PlatformStand, and GettingUp is disabled. A surviving driver does not snap upright or recover Motor6D animation.
 - Round reset returns players to the lobby.
@@ -29,6 +32,12 @@ Target experience:
 ## Vehicle art direction
 
 Final vehicles must have coherent 3D volume, recognizable silhouettes, layered mechanical details, materials, and correct proportions. Do not approve thin panels arranged to resemble a vehicle as final art. The roster is Wheelchair, Trash Can, Lawnmower, Gaming Chair, Sitting Closet, and Shopping Cart.
+
+## Current vehicle engineering checkpoint
+
+- Vehicle foundation rework is in progress on `feature/madwheel-release-candidate`; it has not been published.
+- The wheel system is now modeled as four powered tire assemblies with independent vertical travel, spring damping, and per-vehicle wheel radii.
+- The CI test suite is being updated to match this architecture. Passing CI remains structural/build evidence only; it cannot validate live Roblox constraint solving, traction, braking, steering, or ragdoll stability.
 
 ## Verification boundary
 
