@@ -146,6 +146,23 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Lowest collidable body point: %.2f", minY))
 for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("NoCollisionConstraint") then
+        print(string.format("[PHYSICS TEST] NO-COLLISION %s: %s <-> %s",
+            item.Name, item.Part0 and item.Part0:GetFullName() or "nil", item.Part1 and item.Part1:GetFullName() or "nil"))
+    elseif item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
+        local halfY = math.abs(item.CFrame.RightVector.Y) * item.Size.X * 0.5
+            + math.abs(item.CFrame.UpVector.Y) * item.Size.Y * 0.5
+            + math.abs(item.CFrame.LookVector.Y) * item.Size.Z * 0.5
+        local aabbBottom = item.Position.Y - halfY
+        if item.Name == "LeftFoot" or item.Name == "RightFoot" or item.Name == "LeftLowerLeg" or item.Name == "RightLowerLeg" then
+            print(string.format("[PHYSICS TEST] LEG PART %s posY=%.2f size=%s rot=%s bottom=%.2f aabbBottom=%.2f collide=%s group=%s massless=%s",
+                item.Name, item.Position.Y, tostring(item.Size), tostring(item.Orientation),
+                item.Position.Y - item.Size.Y * 0.5, aabbBottom,
+                tostring(item.CanCollide), item.CollisionGroup, tostring(item.Massless)))
+        end
+    end
+end
+for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
         local bottom = item.Position.Y - item.Size.Y * 0.5
         if bottom < -0.5 then
