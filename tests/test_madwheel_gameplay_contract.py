@@ -41,6 +41,7 @@ class IndependentDamageTests(unittest.TestCase):
         self.assertIn("VehicleFactory.destroy", source)
         factory = read_source(SERVER / "VehicleFactory.lua")
         self.assertIn("DriverUserId", factory)
+        self.assertIn("VehicleDurabilityMax", factory)
         self.assertIn("physicalDensity = math.clamp(config.Mass / chassisVolume", factory)
 
     def test_impact_damage_is_velocity_based_and_rate_limited(self):
@@ -48,6 +49,8 @@ class IndependentDamageTests(unittest.TestCase):
         self.assertIn("AssemblyLinearVelocity", source)
         self.assertIn("ImpactThreshold", source)
         self.assertIn("lastHitAt", source)
+        self.assertIn("DriverHP", source)
+        self.assertIn("VehicleDurability", source)
 
 
 class RagdollTests(unittest.TestCase):
@@ -91,6 +94,10 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("WheelieGuard", source)
         self.assertIn("Drift", source)
         self.assertIn("ActiveDuration", read_source(SERVER / "VehicleDefinitions.lua"))
+        hud = read_source(CLIENT / "HUD.client.lua")
+        self.assertIn("DRIVER HP", hud)
+        self.assertIn("VEHICLE", hud)
+        self.assertIn("VehicleDestroyed", hud)
 
     def test_match_eliminates_on_hp_or_out_of_bounds_and_tracks_winner(self):
         source = read_source(SERVER / "MatchController.lua")
