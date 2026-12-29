@@ -195,6 +195,7 @@ function CombatController.BindLassoEvent(vehicles)
         event.Parent = ReplicatedStorage
     end
     event.OnServerEvent:Connect(function(player)
+        if player:GetAttribute("SelectedWeapon") ~= "Lasso" then return end
         CombatController.TryLasso(player, vehicles)
     end)
 end
