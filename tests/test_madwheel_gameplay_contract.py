@@ -93,6 +93,11 @@ class PhysicalRagdollTests(unittest.TestCase):
         for name in ("Neck", "Waist", "RootJoint", "Shoulder", "Hip", "Elbow", "Knee"):
             self.assertIn(name, source)
 
+    def test_ragdoll_activates_on_first_physics_frame_after_spawn(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('RunService.Heartbeat:Wait()', server)
+        self.assertNotIn('task.wait(0.35)', server)
+
     def test_arena_and_ragdoll_body_share_a_collidable_collision_group(self):
         server = (SERVER / "main.server.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
