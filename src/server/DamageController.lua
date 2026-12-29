@@ -11,6 +11,8 @@ local lastVehicleHitAt = setmetatable({}, {__mode = "k"})
 function DamageController.DamageHumanoid(humanoid, amount)
     if humanoid and humanoid.Parent and humanoid.Health > 0 then
         humanoid:TakeDamage(math.max(0, amount))
+        local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+        if player then player:SetAttribute("DriverHP", humanoid.Health) end
     end
 end
 
@@ -26,12 +28,13 @@ function DamageController.DamageVehicle(vehicle, amount)
 
     local remaining = math.max(0, durability - math.max(0, amount))
     vehicle:SetAttribute("Durability", remaining)
+    local driverId = vehicle:GetAttribute("DriverUserId")
+    local driver = type(driverId) == "number" and Players:GetPlayerByUserId(driverId)
+    if driver then driver:SetAttribute("VehicleDurability", remaining) end
     if remaining <= 0 then
         local seat = vehicle:FindFirstChild("DriverSeat")
         local occupant = seat and seat.Occupant
         if occupant then occupant.Sit = false end
-        local driverId = vehicle:GetAttribute("DriverUserId")
-        local driver = type(driverId) == "number" and Players:GetPlayerByUserId(driverId)
         local character = driver and driver.Character or (occupant and occupant.Parent)
         if character then RagdollController.Recover(character) end
         VehicleFactory.destroy(vehicle)
