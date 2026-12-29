@@ -144,6 +144,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('jointPart0 = attachment0.Parent', source)
         self.assertIn('jointPart1 = attachment1.Parent', source)
 
+    def test_ragdoll_uses_welded_foot_contact_colliders(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('MW_RagdollFootCollider', source)
+        self.assertIn('Instance.new("WeldConstraint")', source)
+        self.assertIn('addFootCollider(character, foot)', source)
+
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertNotIn('RigidityEnabled', source)
