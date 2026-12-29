@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local VehicleDefinitions = require(script.Parent.VehicleDefinitions)
-local VehiclePhysics = require(script.Parent.VehiclePhysics)
 local VehicleFactory = require(script.Parent.VehicleFactory)
 local DamageController = require(script.Parent.DamageController)
 local RagdollController = require(script.Parent.RagdollController)
@@ -30,7 +29,6 @@ local function getRemote(name)
     return remote
 end
 local requestPlay = getRemote("RequestPlay")
-local driveRemote = getRemote("DriveVehicle")
 local deathActionRemote = getRemote("MadWheelDeathAction")
 local deathActionAt = {}
 local handleDeathAction
@@ -180,25 +178,33 @@ local function spawnPlayerVehicle(player, character)
     vehicles[player] = {model = model, chassis = chassis, config = config}
     player:SetAttribute("ActiveSkill", config.Skill and config.Skill.Name or nil)
 
-    local mountHeight = config.SeatOffsetY
-    local mountOffset = config.DisplayName == "Lawnmower" and CFrame.new(0, mountHeight, 3.4) or CFrame.new(0, mountHeight, 0)
-    root.CFrame = chassis.CFrame * mountOffset
+    -- Raycer uses its native VehicleSeat mount. Seat the character before
+    -- converting its Motor6D rig to persistent ragdoll constraints.
     root.Massless = true
     root.CanCollide = false
-    local mount = Instance.new("WeldConstraint")
-    mount.Name = "MadWheelDriverMount"
-    mount.Part0 = chassis
-    mount.Part1 = root
-    mount.Parent = chassis
+    humanoid.JumpPower = 0
+    humanoid.JumpHeight = 0
+    humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+    local seat = chassis
+    seat:Sit(humanoid)
+    task.wait()
+    if seat.Parent and seat.Occupant ~= humanoid then
+        seat:Sit(humanoid)
+        task.wait()
+    end
 
-    -- Keep the driver's ragdoll limbs from wedging against the chassis while
-    -- retaining collisions with the arena, tires, and opponents.
-    for _, bodyPart in ipairs(character:GetDescendants()) do
-        if bodyPart:IsA("BasePart") and bodyPart ~= root then
-            local noChassisCollision = Instance.new("NoCollisionConstraint")
-            noChassisCollision.Part0 = bodyPart
-            noChassisCollision.Part1 = chassis
-            noChassisCollision.Parent = chassis
+    -- The driver must collide with the arena and opponents, but not with the
+    -- vehicle's single Raycer collision hull.
+    for _, vehiclePart in ipairs(model:GetDescendants()) do
+        if vehiclePart:IsA("BasePart") and vehiclePart.CanCollide then
+            for _, bodyPart in ipairs(character:GetDescendants()) do
+                if bodyPart:IsA("BasePart") and bodyPart ~= root then
+                    local noVehicleCollision = Instance.new("NoCollisionConstraint")
+                    noVehicleCollision.Part0 = bodyPart
+                    noVehicleCollision.Part1 = vehiclePart
+                    noVehicleCollision.Parent = model
+                end
+            end
         end
     end
 
@@ -300,17 +306,6 @@ deathActionRemote.OnServerEvent:Connect(function(player, action)
     handleDeathAction(player, action)
 end)
 
-driveRemote.OnServerEvent:Connect(function(player, throttle, steer, brake, cameraYaw, cameraLock)
-    if not vehicles[player] or player:GetAttribute("InLobby") == true or player:GetAttribute("VehicleDestroyed") == true or (player:GetAttribute("DriverHP") or 100) <= 0 then return end
-    if typeof(throttle) ~= "number" or typeof(steer) ~= "number" or typeof(brake) ~= "number" then return end
-    if typeof(cameraYaw) ~= "number" or typeof(cameraLock) ~= "boolean" then return end
-    player:SetAttribute("DriveThrottle", math.clamp(throttle, -1, 1))
-    player:SetAttribute("DriveSteer", math.clamp(steer, -1, 1))
-    player:SetAttribute("DriveBrake", math.clamp(brake, 0, 1))
-    player:SetAttribute("DriveCameraYaw", math.clamp(cameraYaw, -math.pi, math.pi))
-    player:SetAttribute("DriveCameraLock", cameraLock)
-end)
-
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
     destroyPlayerVehicle(player)
@@ -326,7 +321,6 @@ RunService.Heartbeat:Connect(function()
         local model = record.model
         local chassis = model and model.Parent and model.PrimaryPart
         if chassis then
-            VehiclePhysics.applyDrive(model, player, record.config)
         elseif model and not model.Parent then
             record.model = nil
             player:SetAttribute("ActiveSkill", nil)
@@ -349,4 +343,4 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
-print("[MadWheel] Lobby-first FFA, custom vehicle input and four-point suspension online.")
+print("[MadWheel] Lobby-first FFA with Raycer arcade vehicle physics online.")
