@@ -24,7 +24,11 @@ Target experience:
 - Front steering knuckles use servo hinges; steering angle tapers with speed. Tires use vehicle-specific grip, drift reduces tire friction, and a speed limiter actively brakes at the configured maximum.
 - Each wheel/carrier/knuckle assembly is assigned server network ownership so the server remains authoritative over the complete vehicle.
 - Roll/pitch stabilization no longer damps yaw rotation, fully inverted chassis receive a recovery torque, and coasting has light rolling resistance.
-- Wheel radius is vehicle-specific (including large rear wheels/small front casters for the wheelchair); steering and lateral grip remain in the shared hybrid controller.
+- Wheelie Guard requires grounded rear wheels and uses bounded lift torque; Lawnmower Jump requires an upright chassis and at least three grounded tires.
+- Water Spill drops behind the vehicle at floor level and temporarily reduces an opponent's tire grip. Turbo uses the drivetrain instead of a destabilizing chassis impulse.
+- Driver ragdoll limbs are excluded from chassis self-collision; accessories are massless/non-collidable. Own-vehicle contact does not self-damage the driver, while vehicle collision damage is detected from tires as well as the chassis.
+- Wheel radius is vehicle-specific; the wheelchair uses large driven rear wheels, passive front casters, and differential steering. Other vehicles use front steering pivots and four-wheel drive.
+- Mobile/keyboard controls have separate forward, reverse, brake, and steering inputs.
 - Spawn height is derived from chassis and wheel geometry. Driver mount offsets were lowered to reduce the combined vehicle/ragdoll center of mass.
 - Trash Can gameplay placeholder is a rectangular dumpster silhouette; final Creator Store/model art remains deferred.
 - The driver is mounted to the chassis immediately on Play; Motor6D joints are replaced by physical ball-socket joints without a standing transition.
@@ -40,7 +44,7 @@ Final vehicles must have coherent 3D volume, recognizable silhouettes, layered m
 
 - Vehicle foundation rework is in progress on `feature/madwheel-release-candidate`; it has not been published.
 - The wheel system is now modeled as four powered tire assemblies with independent vertical travel, spring preload/damping, front steering pivots, per-vehicle wheel radii, tire friction, coasting, braking, and speed limiting.
-- The latest candidate build passed all 23 structural tests and Rojo place validation in [run #52520043259](https://github.com/otokolomodo/Roblox/actions/runs/52520043259).
+- The latest candidate build passed all 23 structural tests and Rojo place validation in [run #52521688628](https://github.com/otokolomodo/Roblox/actions/runs/52521688628).
 - This remains structural/build evidence only; it cannot validate live Roblox constraint solving, traction, braking, steering, or ragdoll stability.
 
 ## External gameplay and physics references
