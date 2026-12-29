@@ -190,7 +190,6 @@ function RagdollController.EnableRagdoll(character)
         socket.TwistUpperAngle = upperTwist
         socket.MaxFrictionTorque = 0
         socket.Restitution = 0
-        socket.RigidityEnabled = false
         socket.Parent = character
         motor:Destroy()
         physicalJointCount += 1
