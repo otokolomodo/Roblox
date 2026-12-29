@@ -72,7 +72,7 @@ local function lobbyPart(name, size, cf, color, material, shape)
     return part
 end
 lobbyPart("LobbyFloor", Vector3.new(150, 2, 150), CFrame.new(0, -1, 260), Color3.fromRGB(20, 25, 36), Enum.Material.Metal)
-lobbyPart("ShowcaseStage", Vector3.new(28, 1.2, 22), CFrame.new(0, 0.6, 260), Color3.fromRGB(43, 52, 69), Enum.Material.Metal)
+lobbyPart("ShowcaseStage", Vector3.new(140, 1.2, 22), CFrame.new(0, 0.6, 260), Color3.fromRGB(43, 52, 69), Enum.Material.Metal)
 lobbyPart("Backdrop", Vector3.new(150, 38, 2), CFrame.new(0, 18, 332), Color3.fromRGB(12, 18, 31), Enum.Material.SmoothPlastic)
 lobbyPart("AccentStrip", Vector3.new(150, 0.45, 0.5), CFrame.new(0, 8, 330.7), Color3.fromRGB(0, 190, 220), Enum.Material.Neon)
 for _, x in ipairs({-52, 52}) do
@@ -112,10 +112,32 @@ for index = 1, SPAWN_COUNT do
 end
 
 local vehicles = {}
+local lobbyShowcases = {}
 local lastPlayRequest = {}
 LoadoutController.Init()
 SkillController.Init(vehicles)
 CombatController.BindLassoEvent(vehicles)
+
+
+local function destroyLobbyShowcase(player)
+    local showcase = lobbyShowcases[player]
+    if showcase then
+        VehicleFactory.destroy(showcase)
+        lobbyShowcases[player] = nil
+    end
+end
+
+local function updateLobbyShowcase(player)
+    if player:GetAttribute("InLobby") ~= true then return end
+    destroyLobbyShowcase(player)
+    local vehicleName = player:GetAttribute("SelectedVehicle")
+    if not VehicleDefinitions.isValid(vehicleName) then vehicleName = VehicleDefinitions.DefaultVehicle end
+    local config = VehicleDefinitions.get(vehicleName)
+    local slotX = player:GetAttribute("LobbySlotX") or 0
+    local previewCFrame = CFrame.new(slotX + 4, config.ChassisSize.Y / 2 + 2.45, 260)
+    local model = VehicleFactory.create(player, previewCFrame, config, true)
+    lobbyShowcases[player] = model
+end
 
 local function destroyPlayerVehicle(player)
     local record = vehicles[player]
@@ -130,6 +152,7 @@ local function spawnPlayerVehicle(player, character)
     local root = character:WaitForChild("HumanoidRootPart", 10)
     if not humanoid or not root or humanoid.Health <= 0 or player:GetAttribute("PendingMatch") ~= true then return end
     destroyPlayerVehicle(player)
+    destroyLobbyShowcase(player)
 
     local vehicleName = player:GetAttribute("SelectedVehicle")
     if not VehicleDefinitions.isValid(vehicleName) then vehicleName = VehicleDefinitions.DefaultVehicle end
@@ -184,6 +207,11 @@ local function onPlayerAdded(player)
     player:SetAttribute("PendingMatch", false)
     player:SetAttribute("DriveThrottle", 0)
     player:SetAttribute("DriveSteer", 0)
+    local lobbySlot = (player.UserId % 8) - 3.5
+    player:SetAttribute("LobbySlotX", lobbySlot * 16)
+    player:GetAttributeChangedSignal("SelectedVehicle"):Connect(function()
+        updateLobbyShowcase(player)
+    end)
     player.CharacterAdded:Connect(function(character)
         if player:GetAttribute("PendingMatch") == true then
             task.spawn(spawnPlayerVehicle, player, character)
@@ -195,12 +223,15 @@ local function onPlayerAdded(player)
             task.spawn(function()
                 local lobbyRoot = character:WaitForChild("HumanoidRootPart", 10)
                 if lobbyRoot and player:GetAttribute("InLobby") == true then
-                    lobbyRoot.CFrame = CFrame.new(0, 5, 260) * CFrame.Angles(0, math.rad(180), 0)
+                    local slotX = player:GetAttribute("LobbySlotX") or 0
+                    lobbyRoot.CFrame = CFrame.new(slotX - 4, 5, 260) * CFrame.Angles(0, math.rad(180), 0)
+                    updateLobbyShowcase(player)
                 end
             end)
         end
     end)
     player:LoadCharacter()
+    updateLobbyShowcase(player)
 end
 
 requestPlay.OnServerEvent:Connect(function(player)
@@ -223,6 +254,7 @@ end)
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
     destroyPlayerVehicle(player)
+    destroyLobbyShowcase(player)
     lastPlayRequest[player] = nil
     MatchController.RemovePlayer(player)
 end)
