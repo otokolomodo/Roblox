@@ -78,8 +78,23 @@ function SkillController.Init(vehicles)
         local mass = math.max(chassis.AssemblyMass, 1)
         local name = skill.Name
         if name == "WheelieGuard" then
-            model:SetAttribute("WheelieGuardUntil", now + 1.25)
-            chassis:ApplyAngularImpulse(chassis.CFrame.RightVector * mass * 35)
+            if chassis.CFrame.UpVector:Dot(Vector3.yAxis) < 0.6 then return end
+            local params = RaycastParams.new()
+            params.FilterType = Enum.RaycastFilterType.Exclude
+            params.FilterDescendantsInstances = {model, player.Character}
+            local groundedRearWheels = 0
+            for _, suffix in ipairs({"RL", "RR"}) do
+                local wheel = model:FindFirstChild("RoadWheel_" .. suffix)
+                if wheel then
+                    local radius = wheel.Size.Y / 2
+                    local ground = Workspace:Raycast(wheel.Position, Vector3.new(0, -(radius + 0.35), 0), params)
+                    if ground and ground.Instance.Name == "ArenaFloor" then
+                        groundedRearWheels += 1
+                    end
+                end
+            end
+            if groundedRearWheels < 2 then return end
+            model:SetAttribute("WheelieGuardUntil", now + 1.0)
             cooldownUntil[player] = now + 8
         elseif name == "Jump" then
             if not config.CanJump then return end
