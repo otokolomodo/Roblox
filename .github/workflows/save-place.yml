@@ -2,9 +2,6 @@ name: Publish Place to Roblox
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
