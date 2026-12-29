@@ -150,6 +150,14 @@ for _, item in ipairs(rig:GetDescendants()) do
         error("[PHYSICS TEST FAILED] Motor6D remained after ragdoll activation: " .. item:GetFullName())
     end
 end
+print(string.format("[PHYSICS TEST] Body part counts: activeSockets=%d physicalParts=%d footColliders=%d", activeSockets, physicalParts, footColliderCount))
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") then
+        print(string.format("[PHYSICS TEST] PART %s CanCollide=%s root=%s accessory=%s massless=%s",
+            item.Name, tostring(item.CanCollide), tostring(item == root),
+            tostring(item:FindFirstAncestorOfClass("Accessory") ~= nil), tostring(item.Massless)))
+    end
+end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 2, "Expected two anti-tunneling foot colliders, found " .. footColliderCount)
