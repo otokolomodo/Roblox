@@ -5,7 +5,7 @@
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "MadWheelServer": {
-        "$path": "src/server/main.server.lua"
+        "$path": "src/server"
       }
     },
     "StarterPlayer": {
