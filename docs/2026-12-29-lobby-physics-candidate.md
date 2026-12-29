@@ -13,15 +13,17 @@
 - Explicit Play-to-enter flow; no automatic arena spawn on CharacterAdded.
 - Server-validated touch/keyboard throttle, steering, and independent brake input.
 - Four-corner raycast suspension; suspension rays exclude the driver's ragdoll character.
-- Driver root mounted to chassis; Motor6D joints replaced with ball sockets and limb collisions enabled during ragdoll.
+- Driver root mounted to chassis; Motor6D joints are disabled and replaced with loose, joint-specific BallSocketConstraints. Default Animate is disabled, friction torque/restitution are zero, and directly connected body segments receive NoCollisionConstraints to reduce joint snagging. Ragdoll remains permanent after vehicle destruction.
+- Ragdoll joint classification now normalizes whitespace and recognizes RootJoint, covering both common R6 names (for example, “Left Shoulder”) and R15 names (for example, “LeftShoulder”).
 - Round reset returns players to the lobby and clears the previous round's participant/alive tables before loading lobby characters.
 - Melee weapons now damage enemy drivers or enemy vehicle durability on qualifying physical contact; owner vehicle hits and inactive/dead attackers are rejected.
 - Lasso requests validate active driver state, nearest active target, and selected weapon on the server; the rope tether remains temporary and applies symmetric impulse.
 - Vehicle silhouettes have more volume and unique parts; this is still an intermediate procedural art pass, not final asset quality.
 
 ## Verification
-- Latest GitHub Actions build run: https://github.com/otokolomodo/Roblox/actions/runs/52531885386
-- Result: structural tests passed, Rojo place build passed, generated place XML validation passed, artifact uploaded.
-- New regression coverage includes enemy-vehicle melee damage/owner-vehicle immunity and clearing stale round participants on reset.
+- Latest completed GitHub Actions build run: https://github.com/otokolomodo/Roblox/actions/runs/52534376377 (run #260).
+- Result: build job completed successfully; structural tests, Rojo place build, generated place validation, and artifact upload passed.
+- New regression coverage includes enemy-vehicle melee damage/owner-vehicle immunity, clearing stale round participants on reset, floppy ragdoll constraints, and disabled default animation.
+- R6/R15 naming compatibility was added in commit 786ddad5980cd53d9f043c7dc678e1ba22e0abc1 with test coverage; its Actions run #261 is queued at time of this update: https://github.com/otokolomodo/Roblox/actions/runs/52537083483.
 - This is source/build verification only. Roblox Android runtime behavior is not yet verified.
 - Candidate branch is not published. The Save Place workflow remains manual-only and uses Saved (unpublished) mode. Do not publish without explicit approval.
