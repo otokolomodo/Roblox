@@ -1,5 +1,6 @@
 -- Server-authoritative damage. Driver HP and vehicle durability are independent pools.
 local VehicleFactory = require(script.Parent.VehicleFactory)
+local RagdollController = require(script.Parent.RagdollController)
 
 local DamageController = {}
 local ImpactThreshold = 28
@@ -29,7 +30,8 @@ function DamageController.DamageVehicle(vehicle, amount)
         local occupant = seat and seat.Occupant
         if occupant then
             occupant.Sit = false
-            occupant:ChangeState(Enum.HumanoidStateType.GettingUp)
+            local character = occupant.Parent
+            RagdollController.Recover(character)
         end
         VehicleFactory.destroy(vehicle)
     end
@@ -106,8 +108,34 @@ function DamageController.BindVehicle(vehicle)
         lastVehicleHitAt[vehicle] = now
         lastVehicleHitAt[otherVehicle] = now
         local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.9, 4, 55)
-        DamageController.DamageVehicle(vehicle, damage)
-        DamageController.DamageVehicle(otherVehicle, damage)
+        local directionToOther = (otherChassis.Position - chassis.Position).Unit
+
+        local guardUntil = vehicle:GetAttribute("WheelieGuardUntil") or 0
+        if os.clock() < guardUntil and chassis.CFrame.LookVector:Dot(directionToOther) > 0.35 then
+            damage *= 0.15
+        end
+
+        local otherGuardUntil = otherVehicle:GetAttribute("WheelieGuardUntil") or 0
+        if os.clock() < otherGuardUntil and otherChassis.CFrame.LookVector:Dot(-directionToOther) > 0.35 then
+            damage *= 0.15
+        end
+
+        local function applyCartSideProtection(targetVehicle, targetChassis, incomingDirection, incomingDamage)
+            if targetVehicle:GetAttribute("VehicleName") ~= "Shopping Cart" then
+                return incomingDamage
+            end
+            local driftUntil = targetVehicle:GetAttribute("DriftUntil") or 0
+            local sideImpact = math.abs(targetChassis.CFrame.RightVector:Dot(incomingDirection)) > 0.6
+            if os.clock() < driftUntil and sideImpact then
+                return incomingDamage * 0.5
+            end
+            return incomingDamage
+        end
+
+        local damageToVehicle = applyCartSideProtection(vehicle, chassis, directionToOther, damage)
+        local damageToOther = applyCartSideProtection(otherVehicle, otherChassis, -directionToOther, damage)
+        DamageController.DamageVehicle(vehicle, damageToVehicle)
+        DamageController.DamageVehicle(otherVehicle, damageToOther)
     end)
 end
 
