@@ -397,6 +397,7 @@ class SeatedRagdollPoseTests(unittest.TestCase):
         self.assertIn('jointName == "LeftKnee" or jointName == "RightKnee"', source)
         self.assertIn("math.rad(78)", source)
         self.assertIn("math.rad(-92)", source)
+        self.assertIn("joint.Part1.CFrame = joint.Part0.CFrame * joint.C0 * joint.C1:Inverse()", source)
         self.assertLess(source.index("math.rad(78)"), source.index('Instance.new("BallSocketConstraint")'))
 
 
