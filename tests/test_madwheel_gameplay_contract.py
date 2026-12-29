@@ -338,3 +338,16 @@ class FloppyRagdollRegressionTests(unittest.TestCase):
         self.assertIn("humanoid:ChangeState(Enum.HumanoidStateType.Physics)", source)
         self.assertNotIn("joint.Enabled = true", source)
         self.assertNotIn("Motor6D:Destroy()", source)
+
+
+class SkillAuthorizationRegressionTests(unittest.TestCase):
+    def test_vehicle_skills_reject_lobby_dead_destroyed_or_foreign_vehicle_drivers(self):
+        source = read_source(SERVER / "SkillController.lua")
+        self.assertIn("local function isActiveDriver(player, record)", source)
+        self.assertIn('player:GetAttribute("InLobby") == true', source)
+        self.assertIn('player:GetAttribute("VehicleDestroyed") == true', source)
+        self.assertIn('(player:GetAttribute("DriverHP") or 100) <= 0', source)
+        self.assertIn('model:GetAttribute("DriverUserId") ~= player.UserId', source)
+        self.assertIn("humanoid.Health > 0", source)
+        self.assertIn("if not isActiveDriver(player, record) then return end", source)
+        self.assertIn("cooldownUntil[player] = nil", source)
