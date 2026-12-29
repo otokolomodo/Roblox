@@ -114,19 +114,77 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
 
     addVehicleBody(model, chassis, config)
 
-    -- Four independent wheel assemblies. The chassis is driven by the shared
-    -- force model; HingeConstraint motors spin real, collidable wheels.
+    -- Four independent wheel modules: vertical suspension travel,
+    -- spring/damper support, and powered axle hinges for real tire contact.
     local wheelRadius = config.DisplayName == "Trash Can" and 1.15 or 0.95
     local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.42
     local halfWheelX = config.ChassisSize.X * 0.48
     local halfWheelZ = config.ChassisSize.Z * 0.36
-    local wheelY = -config.ChassisSize.Y / 2 + wheelRadius * 0.2
+    local wheelY = wheelRadius - (config.ChassisSize.Y / 2 + 1.0)
+    local springStiffness = config.Mass * workspace.Gravity / 0.6
+    local springDamping = 2 * math.sqrt(springStiffness * config.Mass / 4) * 0.85
     for _, corner in ipairs({
         {name = "FL", x = -halfWheelX, z = -halfWheelZ},
         {name = "FR", x = halfWheelX, z = -halfWheelZ},
         {name = "RL", x = -halfWheelX, z = halfWheelZ},
         {name = "RR", x = halfWheelX, z = halfWheelZ},
     }) do
+        local wheelCenter = Vector3.new(corner.x, wheelY, corner.z)
+        local carrier = Instance.new("Part")
+        carrier.Name = "WheelCarrier_" .. corner.name
+        carrier.Size = Vector3.new(0.3, 0.3, 0.3)
+        carrier.Transparency = 1
+        carrier.Anchored = false
+        carrier.CanCollide = false
+        carrier.CanTouch = false
+        carrier.Massless = true
+        carrier.CFrame = chassis.CFrame * CFrame.new(wheelCenter)
+        carrier.Parent = model
+
+        local chassisSlide = Instance.new("Attachment")
+        chassisSlide.Name = "SuspensionSlide_" .. corner.name
+        chassisSlide.Position = wheelCenter
+        chassisSlide.Axis = Vector3.yAxis
+        chassisSlide.SecondaryAxis = Vector3.xAxis
+        chassisSlide.Parent = chassis
+
+        local carrierSlide = Instance.new("Attachment")
+        carrierSlide.Name = "CarrierSlide_" .. corner.name
+        carrierSlide.Axis = Vector3.yAxis
+        carrierSlide.SecondaryAxis = Vector3.xAxis
+        carrierSlide.Parent = carrier
+
+        local travel = Instance.new("PrismaticConstraint")
+        travel.Name = "SuspensionTravel_" .. corner.name
+        travel.Attachment0 = chassisSlide
+        travel.Attachment1 = carrierSlide
+        travel.LimitsEnabled = true
+        travel.LowerLimit = -0.25
+        travel.UpperLimit = 0.35
+        travel.Parent = chassis
+
+        local springTop = Instance.new("Attachment")
+        springTop.Name = "SpringTop_" .. corner.name
+        springTop.Position = wheelCenter + Vector3.new(0, 0.5, 0)
+        springTop.Parent = chassis
+
+        local springBottom = Instance.new("Attachment")
+        springBottom.Name = "SpringBottom_" .. corner.name
+        springBottom.Parent = carrier
+
+        local spring = Instance.new("SpringConstraint")
+        spring.Name = "SuspensionSpring_" .. corner.name
+        spring.Attachment0 = springTop
+        spring.Attachment1 = springBottom
+        spring.FreeLength = 0.35
+        spring.Stiffness = springStiffness
+        spring.Damping = springDamping
+        spring.LimitsEnabled = true
+        spring.MinLength = 0.2
+        spring.MaxLength = 0.75
+        spring.MaxForce = config.Mass * workspace.Gravity * 1.5
+        spring.Parent = chassis
+
         local wheel = Instance.new("Part")
         wheel.Name = "RoadWheel_" .. corner.name
         wheel.Shape = Enum.PartType.Cylinder
@@ -137,32 +195,32 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CanCollide = not isPreview
         wheel.CanTouch = not isPreview
         wheel.Massless = true
-        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.5, 0.05, 1, 1)
-        wheel.CFrame = chassis.CFrame * CFrame.new(corner.x, wheelY, corner.z)
+        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0.02, 1, 1)
+        wheel.CFrame = carrier.CFrame
         wheel.Parent = model
 
-        local axle = Instance.new("Attachment")
-        axle.Name = "Axle_" .. corner.name
-        axle.Axis = Vector3.new(1, 0, 0)
-        axle.SecondaryAxis = Vector3.new(0, 1, 0)
-        axle.Position = Vector3.new(corner.x, wheelY, corner.z)
-        axle.Parent = chassis
+        local carrierAxle = Instance.new("Attachment")
+        carrierAxle.Name = "CarrierAxle_" .. corner.name
+        carrierAxle.Axis = Vector3.xAxis
+        carrierAxle.SecondaryAxis = Vector3.yAxis
+        carrierAxle.Parent = carrier
 
         local wheelAxle = Instance.new("Attachment")
         wheelAxle.Name = "WheelAxle_" .. corner.name
-        wheelAxle.Axis = Vector3.new(1, 0, 0)
-        wheelAxle.SecondaryAxis = Vector3.new(0, 1, 0)
+        wheelAxle.Axis = Vector3.xAxis
+        wheelAxle.SecondaryAxis = Vector3.yAxis
         wheelAxle.Parent = wheel
 
         local hinge = Instance.new("HingeConstraint")
         hinge.Name = "WheelMotor_" .. corner.name
-        hinge.Attachment0 = axle
+        hinge.Attachment0 = carrierAxle
         hinge.Attachment1 = wheelAxle
         hinge.ActuatorType = Enum.ActuatorType.Motor
         hinge.MotorEnabled = not isPreview
         hinge.AngularVelocity = 0
-        hinge.MotorMaxTorque = math.max(config.Mass * 35, 2000)
-        hinge.Parent = chassis
+        hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 2, 1500)
+        hinge.MotorMaxAcceleration = 120
+        hinge.Parent = carrier
 
         local hub = Instance.new("Part")
         hub.Name = "WheelHub_" .. corner.name
@@ -177,26 +235,6 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hub.CFrame = wheel.CFrame
         hub.Parent = model
         weldParts(wheel, hub)
-    end
-
-    local halfWidth = config.ChassisSize.X * 0.38
-    local halfLength = config.ChassisSize.Z * 0.36
-    local suspensionPoints = {
-        {"FL", -halfWidth, -halfLength}, {"FR", halfWidth, -halfLength},
-        {"RL", -halfWidth, halfLength}, {"RR", halfWidth, halfLength},
-    }
-    for _, point in ipairs(suspensionPoints) do
-        local attachment = Instance.new("Attachment")
-        attachment.Name = "Suspension" .. point[1]
-        attachment.Position = Vector3.new(point[2], -config.ChassisSize.Y / 2 + 0.1, point[3])
-        attachment.Parent = chassis
-
-        local force = Instance.new("VectorForce")
-        force.Name = "SuspensionForce" .. point[1]
-        force.Attachment0 = attachment
-        force.RelativeTo = Enum.ActuatorRelativeTo.World
-        force.ApplyAtCenterOfMass = false
-        force.Parent = chassis
     end
 
     local driveAttachment = Instance.new("Attachment")
