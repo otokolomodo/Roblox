@@ -32,6 +32,7 @@ function DamageController.DamageVehicle(vehicle, amount)
     local driver = type(driverId) == "number" and Players:GetPlayerByUserId(driverId)
     if driver then driver:SetAttribute("VehicleDurability", remaining) end
     if remaining <= 0 then
+        if driver then driver:SetAttribute("VehicleDestroyed", true) end
         local seat = vehicle:FindFirstChild("DriverSeat")
         local occupant = seat and seat.Occupant
         if occupant then occupant.Sit = false end
