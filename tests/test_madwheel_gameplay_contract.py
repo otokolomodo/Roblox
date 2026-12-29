@@ -18,19 +18,29 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_avatar_joint_upgrade_animation_constraints_are_released_for_physics(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('object:IsA("AnimationConstraint")', source)
-        self.assertIn('object.IsKinematic = false', source)
-        self.assertIn('object.MaxForce = 0', source)
-        self.assertIn('object.MaxTorque = 0', source)
+        self.assertIn('joint.IsKinematic = false', source)
+        self.assertIn('joint.MaxForce = 0', source)
+        self.assertIn('joint.MaxTorque = 0', source)
+        self.assertIn('joint.AngularStrength = 0', source)
+        self.assertIn('joint.LinearStrength = 0', source)
         self.assertIn('object:IsA("BallSocketConstraint")', source)
 
-    def test_ragdoll_has_physical_input_drive_instead_of_dead_controls(self):
+    def test_ragdoll_uses_live_player_module_controls_not_disabled_humanoid_movedirection(self):
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('WaitForChild("PlayerModule")', client)
+        self.assertIn('playerModule:GetControls()', client)
+        self.assertIn('controls:GetMoveVector()', client)
+        self.assertIn('Workspace.CurrentCamera', client)
+        self.assertIn('inputEvent:FireServer("move", getWorldMoveVector())', client)
+        self.assertNotIn('humanoid.MoveDirection', client)
+
+    def test_ragdoll_has_server_physical_drive_and_jump(self):
         server = (SERVER / "main.server.lua").read_text()
         client = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('MadWheelRagdollInput', server)
         self.assertIn('VectorForce', server)
         self.assertIn('ApplyImpulse', server)
-        self.assertIn('humanoid.MoveDirection', client)
-        self.assertIn('FireServer', client)
+        self.assertIn('FireServer("jump")', client)
 
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
@@ -39,6 +49,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid.AutoRotate = false', source)
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
         self.assertIn('animate:Destroy()', source)
+        self.assertIn('animator:Destroy()', source)
 
     def test_limbs_are_physical_and_root_is_not_a_rigid_anchor(self):
         source = (SERVER / "RagdollController.lua").read_text()
