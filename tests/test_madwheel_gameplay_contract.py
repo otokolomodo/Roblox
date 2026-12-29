@@ -12,6 +12,21 @@ def read_source(path):
     return path.read_text()
 
 
+class CreatorStoreVehicleAssetTests(unittest.TestCase):
+    def test_creator_store_models_are_loaded_as_sanitized_visual_shells(self):
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        for asset_id in ("136484762793914", "5445733952", "72706756", "9435226454", "18321570807", "14425133205"):
+            with self.subTest(asset_id=asset_id):
+                self.assertIn(asset_id, factory)
+        self.assertIn("AssetService:LoadAssetAsync(assetId)", factory)
+        self.assertIn("AssetService.AllowInsertFreeAssets", factory)
+        self.assertIn("item:IsA(\"LuaSourceContainer\")", factory)
+        self.assertIn("item:IsA(\"Sound\")", factory)
+        self.assertIn("attachCreatorStoreVisual(model, chassis, config)", factory)
+        self.assertIn("visual:ScaleTo", factory)
+        self.assertIn("weldParts(chassis, item)", factory)
+
+
 class VehicleRosterTests(unittest.TestCase):
     def test_all_six_vehicle_definitions_share_the_common_physics_contract(self):
         source = read_source(SERVER / "VehicleDefinitions.lua")
