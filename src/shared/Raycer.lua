@@ -344,7 +344,11 @@ local function stepVehicle(
 	const travel = config.SUSPENSION_TRAVEL
 	const slipRate = math.min(config.SLIP_RATE * slipMultiplier, 0.5 / dt) -- One frame never pushes past zero slip
 
-	rayParams.FilterDescendantsInstances = { vehicle.car }
+	local raycastFilter = { vehicle.car }
+	for _, player in Players:GetPlayers() do
+		if player.Character then table.insert(raycastFilter, player.Character) end
+	end
+	rayParams.FilterDescendantsInstances = raycastFilter
 	const hits: { [Wheel]: RaycastResult } = {}
 	local groundedCount = 0
 	for _, wheel in vehicle.wheels do
