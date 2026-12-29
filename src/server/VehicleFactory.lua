@@ -113,6 +113,26 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
 
     addVehicleBody(model, chassis, config)
 
+    -- A dedicated collidable support surface keeps the mounted ragdoll from
+    -- falling through non-collidable cosmetic body panels. It is welded to
+    -- the chassis but intentionally is not included in body-vs-chassis
+    -- NoCollisionConstraints created by the driver mount code.
+    local seatSupport = Instance.new("Part")
+    seatSupport.Name = "DriverSeatSupport"
+    seatSupport.Size = Vector3.new(
+        math.min(config.ChassisSize.X * 0.72, 3.5),
+        0.32,
+        math.min(config.ChassisSize.Z * 0.58, 3.0)
+    )
+    seatSupport.Transparency = 1
+    seatSupport.Anchored = false
+    seatSupport.CanCollide = not isPreview
+    seatSupport.CanTouch = false
+    seatSupport.Massless = true
+    seatSupport.CFrame = chassis.CFrame * CFrame.new(0, config.SeatOffsetY - 0.72, 0)
+    seatSupport.Parent = model
+    weldParts(chassis, seatSupport)
+
     -- Four independent wheel modules: vertical suspension travel,
     -- spring/damper support, and powered axle hinges for real tire contact.
     local halfWheelX = config.ChassisSize.X * 0.48
