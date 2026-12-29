@@ -33,11 +33,10 @@ function DamageController.DamageVehicle(vehicle, amount)
     if driver then driver:SetAttribute("VehicleDurability", remaining) end
     if remaining <= 0 then
         if driver then driver:SetAttribute("VehicleDestroyed", true) end
-        local seat = vehicle:FindFirstChild("DriverSeat")
-        local occupant = seat and seat.Occupant
-        if occupant then occupant.Sit = false end
-        local character = driver and driver.Character or (occupant and occupant.Parent)
-        if character then RagdollController.Recover(character) end
+        local character = driver and driver.Character
+        if character then RagdollController.ReleaseFromVehicle(character) end
+        -- Destroying the chassis removes MadWheelDriverMount; the character's
+        -- BallSocketConstraints remain active after release.
         VehicleFactory.destroy(vehicle)
     end
 end
