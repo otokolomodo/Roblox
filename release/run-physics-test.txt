@@ -5,3 +5,5 @@ Retry after removing unsupported BallSocketConstraint.RigidityEnabled.
 Candidate fix removes unsupported RigidityEnabled and updates stale static contracts.
 
 Retry physics probe: record Humanoid state and test actual limb articulation.
+
+Diagnostic run: free-part physics and AJU attachment map.
