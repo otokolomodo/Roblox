@@ -9,23 +9,24 @@ Target experience:
 - **Previous live baseline:** Roblox Version 5, previously confirmed by the user as published and tested on Android.
 - **Current published version:** Roblox Version 15, published successfully in [run #52572307994](https://github.com/otokolomodo/Roblox/actions/runs/52572307994).
 - **Active source:** [PR #5](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
-- **Current unpublished candidate:** AJU ragdoll correction on branch `feature/madwheel-release-candidate`, latest code commit `a00a9e318341da569b4899b902ab4d8d64e5620a` (test-contract follow-up `9a4011352b60a04d59657ea6f6808ee1ca539eac`). The correction is not yet runtime-verified or published.
-- The candidate is **not published**. CI validates source structure and place-file generation only; it does not prove live Roblox physics or Half Sword-equivalent behavior.
-- Version 15 remains the live baseline until a later candidate is explicitly approved and published.
+- **Current unpublished candidate:** distributed AJU ragdoll + physical locomotion on branch `feature/madwheel-release-candidate`, tested source commit `3cd36f63823dd6f86ebdccd79a4b95b494b4a601`.
+- **Roblox saved test version:** Version 30, created as `Saved` (not published) and exercised on a real `TEAM_TEST` GameServer in [physics run #52590029402](https://github.com/otokolomodo/Roblox/actions/runs/52590029402).
+- **Build and structural tests:** Rojo build succeeded in [run #52590029440](https://github.com/otokolomodo/Roblox/actions/runs/52590029440); 26 structural tests passed in the physics workflow.
+- The candidate is **not published**. Roblox Version 15 remains live until the user explicitly approves a separate publish.
 
 
 ## Current active scope — ragdoll-only vertical slice
 
 The active work is deliberately limited to the physical ragdoll arena. The older lobby, vehicle, weapon, and round-flow plan below is deferred until the ragdoll is validated in a live Roblox session.
 
-- R15 Avatar Joint Upgrade support: retain AJU's BallSocketConstraints and keep each AnimationConstraint enabled, set `IsKinematic = false`, and zero `MaxForce`/`MaxTorque`; stop animation tracks and use `HumanoidStateType.Ragdoll` with `GettingUp` disabled. This follows the AJU pattern in the EasyRagdoll reference. The current candidate still requires live Roblox verification.
+- R15 Avatar Joint Upgrade support: retain AJU's BallSocketConstraints and keep each AnimationConstraint enabled, set `IsKinematic = false`, and zero `MaxForce`/`MaxTorque`; stop animation tracks, set `PlatformStand = true`, disable `EvaluateStateMachine` and `GettingUp`, then enter `HumanoidStateType.Physics`. This follows the force-free AJU pattern in the EasyRagdoll reference.
 - Legacy Motor6D rigs receive BallSocketConstraints with loose anatomical limits.
-- Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned.
-- Movement force and jump impulse act on the massive torso, not the massless HumanoidRootPart.
+- Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned. Two welded, massless foot contact proxies supplement the thin R15 foot colliders.
+- Movement force and jump impulse are distributed across the unique physical body assemblies, not only the torso or massless HumanoidRootPart. `DRIVE_RESPONSE = 12` is tuned to overcome measured floor friction.
 - Mobile jump uses an explicit ContextActionService touch button because Humanoid jump is disabled.
 - Spawn checks that a downward raycast actually hits ArenaFloor. Ragdoll readiness is signalled only after physical joints, collisions, and Physics state are configured.
 - Ragdoll activation occurs on the first physics frame after spawn.
-- Runtime gameplay remains unverified; no claim of Half Sword parity is permitted until body flop, tumble, collisions, locomotion, jump, and floor contact are observed in Roblox.
+- Live GameServer verification (unpublished version 30): AJU=15, Motor6D=0, active BallSocket=17, collidable body parts=15; impulse response arm=39.95°, knee=7.43°, head=68.85°; lowest collidable point=-0.16 studs; distributed drive displacement=6.98 studs/0.8s; jump rise=2.05 studs/0.25s. This proves server-side physical articulation, floor contact, drive translation, and jump response. It does not prove a natural walking gait, mobile client controls, or Half Sword parity.
 
 ## Deferred gameplay plan (not current active slice)
 
@@ -80,8 +81,10 @@ Roblox implementation references:
 
 ## Verification boundary
 
-- CI proves the structural test suite passes and Rojo assembles a valid place file. It does **not** prove live Roblox physics, ragdoll, UI, or mobile behavior.
-- Android live testing of lobby navigation, vehicle ground contact/steering/braking, ragdoll stability, damage, abilities, and round reset is still required.
+- Structural tests and Rojo build pass, and a Roblox `TEAM_TEST` GameServer has executed the ragdoll test with real physics steps on unpublished Saved version 30.
+- Verified server-side: independent AJU limb articulation under impulses, foot/floor contact, horizontal drive across all body assemblies, and jump impulse response.
+- Not yet verified: actual Android thumbstick-to-server input, camera tracking, touch jump button behavior, multiplayer replication, or a natural active-ragdoll walking gait. No claim of Half Sword parity is made.
+- Android live testing of the current candidate is still needed before a publish decision.
 - The current Save Place workflow is manual-only and saves as `versionType=Saved`; publishing is not automated and requires separate explicit approval.
 
 ## Project workflow
