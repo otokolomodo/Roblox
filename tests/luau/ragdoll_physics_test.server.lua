@@ -160,6 +160,7 @@ expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
 local collapseApplied = ragdollBridge:Invoke("collapse", rig, 123)
 expect(collapseApplied == true, "Production spawn-collapse function refused a valid ragdoll")
+task.wait(0.12)
 local collapseAngularSpeed = lowerTorso.AssemblyAngularVelocity.Magnitude
 print(string.format("[PHYSICS TEST] Spawn collapse angular speed: %.3f", collapseAngularSpeed))
 expect(collapseAngularSpeed > 0.1, "Spawn-collapse impulse did not put the ragdoll into angular motion")
