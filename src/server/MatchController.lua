@@ -51,6 +51,7 @@ function MatchController.Eliminate(player, reason)
     if not alive[player] then return end
     alive[player] = nil
     player:SetAttribute("Eliminated", true)
+    player:SetAttribute("DriverHP", 0)
     player:SetAttribute("EliminationReason", reason or "Unknown")
 
     local remaining = aliveCount()
