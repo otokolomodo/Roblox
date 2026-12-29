@@ -140,6 +140,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
 
 
+    def test_ball_socket_constraints_use_only_supported_properties(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertNotIn('RigidityEnabled', source)
+
     def test_aju_animation_constraints_remain_enabled_in_force_free_physics_mode(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('joint.IsKinematic = false', source)
