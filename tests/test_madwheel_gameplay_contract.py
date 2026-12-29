@@ -37,7 +37,8 @@ class IndependentDamageTests(unittest.TestCase):
         self.assertIn('vehicle:GetAttribute("Durability")', source)
         self.assertIn("humanoid:TakeDamage", source)
         self.assertIn("VehicleFactory.destroy", source)
-        self.assertIn("DriverUserId", source)
+        factory = read_source(SERVER / "VehicleFactory.lua")
+        self.assertIn("DriverUserId", factory)
 
     def test_impact_damage_is_velocity_based_and_rate_limited(self):
         source = read_source(SERVER / "DamageController.lua")
@@ -87,7 +88,7 @@ class SkillAndMatchTests(unittest.TestCase):
 
     def test_match_eliminates_on_hp_or_out_of_bounds_and_tracks_winner(self):
         source = read_source(SERVER / "MatchController.lua")
-        self.assertIn("Humanoid.Died", source)
+        self.assertIn("humanoid.Died", source)
         self.assertIn("arenaRadius", source)
         self.assertIn("LastSurvivor", source)
 
