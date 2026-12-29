@@ -1,7 +1,7 @@
 # MadWheel Playable Prototype — Design Specification
 
 Date: 2026-12-29
-Status: Approved for implementation; first vertical slice saved for device testing
+Status: Gameplay systems implemented in source; CI build passes; Android gameplay verification pending
 Project: `otokolomodo/Roblox`
 Experience: MadWheel (Universe `8742343483`, Place `131714220255648`)
 
@@ -152,3 +152,10 @@ These are implementation details to resolve in the implementation plan, not bloc
 - Lasso rope length, duration, break conditions, and re-use cooldown.
 - Exact mobile button positions and camera tuning.
 - Whether the first vertical slice uses a temporary placeholder vehicle model before all six models are added.
+
+
+## 10. Implementation progress (2026-12-29)
+
+The source implementation now includes all six vehicle definitions and abilities, shared mass-aware drive/braking/lateral-grip/suspension/stability physics, separate driver HP and vehicle durability, ragdoll and on-foot recovery, impact damage, physical melee props, lasso tether, server-validated loadout selection, mobile skill/lasso controls, HP/durability HUD, and FFA round lifecycle.
+
+CI run [#52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760) passed the structural gameplay tests and Rojo place build. This does not establish runtime behavior. The implementation candidate still needs to be uploaded as an unpublished Saved version and tested on Roblox Android. Published Version 3 remains the live release until the user explicitly approves another publication.
