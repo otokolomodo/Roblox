@@ -70,6 +70,32 @@ print(string.format("[PHYSICS TEST] Floor collision probe: bottom=%.2f velocity=
 expect(collisionProbeBottom > -0.5, "A normal collidable part also fell through the test floor")
 collisionProbe:Destroy()
 
+local controlDescription = Instance.new("HumanoidDescription")
+local controlRig = Players:CreateHumanoidModelFromDescriptionAsync(controlDescription, Enum.HumanoidRigType.R15)
+controlDescription:Destroy()
+controlRig.Name = "MadWheelCollisionControlRig"
+controlRig.Parent = Workspace
+controlRig:PivotTo(CFrame.new(60, 12, 0))
+local controlRoot = controlRig:FindFirstChild("HumanoidRootPart")
+for _, item in ipairs(controlRig:GetDescendants()) do
+    if item:IsA("BasePart") then
+        item.Anchored = false
+        item.CanCollide = item ~= controlRoot
+        item.CollisionGroup = "Default"
+        item.Massless = item == controlRoot
+    end
+end
+task.wait(1.8)
+local controlMinY = math.huge
+for _, item in ipairs(controlRig:GetDescendants()) do
+    if item:IsA("BasePart") and item.CanCollide then
+        controlMinY = math.min(controlMinY, item.Position.Y - item.Size.Y * 0.5)
+    end
+end
+print(string.format("[PHYSICS TEST] Non-ragdoll R15 collision control lowest point: %.2f", controlMinY))
+expect(controlMinY > -0.5, "Non-ragdoll R15 collision control also fell through the floor")
+controlRig:Destroy()
+
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 description:Destroy()
@@ -166,8 +192,13 @@ for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
         local bottom = item.Position.Y - item.Size.Y * 0.5
         if bottom < -0.5 then
-            print(string.format("[PHYSICS TEST] BELOW FLOOR: %s bottom=%.2f group=%s velocity=%.2f",
-                item.Name, bottom, item.CollisionGroup, item.AssemblyLinearVelocity.Magnitude))
+            local touching = {}
+            for _, other in ipairs(item:GetTouchingParts()) do
+                table.insert(touching, other:GetFullName())
+            end
+            print(string.format("[PHYSICS TEST] BELOW FLOOR: %s posY=%.2f bottom=%.2f group=%s velocity=%.2f touching=%s",
+                item.Name, item.Position.Y, bottom, item.CollisionGroup, item.AssemblyLinearVelocity.Magnitude,
+                table.concat(touching, ";")))
         end
     end
 end
