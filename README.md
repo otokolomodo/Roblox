@@ -10,7 +10,7 @@ Target experience:
 - **Latest candidate:** Roblox Version 6, accepted by Roblox as an unpublished Saved version in [save run #52512019831](https://github.com/otokolomodo/Roblox/actions/runs/52512019831).
 - Candidate source: [PR #5 — lobby showcase + vehicle physics rework](https://github.com/otokolomodo/Roblox/pull/5).
 - Candidate build and structural tests passed in [run #52511948205](https://github.com/otokolomodo/Roblox/actions/runs/52511948205).
-- Version 6 is **not published** and does not replace the live baseline.
+- Version 6 remains an older unpublished snapshot. The persistent-ragdoll correction is the next release candidate and will be published only after the candidate build workflow succeeds.
 
 ## Candidate implementation
 
