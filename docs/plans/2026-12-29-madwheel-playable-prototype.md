@@ -120,7 +120,7 @@ A one-time push trigger ran the `Save Place to Roblox (unpublished)` workflow af
 
 Expected: Roblox responds with a saved version number; no Published endpoint is called.
 
-- [x] **Step 4: Manual Android acceptance**
+- [ ] **Step 4: Manual Android acceptance**
 
 User joins the experience and verifies the arena is circular and unobstructed, spawns in the correct area, and can drive the prototype vehicle. Record any control/physics defects before expanding the roster.
 
