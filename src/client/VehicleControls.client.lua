@@ -4,6 +4,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local defaultControls
+local controlsDisabled = false
+
+-- Roblox CoreGui mobile movement controls are not part of MadWheel driving.
+-- Disable them only while the player is mounted; the custom joystick remains active.
+task.spawn(function()
+    local playerScripts = player:WaitForChild("PlayerScripts")
+    local playerModule = playerScripts:WaitForChild("PlayerModule")
+    local ok, module = pcall(require, playerModule)
+    if ok and module and module.GetControls then
+        defaultControls = module:GetControls()
+    end
+end)
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("DriveVehicle")
@@ -112,17 +125,25 @@ base.InputBegan:Connect(function(input)
     end
 end)
 
-UserInputService.InputChanged:Connect(function(input)
+UserInputService.TouchMoved:Connect(function(input)
     if activeTouch and input == activeTouch then
-        setStick(input.Position)
-    elseif activeTouch and activeTouch.UserInputType == Enum.UserInputType.Touch
-        and input.UserInputType == Enum.UserInputType.Touch and input == activeTouch then
         setStick(input.Position)
     end
 end)
 
-UserInputService.InputEnded:Connect(function(input)
+UserInputService.InputChanged:Connect(function(input)
+    if activeTouch and activeTouch.UserInputType == Enum.UserInputType.MouseButton1
+        and input.UserInputType == Enum.UserInputType.MouseMovement then
+        setStick(input.Position)
+    end
+end)
+
+UserInputService.TouchEnded:Connect(function(input)
     if activeTouch and input == activeTouch then resetStick() end
+end)
+UserInputService.InputEnded:Connect(function(input)
+    if activeTouch and activeTouch.UserInputType == Enum.UserInputType.MouseButton1
+        and input == activeTouch then resetStick() end
 end)
 
 lockButton.Activated:Connect(function()
@@ -153,6 +174,10 @@ end
 
 RunService.RenderStepped:Connect(function()
     local active = isDriving()
+    if defaultControls and controlsDisabled ~= active then
+        controlsDisabled = active
+        if active then defaultControls:Disable() else defaultControls:Enable() end
+    end
     base.Visible = active and UserInputService.TouchEnabled
     lockButton.Visible = active
     if not active then
