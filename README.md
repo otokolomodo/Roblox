@@ -8,7 +8,7 @@ Target experience:
 
 - Live Roblox place: **Published Version 3** (the original arena/vehicle prototype), confirmed by Roblox in [GitHub Actions run #52493186494](https://github.com/otokolomodo/Roblox/actions/runs/52493186494).
 - Current gameplay implementation: integrated in source and verified by CI in [Build run #52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760).
-- The new gameplay candidate is saved as **Roblox Version 4 (unpublished)**, confirmed by [Save run #52495187392](https://github.com/otokolomodo/Roblox/actions/runs/52495187392). Its build passed in [run #52495187317](https://github.com/otokolomodo/Roblox/actions/runs/52495187317). It does not replace live Version 3.
+- The current gameplay candidate is saved as **Roblox Version 5 (unpublished)**, confirmed by [Save run #52495524046](https://github.com/otokolomodo/Roblox/actions/runs/52495524046). Its build passed in [run #52495524009](https://github.com/otokolomodo/Roblox/actions/runs/52495524009). It does not replace live Version 3.
 
 ## Implemented gameplay systems
 
@@ -21,7 +21,7 @@ Target experience:
 - Vehicle skills: Wheelie Guard, Jump, Turbo, Water Spill, and six-second Drift with cooldown handling.
 - Physical melee loadouts: Dual Swords, Dual Axes, and two-handed Staff. No automatic swing action; contact and relative motion drive hits.
 - Lasso loadout: nearest opponent within range, symmetric rope tension and equal/opposite initial impulse.
-- Server-validated mobile loadout selection, skill button, and lasso button.
+- Pre-match loadout screen (player selects before spawning), one-time loadout choice for late joiners, server-validated skill button, and lasso button.
 - FFA elimination, last-survivor state, solo testing without a false winner, and automatic next-round reset.
 
 ## Verification boundary
