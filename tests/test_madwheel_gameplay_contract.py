@@ -330,6 +330,8 @@ class FloppyRagdollRegressionTests(unittest.TestCase):
         self.assertIn("socket.UpperAngle = 100", source)
         self.assertIn("socket.UpperAngle = 125", source)
         self.assertIn("socket.TwistLowerAngle = -85", source)
+        self.assertIn('joint.Name:gsub("%s+", "")', source)
+        self.assertIn('jointName == "RootJoint"', source)
         self.assertIn('Instance.new("NoCollisionConstraint")', source)
         self.assertIn('noJointCollision.Part0 = joint.Part0', source)
         self.assertIn('noJointCollision.Part1 = joint.Part1', source)
