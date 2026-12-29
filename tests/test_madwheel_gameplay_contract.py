@@ -137,6 +137,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
 
 
+    def test_aju_socket_matching_uses_body_part_pairs_not_attachment_identity(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('socket.Attachment0.Parent', source)
+        self.assertIn('socket.Attachment1.Parent', source)
+        self.assertIn('jointPart0 = attachment0.Parent', source)
+        self.assertIn('jointPart1 = attachment1.Parent', source)
+
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertNotIn('RigidityEnabled', source)
