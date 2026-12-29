@@ -83,17 +83,19 @@ local function addVehicleBody(model, chassis, config)
     end
 end
 
-function VehicleFactory.create(player, spawnCFrame, config)
+function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local model = Instance.new("Model")
-    model.Name = "MadWheelVehicle_" .. player.UserId
-    model:SetAttribute("DriverUserId", player.UserId)
+    model.Name = (isPreview and "MadWheelShowcase_" or "MadWheelVehicle_") .. player.UserId
     model:SetAttribute("VehicleName", config.DisplayName)
-    model:SetAttribute("Durability", config.Durability)
-    model:SetAttribute("MaxDurability", config.Durability)
-    model:SetAttribute("CanJump", config.CanJump)
-    player:SetAttribute("VehicleDurability", config.Durability)
-    player:SetAttribute("VehicleDurabilityMax", config.Durability)
-    player:SetAttribute("VehicleDestroyed", false)
+    if not isPreview then
+        model:SetAttribute("DriverUserId", player.UserId)
+        model:SetAttribute("Durability", config.Durability)
+        model:SetAttribute("MaxDurability", config.Durability)
+        model:SetAttribute("CanJump", config.CanJump)
+        player:SetAttribute("VehicleDurability", config.Durability)
+        player:SetAttribute("VehicleDurabilityMax", config.Durability)
+        player:SetAttribute("VehicleDestroyed", false)
+    end
 
     local chassis = Instance.new("Part")
     chassis.Name = "Chassis"
@@ -101,8 +103,8 @@ function VehicleFactory.create(player, spawnCFrame, config)
     chassis.Color = config.BodyColor
     chassis.Material = Enum.Material.Metal
     chassis.Anchored = false
-    chassis.CanCollide = true
-    chassis.CanTouch = true
+    chassis.CanCollide = not isPreview
+    chassis.CanTouch = not isPreview
     local chassisVolume = config.ChassisSize.X * config.ChassisSize.Y * config.ChassisSize.Z
     local physicalDensity = math.clamp(config.Mass / chassisVolume, 0.1, 100)
     chassis.CustomPhysicalProperties = PhysicalProperties.new(physicalDensity, config.Traction, 0.15, 1, 1)
@@ -173,7 +175,17 @@ function VehicleFactory.create(player, spawnCFrame, config)
     steeringTorque.Parent = chassis
 
     model.Parent = workspace
-    chassis:SetNetworkOwner(nil)
+    if isPreview then
+        for _, item in ipairs(model:GetDescendants()) do
+            if item:IsA("BasePart") then
+                item.Anchored = true
+                item.CanCollide = false
+                item.CanTouch = false
+            end
+        end
+    else
+        chassis:SetNetworkOwner(nil)
+    end
     return model, chassis
 end
 
