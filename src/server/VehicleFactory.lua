@@ -189,7 +189,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         spring.Name = "SuspensionSpring_" .. corner.name
         spring.Attachment0 = springTop
         spring.Attachment1 = springBottom
-        spring.FreeLength = 0.35
+        spring.FreeLength = 0.65
         spring.Stiffness = springStiffness
         spring.Damping = springDamping
         spring.LimitsEnabled = true
