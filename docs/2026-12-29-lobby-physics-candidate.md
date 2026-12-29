@@ -37,3 +37,9 @@
 - Drive remote payload now includes camera yaw and lock state; server validates their types and clamps yaw before exposing attributes to the physics controller.
 - VehiclePhysics converts heading error to steering demand while Camera Lock is enabled. This is source-level implementation only; actual handling, camera follow behavior, and touch feel still require Roblox Android runtime validation.
 - Commit: `2e34eb4fb39689a49dfe1c472a72199da9b7f830`, with test expectation cleanup in the follow-up commit.
+
+
+## Follow-up mobile UX and driver mounting pass
+- Loadout screen now reflows into a portrait-first stacked layout on narrow/tall viewports and retains a two-column layout on landscape screens. Vehicle and weapon choices show an explicit selected state; the vehicle preview refreshes after a vehicle selection.
+- VehicleFactory now creates a separate, invisible, massless collidable DriverSeatSupport welded to the chassis. This provides a physical support surface for the mounted ragdoll while keeping the main chassis excluded from direct limb collisions. This is a targeted source-level correction for the reported body clipping; actual pose/contact quality still needs Android runtime observation.
+- The joystick/camera-lock implementation and the responsive loadout layout have passing GitHub Actions runs #274–#276. The seat-support change is pending run #277.

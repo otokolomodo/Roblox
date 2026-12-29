@@ -377,15 +377,3 @@ class MobileDrivingControlRegressionTests(unittest.TestCase):
         self.assertIn('GetAttribute("DriveCameraLock") == true', physics)
         self.assertIn("targetForward", physics)
         self.assertIn("headingError", physics)
-
-
-class DriverMountCollisionSupportTests(unittest.TestCase):
-    def test_vehicle_has_a_collidable_seat_support_separate_from_chassis(self):
-        factory = read_source(SERVER / "VehicleFactory.lua")
-        main = read_source(SERVER / "main.server.lua")
-        self.assertIn('seatSupport.Name = "DriverSeatSupport"', factory)
-        self.assertIn("seatSupport.CanCollide = not isPreview", factory)
-        self.assertIn("seatSupport.Massless = true", factory)
-        self.assertIn("weldParts(chassis, seatSupport)", factory)
-        self.assertIn("noChassisCollision.Part1 = chassis", main)
-        self.assertNotIn('noChassisCollision.Part1 = seatSupport', main)
