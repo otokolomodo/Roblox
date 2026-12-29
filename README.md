@@ -7,12 +7,27 @@ Target experience:
 ## Release state
 
 - **Previous live baseline:** Roblox Version 5, previously confirmed by the user as published and tested on Android.
-- **Current published version:** Roblox Version 7, published successfully in [run #52513262638](https://github.com/otokolomodo/Roblox/actions/runs/52513262638).
-- **Source:** [PR #5 — lobby showcase + vehicle physics rework](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
-- Structural tests and Rojo build passed on the final candidate in [run #52513344222](https://github.com/otokolomodo/Roblox/actions/runs/52513344222).
-- Roblox Version 6 remains an older unpublished snapshot; Version 7 contains the persistent-ragdoll correction.
+- **Current published version:** Roblox Version 15, published successfully in [run #52572307994](https://github.com/otokolomodo/Roblox/actions/runs/52572307994).
+- **Active source:** [PR #5](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
+- **Current unpublished candidate:** commit `07d845fded3f4047c525332af24ad3bd251d2c7a`; 21 structural tests and Rojo build passed in [run #52574652346](https://github.com/otokolomodo/Roblox/actions/runs/52574652346).
+- The candidate is **not published**. CI validates source structure and place-file generation only; it does not prove live Roblox physics or Half Sword-equivalent behavior.
+- Version 15 remains the live baseline until a later candidate is explicitly approved and published.
 
-## Candidate implementation
+
+## Current active scope — ragdoll-only vertical slice
+
+The active work is deliberately limited to the physical ragdoll arena. The older lobby, vehicle, weapon, and round-flow plan below is deferred until the ragdoll is validated in a live Roblox session.
+
+- R15 Avatar Joint Upgrade support: every AnimationConstraint is paired with an enabled BallSocketConstraint; missing physical sockets are created from the AnimationConstraint attachments before animation joints are disabled.
+- Legacy Motor6D rigs receive BallSocketConstraints with loose anatomical limits.
+- Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned.
+- Movement force and jump impulse act on the massive torso, not the massless HumanoidRootPart.
+- Mobile jump uses an explicit ContextActionService touch button because Humanoid jump is disabled.
+- Spawn checks that a downward raycast actually hits ArenaFloor. Ragdoll readiness is signalled only after physical joints, collisions, and Physics state are configured.
+- Ragdoll activation occurs on the first physics frame after spawn.
+- Runtime gameplay remains unverified; no claim of Half Sword parity is permitted until body flop, tumble, collisions, locomotion, jump, and floor contact are observed in Roblox.
+
+## Deferred gameplay plan (not current active slice)
 
 - Full-screen lobby stage with the player's avatar and selected 3D vehicle showcased in the scene.
 - Compact Loadout / Setting / Store tabs overlay the top edge; a large Play button sits in the lower corner.
