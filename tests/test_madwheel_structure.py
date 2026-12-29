@@ -27,7 +27,7 @@ class MadWheelVehicleContractTests(unittest.TestCase):
     def test_vehicle_uses_shared_physics_and_vehicle_seat(self):
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
         physics = (ROOT / "src/server/VehiclePhysics.lua").read_text()
-        self.assertIn("Instance.new(\"VehicleSeat\")", factory)
+        self.assertIn('Instance.new("VehicleSeat")', factory)
         self.assertIn("VehiclePhysics.applyDrive", physics)
         self.assertIn("seat.ThrottleFloat", physics)
         self.assertIn("seat.SteerFloat", physics)
