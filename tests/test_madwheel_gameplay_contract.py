@@ -283,3 +283,17 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertNotIn("SeatOffsetY = 3", source)
         self.assertIn("SPAWN_RADIUS, 0,", main)
         self.assertNotIn('ChassisSize = Vector3.new(6, 5, 6)', source)
+
+
+class MeleeVehicleDamageTests(unittest.TestCase):
+    def test_melee_hits_damage_enemy_vehicle_but_not_owner_vehicle(self):
+        source = read_source(SERVER / "CombatController.lua")
+        self.assertIn("target:GetAttribute(\"VehicleName\") ~= nil", source)
+        self.assertIn('target:GetAttribute("DriverUserId") == ownerPlayer.UserId', source)
+        self.assertIn("DamageController.DamageVehicle(target, damage)", source)
+        self.assertIn("DamageController.DamageHumanoid(targetHumanoid, damage)", source)
+        self.assertIn('ownerPlayer:GetAttribute("VehicleDestroyed") == true', source)
+        self.assertIn('ownerPlayer:GetAttribute("InLobby") == true', source)
+        self.assertIn("bindWeaponHit(sword, player, character)", source)
+        self.assertIn("bindWeaponHit(blade, player, character)", source)
+        self.assertIn("bindWeaponHit(staff, player, character)", source)
