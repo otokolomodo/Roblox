@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local camera = Workspace.CurrentCamera
 
 local player = Players.LocalPlayer
 local requestPlay = ReplicatedStorage:WaitForChild("RequestPlay")
@@ -155,10 +156,35 @@ playButton.Activated:Connect(function()
     requestPlay:FireServer()
 end)
 
+local function updateLobbyCamera()
+    local slotX = player:GetAttribute("LobbySlotX") or 0
+    camera.CameraType = Enum.CameraType.Scriptable
+    camera.FieldOfView = 55
+    camera.CFrame = CFrame.lookAt(Vector3.new(slotX, 11, 236), Vector3.new(slotX, 5, 260))
+end
+
 local function refreshState()
     local inLobby = player:GetAttribute("InLobby") == true
     gui.Enabled = inLobby
+    if inLobby then
+        updateLobbyCamera()
+    else
+        camera.CameraType = Enum.CameraType.Custom
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if humanoid then camera.CameraSubject = humanoid end
+    end
 end
 player:GetAttributeChangedSignal("InLobby"):Connect(refreshState)
+player:GetAttributeChangedSignal("LobbySlotX"):Connect(refreshState)
+player.CharacterAdded:Connect(function(character)
+    local humanoid = character:WaitForChild("Humanoid", 10)
+    if player:GetAttribute("InLobby") == true then
+        updateLobbyCamera()
+    elseif humanoid then
+        camera.CameraType = Enum.CameraType.Custom
+        camera.CameraSubject = humanoid
+    end
+end)
 Workspace:GetAttributeChangedSignal("MatchState"):Connect(refreshState)
 refreshState()
