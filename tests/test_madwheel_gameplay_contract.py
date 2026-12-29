@@ -57,6 +57,21 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('object:SetNetworkOwner(nil)', ragdoll)
         self.assertNotIn('root:SetNetworkOwner(nil)', ragdoll)
 
+    def test_aju_ragdoll_has_a_physical_socket_for_every_animation_joint(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('joint.Attachment0', source)
+        self.assertIn('joint.Attachment1', source)
+        self.assertIn('Instance.new("BallSocketConstraint")', source)
+        self.assertIn('socket.Attachment0 = attachment0', source)
+        self.assertIn('socket.Attachment1 = attachment1', source)
+        self.assertIn('MadWheelPhysicalJointCount', source)
+
+    def test_aju_ragdoll_refuses_to_disable_animation_without_physical_joint(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn('if physicalJointCount == 0 then', source)
+        self.assertIn('return false', source)
+        self.assertIn('joint.IsKinematic = false', source)
+
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
