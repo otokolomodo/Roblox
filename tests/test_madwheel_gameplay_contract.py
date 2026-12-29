@@ -318,3 +318,21 @@ class BoundaryEliminationReasonTests(unittest.TestCase):
         boundary_end = source.index("\n            end", boundary_start)
         boundary_block = source[boundary_start:boundary_end]
         self.assertLess(boundary_block.index('MatchController.Eliminate(player, "OutOfBounds")'), boundary_block.index("humanoid.Health = 0"))
+
+
+class FloppyRagdollRegressionTests(unittest.TestCase):
+    def test_default_avatar_animation_is_disabled_and_body_uses_loose_ball_sockets(self):
+        source = read_source(SERVER / "RagdollController.lua")
+        self.assertIn('character:FindFirstChild("Animate")', source)
+        self.assertIn("animate.Disabled = true", source)
+        self.assertIn("socket.MaxFrictionTorque = 0", source)
+        self.assertIn("socket.Restitution = 0", source)
+        self.assertIn("socket.UpperAngle = 100", source)
+        self.assertIn("socket.UpperAngle = 125", source)
+        self.assertIn("socket.TwistLowerAngle = -85", source)
+        self.assertIn('Instance.new("NoCollisionConstraint")', source)
+        self.assertIn('noJointCollision.Part0 = joint.Part0', source)
+        self.assertIn('noJointCollision.Part1 = joint.Part1', source)
+        self.assertIn("humanoid:ChangeState(Enum.HumanoidStateType.Physics)", source)
+        self.assertNotIn("joint.Enabled = true", source)
+        self.assertNotIn("Motor6D:Destroy()", source)
