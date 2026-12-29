@@ -1,6 +1,110 @@
 -- Creates the shared physical chassis and four-corner suspension for every vehicle.
 local VehicleFactory = {}
 
+local AssetService = game:GetService("AssetService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local CREATOR_STORE_ASSETS = {
+    Wheelchair = 136484762793914,
+    ["Trash Can"] = 5445733952,
+    Lawnmower = 72706756,
+    ["Gaming Chair"] = 9435226454,
+    ["Sitting Closet"] = 18321570807,
+    ["Shopping Cart"] = 14425133205,
+}
+
+local VISUAL_TARGET_SIZE = {
+    Wheelchair = Vector3.new(5.8, 4.6, 6.2),
+    ["Trash Can"] = Vector3.new(7.2, 4.4, 7.0),
+    Lawnmower = Vector3.new(7.0, 4.4, 7.0),
+    ["Gaming Chair"] = Vector3.new(5.4, 7.6, 6.4),
+    ["Sitting Closet"] = Vector3.new(6.4, 7.8, 6.2),
+    ["Shopping Cart"] = Vector3.new(5.4, 5.8, 7.4),
+}
+
+local assetTemplates = {}
+
+local function loadCreatorStoreTemplate(vehicleName)
+    local assetId = CREATOR_STORE_ASSETS[vehicleName]
+    if not assetId then return nil end
+    if assetTemplates[vehicleName] and assetTemplates[vehicleName].Parent then
+        return assetTemplates[vehicleName]
+    end
+
+    if not AssetService.AllowInsertFreeAssets then
+        warn("[MadWheel] Creator Store assets are disabled. Enable Experience Settings > Security > Allow Loading Third Party Assets.")
+        return nil
+    end
+
+    local ok, loaded = pcall(function()
+        return AssetService:LoadAssetAsync(assetId)
+    end)
+    if not ok or not loaded then
+        warn("[MadWheel] Failed to load Creator Store asset " .. tostring(assetId) .. " for " .. vehicleName)
+        return nil
+    end
+
+    for _, item in ipairs(loaded:GetDescendants()) do
+        if item:IsA("LuaSourceContainer") or item:IsA("Sound") or item:IsA("Animation")
+            or item:IsA("Tool") or item:IsA("Humanoid") or item:IsA("Seat")
+            or item:IsA("VehicleSeat") or item:IsA("Constraint") or item:IsA("JointInstance") then
+            item:Destroy()
+        elseif item:IsA("BasePart") then
+            item.Anchored = true
+            item.CanCollide = false
+            item.CanTouch = false
+            item.CanQuery = false
+            item.Massless = true
+        end
+    end
+
+    loaded.Name = "MadWheelAsset_" .. vehicleName:gsub("%s+", "")
+    loaded.Parent = ServerStorage
+    assetTemplates[vehicleName] = loaded
+    return loaded
+end
+
+local function attachCreatorStoreVisual(model, chassis, config)
+    local template = loadCreatorStoreTemplate(config.DisplayName)
+    if not template then return false end
+
+    local visual = template:Clone()
+    visual.Name = config.DisplayName:gsub("%s+", "") .. "Visual"
+    local targetSize = VISUAL_TARGET_SIZE[config.DisplayName] or (config.ChassisSize + Vector3.new(1, 3, 1))
+    local _, currentSize = visual:GetBoundingBox()
+    if currentSize.X > 0 and currentSize.Y > 0 and currentSize.Z > 0 then
+        local scale = math.min(targetSize.X / currentSize.X, targetSize.Y / currentSize.Y, targetSize.Z / currentSize.Z)
+        visual:ScaleTo(math.clamp(scale, 0.05, 8))
+    end
+
+    local pivot = visual:GetPivot()
+    local boundsCFrame = visual:GetBoundingBox()
+    local pivotToBounds = pivot:ToObjectSpace(boundsCFrame)
+    local targetBounds = chassis.CFrame * CFrame.new(0, config.SeatOffsetY - 0.35, 0)
+    visual:PivotTo(targetBounds * pivotToBounds:Inverse())
+    visual.Parent = model
+
+    local partCount = 0
+    for _, item in ipairs(visual:GetDescendants()) do
+        if item:IsA("BasePart") then
+            item.Anchored = false
+            item.CanCollide = false
+            item.CanTouch = false
+            item.CanQuery = false
+            item.Massless = true
+            weldParts(chassis, item)
+            partCount += 1
+        end
+    end
+    if partCount == 0 then
+        visual:Destroy()
+        warn("[MadWheel] Creator Store asset has no BaseParts: " .. config.DisplayName)
+        return false
+    end
+    return true
+end
+
+
 local function weldParts(root, part)
     local weld = Instance.new("WeldConstraint")
     weld.Part0 = root
@@ -27,6 +131,7 @@ end
 
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
+    if attachCreatorStoreVisual(model, chassis, config) then return end
     if name == "Trash Can" then
         -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
         makeVisualPart(model, chassis, "DumpsterBody", Vector3.new(5.7, 3.2, 5.4), Vector3.new(0, 1.65, 0), config.BodyColor, Enum.Material.Metal)
