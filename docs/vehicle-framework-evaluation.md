@@ -3,65 +3,73 @@
 Date: 2026-12-29
 Branch: `feature/madwheel-release-candidate`
 
-## Objective
+## Decision
 
-Replace the hand-built vehicle drivetrain/suspension implementation with one existing, complete Roblox vehicle framework wherever possible. Preserve the existing MadWheel gameplay rules; do not combine unrelated chassis libraries or rewrite a chassis before its original behavior has been evaluated.
+Use **Raycer** as the single arcade vehicle physics framework for MadWheel. Do not combine it with A-Chassis or the previous custom wheel-constraint chassis.
 
-## Candidate review
+Source: https://github.com/Ransomwave/Raycer
+License: MIT (full notice in `THIRD_PARTY_NOTICES.md`).
 
-### A-Chassis 1.7.2 (stable) — primary candidate
+Why Raycer fits MadWheel:
+- Built as an arcade vehicle library for kart racers and party games.
+- One rigid-body vehicle with four raycast-spring wheels and tire forces computed by the framework.
+- Per-vehicle ModuleScript tuning for maximum/reverse speed, acceleration, braking, steering, grip, slip, suspension travel, suspension frequency, damping, and flip delay.
+- Input is a single `Direction2D` action reading WASD/gamepad `Thumbstick1`; backward input brakes while moving forward and reverses after stopping.
+- No gearbox/engine simulation to fight MadWheel's arcade handling.
+- Four-wheel limit is compatible with the current six-vehicle roster when each vehicle uses four wheel contacts.
+- The framework is compact and MIT-licensed.
 
-- Official project: https://github.com/lisphm/A-Chassis
-- Stable Creator Store model: https://create.roblox.com/store/asset/13999609938
-- Official project says it is open source, used by thousands of experiences, and provides an extensible plugin system.
-- Official tuning manual exposes configuration for total mass, weight distribution, center-of-gravity height, front/rear suspension stiffness and damping, sway bars, spring length, preload, travel limits, and steering-related vehicle tuning.
-- License in the official repository: MPL-2.0. Preserve license notices and review source-file obligations before copying source into this repository.
-- A-Chassis 1.7.3 Beta 1 was published 2026-12-29. It is not selected as the baseline yet; use the stable 1.7.2 package for the first controlled evaluation rather than introducing a just-released beta.
-- Known integration boundary: standard A-Chassis cars are seat-driven and use client-side driving/network ownership. MadWheel currently mounts a persistent ragdoll without a VehicleSeat and has server-authoritative vehicle physics. This is a compatibility question to test, not permission to fork or rewrite A-Chassis pre-emptively.
+Upstream limitations and explicit MadWheel adapters:
+- Raycer does not implement a drift mode. MadWheel's Drift skill temporarily changes Raycer grip/slip tuning at runtime; the underlying tire and suspension solver remains Raycer.
+- MadWheel's Turbo skill temporarily scales Raycer acceleration and top speed.
+- Water Spill temporarily lowers Raycer grip on affected vehicles.
+- Wheelie Guard adds a bounded torque while active.
+- Camera Lock maps camera yaw error to Raycer steering; normal mode reads the left stick's X axis.
+- The default Roblox left thumbstick is the only mobile driving control. No separate gas, brake, or steering buttons are added.
+- Raycer uses a VehicleSeat to identify its driver and transfers network ownership to that driver. The persistent ragdoll is seated in the VehicleSeat before Motor6Ds are converted to BallSocketConstraints.
 
-Official references:
-- https://github.com/lisphm/A-Chassis
-- https://github.com/lisphm/A-Chassis/blob/main/Tuning-Manual/Weight-and-CG.md
-- https://github.com/lisphm/A-Chassis/blob/main/Tuning-Manual/Suspension.md
-- https://create.roblox.com/store/asset/13999609938
+## Why A-Chassis was not selected
 
-### Raycer — evaluated and rejected for current MadWheel baseline
+A-Chassis 1.7.2 is a mature and well-supported general-purpose car chassis:
+- Official repository: https://github.com/lisphm/A-Chassis
+- Stable Creator Store package: https://create.roblox.com/store/asset/13999609938
+- Stable release: https://github.com/lisphm/A-Chassis/releases/tag/v1.7.2-stable
 
-- Source: https://github.com/Ransomwave/Raycer
-- License: MIT.
-- It is an arcade raycast vehicle library with per-car config values for speed, acceleration, grip, slip, suspension frequency/travel/damping, and flip delay.
-- It requires a VehicleSeat, exactly four visual wheels, and a local-player Input Action System. It explicitly does not support drifting/handbrake.
-- Its single-rigid-body model and client-side seat control do not match MadWheel's current persistent-ragdoll mount, server-authoritative combat physics, and required drift ability without substantial behavioral changes.
-- Therefore do not import Raycer or mix it with A-Chassis.
+However, source inspection showed its standard Drive client is built around car-specific throttle/brake/gearbox inputs and separate mobile throttle/brake/steering controls. Its standard transmission and control assumptions do not match MadWheel's single-stick forward/reverse arcade control. Adapting those would require more changes to the framework's driving loop than Raycer's documented input/configuration model. It remains a valid conventional racing chassis, but is not the best baseline for this game's controls.
 
-### PBSE_CHASSIS — not selected
+## Why Raycer was selected over the earlier candidates
 
-- Developer Forum demonstration: https://devforum.roblox.com/t/physics-based-vehicle-simulation-game/2685401
-- It is a complete physics-based chassis reference, but no verified package/repository/license and no controlled compatibility test has been completed. Keep it as a research reference, not a second system to combine.
+- A-Chassis: rejected for control/transmission mismatch, not because its vehicle physics are poor.
+- PBSE_CHASSIS: kept as a research reference only; no verified reusable package/license or in-engine compatibility proof was established.
+- Raycer: selected because its documented arcade input, per-car tuning, single rigid-body design, and reverse behavior map most directly to MadWheel.
 
-## Current MadWheel source findings
+## Current implementation
 
-The current branch still uses a custom implementation:
-- `src/server/VehicleFactory.lua` creates its own four-wheel assemblies and suspension.
-- `src/server/VehiclePhysics.lua` calculates drive, grip, braking, steering, and stability.
-- `src/server/VehicleDefinitions.lua` stores per-vehicle stats.
+- Vendored upstream Raycer module and its default configuration under `src/shared`.
+- Added six individual tune modules under `src/shared/RaycerConfigs`.
+- Replaced the custom four-wheel constraint chassis factory with Raycer's required `DriveSeat`, `Wheels/FL,FR,RL,RR`, `Body`, and `Config` model contract.
+- Client bootstrap calls `Raycer.initClient()` once.
+- The mobile control UI now only provides the optional Camera Lock toggle; Raycer reads the default left thumbstick as one 2D driving stick.
+- Removed the previous custom `VehiclePhysics.lua` implementation from the runtime project.
+- Persistent ragdoll mounting now uses `VehicleSeat:Sit()` before ragdoll conversion. Jump/get-up transitions are disabled.
+- Skills are adapted to Raycer attributes and tune values without adding another vehicle solver.
 
-This is the area to replace only after the chosen existing framework passes a minimal in-engine integration test. Do not tune the current custom physics further as a substitute for evaluating the framework.
+## Required runtime acceptance
 
-## Required compatibility gate before adoption
+CI and Rojo only prove source structure and place-file assembly. They do not prove Roblox physics.
 
-1. Insert the unmodified stable A-Chassis 1.7.2 package into an isolated test place.
-2. Use one stock A-Chassis-compatible vehicle model; verify it drives before making any changes.
-3. Verify the stock mobile input and camera behavior.
-4. Only then test whether a persistent ragdoll can remain mounted and whether dismount can be blocked until vehicle destruction.
-5. Test two-player vehicle collisions and lasso/network ownership implications.
-6. If the framework cannot satisfy the mount/combat requirements without rewriting its core, stop and evaluate another complete framework instead of mixing chassis systems.
+On Roblox runtime, verify:
+1. Play spawns the player seated in the selected vehicle.
+2. Left thumbstick forward, reverse, and left/right steering work; no separate driving buttons appear.
+3. Camera Lock OFF uses stick steering; ON follows horizontal camera yaw while stick Y controls forward/reverse.
+4. Suspension keeps all four wheel contacts stable and the hull does not scrape the arena floor.
+5. Vehicle collision, driver ragdoll response, impact damage, and vehicle durability work independently.
+6. Wheelie Guard, Lawnmower Jump, Turbo, Water Spill, and Shopping Cart Drift still work.
+7. Vehicle destruction removes the seat/mount and releases a surviving ragdoll without restoring Motor6Ds or standing up.
+8. Two-player collisions and lasso remain stable with Raycer's driver-owned network simulation.
 
-## Current status
+## Release status
 
-- Research completed for A-Chassis 1.7.2, Raycer, and PBSE_CHASSIS.
-- Primary candidate: A-Chassis 1.7.2 stable, pending in-engine proof.
-- No vehicle source files changed in this evaluation.
-- No package has been imported into the live MadWheel place.
+- Framework integrated in source; not yet runtime-verified in Roblox Studio or on Android.
 - No publish performed.
-- CI or source inspection alone is not accepted as proof of vehicle runtime behavior.
+- Do not mark the game ready until a successful Roblox runtime test confirms the acceptance list above.
