@@ -45,7 +45,7 @@ top.BorderSizePixel = 0
 top.Parent = gui
 
 local brand = Instance.new("TextLabel")
-brand.Size = UDim2.fromOffset(104, 42)
+brand.Size = UDim2.fromOffset(88, 42)
 brand.Position = UDim2.fromOffset(14, 5)
 brand.BackgroundTransparency = 1
 brand.Text = "MADWHEEL"
