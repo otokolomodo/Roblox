@@ -36,8 +36,10 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local lateralForce = -lateralVelocity * mass * lateralGrip
     if lateralForce.Magnitude > tractionLimit then lateralForce = lateralForce.Unit * tractionLimit end
 
-    -- Propulsion comes from powered tire contact; chassis force only controls lateral grip.
-    driveForce.Force = lateralForce
+    -- Propulsion comes from powered tire contact; chassis forces only provide
+    -- lateral grip and a small rolling-resistance term while coasting.
+    local rollingDrag = -forward * forwardSpeed * mass * 0.012
+    driveForce.Force = lateralForce + rollingDrag
     for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
         local carrier = vehicleModel:FindFirstChild("WheelCarrier_" .. suffix)
         local hinge = carrier and carrier:FindFirstChild("WheelMotor_" .. suffix)
@@ -60,8 +62,8 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
                 local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius
                 hinge.AngularVelocity = targetSpeed
                 local braking = brake > 0 or speedLimited
-                local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
-                hinge.MotorMaxTorque = math.max(wheelTorque, 1500)
+                local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 1.1
+                hinge.MotorMaxTorque = math.max(wheelTorque, 250)
             end
         end
     end
@@ -74,8 +76,11 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
         -- so a fully inverted vehicle can still right itself.
         uprightAxis = chassis.CFrame.RightVector
     end
+    local angularVelocity = chassis.AssemblyAngularVelocity
+    local yawVelocity = Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
+    local tiltAngularVelocity = angularVelocity - yawVelocity
     local stabilityTorque = uprightAxis * mass * config.Stability * 16
-        - chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5
+        - tiltAngularVelocity * mass * config.Stability * 1.5
     steeringTorque.Torque = stabilityTorque
     if now < (vehicleModel:GetAttribute("WheelieGuardUntil") or 0) then
         steeringTorque.Torque += chassis.CFrame.RightVector * mass * 22
