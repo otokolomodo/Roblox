@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ServerScriptService = game:GetService("ServerScriptService")
+local RunService = game:GetService("RunService")
 
 local function expect(condition, message)
     if not condition then
@@ -29,6 +30,8 @@ local serverFolder = ServerScriptService:WaitForChild("MadWheelServer", 10)
 expect(serverFolder ~= nil, "MadWheelServer folder missing from built place")
 local RagdollController = require(serverFolder:WaitForChild("RagdollController", 10))
 
+expect(RunService:IsRunning(), "Physics test is not running in an active Roblox server")
+
 local physicsProbe = Instance.new("Part")
 physicsProbe.Name = "EnginePhysicsProbe"
 physicsProbe.Anchored = false
@@ -38,9 +41,10 @@ physicsProbe.Parent = Workspace
 local probeStartY = physicsProbe.Position.Y
 physicsProbe:ApplyImpulse(Vector3.new(0, physicsProbe.AssemblyMass * 100, 0))
 task.wait(0.5)
-print(string.format("[PHYSICS TEST] Free-part engine probe: dy=%.3f velocity=%.3f running=%s",
-    physicsProbe.Position.Y - probeStartY, physicsProbe.AssemblyLinearVelocity.Magnitude,
-    tostring(game:GetService("RunService"):IsRunning())))
+local probeDeltaY = physicsProbe.Position.Y - probeStartY
+local probeVelocity = physicsProbe.AssemblyLinearVelocity.Magnitude
+print(string.format("[PHYSICS TEST] Free-part engine probe: dy=%.3f velocity=%.3f", probeDeltaY, probeVelocity))
+expect(probeDeltaY > 1 or probeVelocity > 10, "Roblox server physics did not advance the free-part probe")
 physicsProbe:Destroy()
 
 local floor = Instance.new("Part")
@@ -79,22 +83,6 @@ for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BallSocketConstraint") then socketCount += 1 end
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("AnimationConstraint") then
-        local a0 = item.Attachment0
-        local a1 = item.Attachment1
-        print(string.format("[PHYSICS TEST] AJU %s kinematic=%s force=%g torque=%g A0=%s/%s A1=%s/%s",
-            item.Name, tostring(item.IsKinematic), item.MaxForce, item.MaxTorque,
-            a0 and a0.Name or "nil", a0 and a0.Parent.Name or "nil",
-            a1 and a1.Name or "nil", a1 and a1.Parent.Name or "nil"))
-    elseif item:IsA("BallSocketConstraint") then
-        local a0 = item.Attachment0
-        local a1 = item.Attachment1
-        print(string.format("[PHYSICS TEST] SOCKET %s A0=%s/%s A1=%s/%s",
-            item.Name, a0 and a0.Name or "nil", a0 and a0.Parent.Name or "nil",
-            a1 and a1.Name or "nil", a1 and a1.Parent.Name or "nil"))
-    end
-end
 
 local activated = RagdollController.EnableRagdoll(rig)
 expect(activated == true, "EnableRagdoll returned false")
