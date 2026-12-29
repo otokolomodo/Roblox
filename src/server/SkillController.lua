@@ -41,12 +41,14 @@ local function useWaterSpill(player, chassis)
         end
         hitAt[vehicle] = true
         local root = vehicle.PrimaryPart
+        local now = os.clock()
+        vehicle:SetAttribute("SlipperyUntil", now + 2)
         local velocity = root.AssemblyLinearVelocity
         local direction = Vector3.new(velocity.X, 0, velocity.Z)
         if direction.Magnitude < 1 then
             direction = root.CFrame.LookVector
         end
-        root:ApplyImpulse(direction.Unit * root.AssemblyMass * 24)
+        root:ApplyImpulse(direction.Unit * root.AssemblyMass * 8)
     end)
 
     task.delay(7, function()
