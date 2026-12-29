@@ -51,6 +51,9 @@ class IndependentDamageTests(unittest.TestCase):
         self.assertIn("lastHitAt", source)
         self.assertIn("DriverHP", source)
         self.assertIn("VehicleDurability", source)
+        self.assertIn('otherModel:GetAttribute("DriverUserId") == driver.UserId', source)
+        self.assertIn("for _, part in ipairs(vehicle:GetDescendants())", source)
+        self.assertIn("part.Touched:Connect(onVehicleTouched)", source)
 
 
 class RagdollTests(unittest.TestCase):
@@ -104,6 +107,11 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("WaterSpill", source)
         self.assertIn("WheelieGuard", source)
         self.assertIn("Drift", source)
+        self.assertNotIn("chassis:ApplyImpulse(chassis.CFrame.LookVector", source)
+        physics = read_source(SERVER / "VehiclePhysics.lua")
+        self.assertIn("maxSpeed *= 1.35", physics)
+        controls = read_source(CLIENT / "VehicleControls.client.lua")
+        self.assertIn("for key in pairs(held) do held[key] = false end", controls)
         self.assertIn("ActiveDuration", read_source(SERVER / "VehicleDefinitions.lua"))
         hud = read_source(CLIENT / "HUD.client.lua")
         self.assertIn("DRIVER HP", hud)
