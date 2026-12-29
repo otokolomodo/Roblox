@@ -7,3 +7,5 @@ Approved by user: publish latest full-body physics ragdoll candidate, saved Robl
 Approved by user on 2026-12-30: publish tested build candidate commit 586de978af419850bccf26539b8046dff043c369 (physical ragdoll AJU handling + mobile thumbstick drive). Build run #52572100647 passed; runtime behavior remains unverified.
 
 Approved by user on 2026-12-30: publish current feature/madwheel-release-candidate HEAD b1a0deb5db005b69b763763fd03aa7b89904df2b to Roblox place 131714220255648.
+
+Approved by user on 2026-12-30: publish current tested feature/madwheel-release-candidate HEAD e8269f242776df78ff1cc9c6a1fc90ccc8146e3d to Roblox place 131714220255648. This candidate contains the AJU physical ragdoll and distributed movement/jump drive verified on unpublished Saved Version 30 in GameServer run #52590029402.
