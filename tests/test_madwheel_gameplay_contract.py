@@ -217,6 +217,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn("hinge.Parent = carrier", factory)
         self.assertIn("local driveWheel = not (isWheelchair and isFrontWheel)", physics)
         self.assertIn("local differentialAmount = math.clamp(config.TurnAcceleration / 90, 0.2, 0.4)", physics)
+        self.assertIn("local travelDirection = motorThrottle < 0 and -1 or 1", physics)
         self.assertNotIn("local wheelY = wheelRadius", factory)
         self.assertIn('hinge:GetAttribute("WheelRadius")', physics)
         self.assertNotIn('"LargeWheel"', factory)
