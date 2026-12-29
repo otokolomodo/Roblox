@@ -29,3 +29,5 @@ Compare ragdoll floor contact with a rigid R15 control rig.
 Test welded foot colliders against real server floor collisions and limb impulses.
 
 Foot proxies now replace thin foot colliders instead of disabling collisions across all body segments.
+
+Fix static contract signature for foot collider helper.
