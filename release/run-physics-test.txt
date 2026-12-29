@@ -33,3 +33,5 @@ Foot proxies now replace thin foot colliders instead of disabling collisions acr
 Fix static contract signature for foot collider helper.
 
 Retry foot proxy without NoCollisionConstraint.
+
+Log every body-part collision flag after foot proxy creation.
