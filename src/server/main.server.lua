@@ -107,7 +107,7 @@ arenaFloor.Parent = arena
 local spawnPositions = {}
 for index = 1, SPAWN_COUNT do
     local angle = (index - 1) * (2 * math.pi / SPAWN_COUNT)
-    local position = Vector3.new(math.cos(angle) * SPAWN_RADIUS, 1.1, math.sin(angle) * SPAWN_RADIUS)
+    local position = Vector3.new(math.cos(angle) * SPAWN_RADIUS, 0, math.sin(angle) * SPAWN_RADIUS)
     table.insert(spawnPositions, CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
 end
 
@@ -172,7 +172,7 @@ local function spawnPlayerVehicle(player, character)
 
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local base = spawnPositions[spawnIndex]
-    local spawnCFrame = base * CFrame.new(0, config.ChassisSize.Y / 2 + 0.85, 0)
+    local spawnCFrame = base * CFrame.new(0, config.ChassisSize.Y / 2 + 1.0, 0)
     local model, chassis = VehicleFactory.create(player, spawnCFrame, config)
     vehicles[player] = {model = model, chassis = chassis, config = config}
     player:SetAttribute("ActiveSkill", config.Skill and config.Skill.Name or nil)
