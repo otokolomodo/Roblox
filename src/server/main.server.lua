@@ -36,29 +36,29 @@ inputEvent.OnServerEvent:Connect(function(player, action, value)
         if now - state.lastJump < 0.65 then return end
         state.lastJump = now
         local character = player.Character
-        local root = character and character:FindFirstChild("HumanoidRootPart")
-        if not root then return end
+        local body = character and (character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso"))
+        if not body then return end
         local params = RaycastParams.new()
         params.FilterType = Enum.RaycastFilterType.Exclude
         params.FilterDescendantsInstances = {character}
-        if Workspace:Raycast(root.Position, Vector3.new(0, -4.5, 0), params) then
-            root:ApplyImpulse(Vector3.new(0, root.AssemblyMass * JUMP_IMPULSE, 0))
+        if Workspace:Raycast(body.Position, Vector3.new(0, -6, 0), params) then
+            body:ApplyImpulse(Vector3.new(0, body.AssemblyMass * JUMP_IMPULSE, 0))
         end
     end
 end)
 
 RunService.Heartbeat:Connect(function()
     for player, state in pairs(driveStates) do
-        local root = state.root
-        if not root or not root.Parent then
+        local body = state.body
+        if not body or not body.Parent then
             driveStates[player] = nil
             continue
         end
-        local velocity = root.AssemblyLinearVelocity
+        local velocity = body.AssemblyLinearVelocity
         local target = state.direction * RAGDOLL_SPEED
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
         local acceleration = (target - horizontal) * DRIVE_RESPONSE
-        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * root.AssemblyMass
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * body.AssemblyMass
         if force.Magnitude > 45000 then force = force.Unit * 45000 end
         state.force.Force = force
     end
@@ -110,18 +110,24 @@ local function spawnRagdoll(player, character)
     task.wait(0.35)
     if player.Character ~= character or humanoid.Health <= 0 then return end
 
+    local drivePart = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+    if not drivePart then
+        warn("[MadWheel] No physical torso found; refusing to drive the massless HumanoidRootPart.")
+        return
+    end
+
     if RagdollController.EnableRagdoll(character) then
         local attachment = Instance.new("Attachment")
         attachment.Name = "MW_DriveAttachment"
-        attachment.Parent = root
+        attachment.Parent = drivePart
         local force = Instance.new("VectorForce")
         force.Name = "MW_RagdollDrive"
         force.Attachment0 = attachment
         force.RelativeTo = Enum.ActuatorRelativeTo.World
         force.ApplyAtCenterOfMass = true
         force.Force = Vector3.zero
-        force.Parent = root
-        driveStates[player] = {root = root, force = force, direction = Vector3.zero, lastJump = 0}
+        force.Parent = drivePart
+        driveStates[player] = {body = drivePart, force = force, direction = Vector3.zero, lastJump = 0}
     end
 
     humanoid.Died:Connect(function()
