@@ -1,4 +1,5 @@
 -- Server-authoritative damage. Driver HP and vehicle durability are independent pools.
+local Players = game:GetService("Players")
 local VehicleFactory = require(script.Parent.VehicleFactory)
 local RagdollController = require(script.Parent.RagdollController)
 
@@ -28,11 +29,11 @@ function DamageController.DamageVehicle(vehicle, amount)
     if remaining <= 0 then
         local seat = vehicle:FindFirstChild("DriverSeat")
         local occupant = seat and seat.Occupant
-        if occupant then
-            occupant.Sit = false
-            local character = occupant.Parent
-            RagdollController.Recover(character)
-        end
+        if occupant then occupant.Sit = false end
+        local driverId = vehicle:GetAttribute("DriverUserId")
+        local driver = type(driverId) == "number" and Players:GetPlayerByUserId(driverId)
+        local character = driver and driver.Character or (occupant and occupant.Parent)
+        if character then RagdollController.Recover(character) end
         VehicleFactory.destroy(vehicle)
     end
 end
