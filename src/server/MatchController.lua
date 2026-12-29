@@ -41,6 +41,7 @@ local function scheduleNextRound()
             player:SetAttribute("InLobby", true)
             player:SetAttribute("DriveThrottle", 0)
             player:SetAttribute("DriveSteer", 0)
+            player:SetAttribute("DriveBrake", 0)
             player:LoadCharacter()
         end
         roundResetScheduled = false
