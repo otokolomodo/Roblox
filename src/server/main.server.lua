@@ -1,31 +1,37 @@
--- Server-authoritative 3D prototype bootstrap.
--- The first pass creates a real 3D arena entirely from Roblox Parts.
+-- MadWheel first playable vertical slice: empty circular arena + one shared-physics vehicle.
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 
-local existing = Workspace:FindFirstChild("GeneratedArena")
-if existing then
-    existing:Destroy()
+local VehiclePhysics = require(script.Parent.VehiclePhysics)
+local VehicleFactory = require(script.Parent.VehicleFactory)
+
+local ARENA_RADIUS = 100
+local SPAWN_RADIUS = 48
+local SPAWN_COUNT = 8
+
+local VEHICLE_CONFIG = {
+    Name = "PrototypeRider",
+    Density = 1.15,
+    Acceleration = 34,
+    BrakingAcceleration = 48,
+    MaxSpeed = 62,
+    TurnAcceleration = 24,
+    Traction = 1.15,
+    Stability = 1,
+    Durability = 100,
+    BodyColor = Color3.fromRGB(0, 190, 220),
+}
+
+local oldArena = Workspace:FindFirstChild("GeneratedArena")
+if oldArena then
+    oldArena:Destroy()
 end
 
 local arena = Instance.new("Folder")
 arena.Name = "GeneratedArena"
 arena.Parent = Workspace
-
-local function part(name, size, position, color, material)
-    local p = Instance.new("Part")
-    p.Name = name
-    p.Size = size
-    p.Position = position
-    p.Anchored = true
-    p.TopSurface = Enum.SurfaceType.Smooth
-    p.BottomSurface = Enum.SurfaceType.Smooth
-    p.Color = color
-    p.Material = material or Enum.Material.SmoothPlastic
-    p.Parent = arena
-    return p
-end
 
 Lighting.ClockTime = 17
 Lighting.Brightness = 2
@@ -34,65 +40,118 @@ Lighting.EnvironmentSpecularScale = 0.5
 Lighting.Ambient = Color3.fromRGB(95, 105, 135)
 Lighting.OutdoorAmbient = Color3.fromRGB(120, 130, 155)
 
--- Main platform and perimeter.
-part("ArenaFloor", Vector3.new(180, 4, 180), Vector3.new(0, -2, 0),
-    Color3.fromRGB(31, 37, 54), Enum.Material.Slate)
-for _, spec in ipairs({
-    {Vector3.new(180, 18, 4), Vector3.new(0, 7, -90)},
-    {Vector3.new(180, 18, 4), Vector3.new(0, 7, 90)},
-    {Vector3.new(4, 18, 180), Vector3.new(-90, 7, 0)},
-    {Vector3.new(4, 18, 180), Vector3.new(90, 7, 0)},
-}) do
-    part("PerimeterWall", spec[1], spec[2], Color3.fromRGB(47, 57, 82), Enum.Material.Metal)
+-- A single cylinder is the entire arena: no walls, cover, ramps, or interior props.
+local arenaFloor = Instance.new("Part")
+arenaFloor.Name = "ArenaFloor"
+arenaFloor.Shape = Enum.PartType.Cylinder
+arenaFloor.Size = Vector3.new(4, ARENA_RADIUS * 2, ARENA_RADIUS * 2)
+arenaFloor.CFrame = CFrame.new(0, -2, 0) * CFrame.Angles(0, 0, math.rad(90))
+arenaFloor.Anchored = true
+arenaFloor.TopSurface = Enum.SurfaceType.Smooth
+arenaFloor.BottomSurface = Enum.SurfaceType.Smooth
+arenaFloor.Color = Color3.fromRGB(48, 52, 61)
+arenaFloor.Material = Enum.Material.Concrete
+arenaFloor.Parent = arena
+
+local spawnPositions = {}
+for index = 1, SPAWN_COUNT do
+    local angle = (index - 1) * (2 * math.pi / SPAWN_COUNT)
+    local position = Vector3.new(
+        math.cos(angle) * SPAWN_RADIUS,
+        1.1,
+        math.sin(angle) * SPAWN_RADIUS
+    )
+    local spawnCFrame = CFrame.lookAt(position, Vector3.new(0, position.Y, 0))
+    table.insert(spawnPositions, spawnCFrame)
+
+    -- Invisible spawn marker only; it has no collision and does not obstruct the arena.
+    local spawnMarker = Instance.new("SpawnLocation")
+    spawnMarker.Name = "SpawnMarker" .. index
+    spawnMarker.Size = Vector3.new(6, 1, 6)
+    spawnMarker.CFrame = CFrame.new(position.X, 0.35, position.Z)
+    spawnMarker.Anchored = true
+    spawnMarker.Transparency = 1
+    spawnMarker.CanCollide = false
+    spawnMarker.Neutral = true
+    spawnMarker.Duration = 0
+    spawnMarker.Parent = arena
 end
 
--- Central raised objective and four cover structures.
-part("CoreBase", Vector3.new(34, 3, 34), Vector3.new(0, 1, 0),
-    Color3.fromRGB(23, 29, 44), Enum.Material.Metal)
-local core = part("EnergyCore", Vector3.new(12, 16, 12), Vector3.new(0, 11, 0),
-    Color3.fromRGB(0, 220, 255), Enum.Material.Neon)
-core.Shape = Enum.PartType.Ball
-core.Size = Vector3.new(12, 12, 12)
-for _, x in ipairs({-48, 48}) do
-    for _, z in ipairs({-48, 48}) do
-        part("CoverBlock", Vector3.new(18, 12, 18), Vector3.new(x, 6, z),
-            Color3.fromRGB(67, 78, 105), Enum.Material.Concrete)
-        part("CoverCap", Vector3.new(20, 2, 20), Vector3.new(x, 13, z),
-            Color3.fromRGB(0, 190, 220), Enum.Material.Neon)
+local vehicles = {}
+
+local function destroyPlayerVehicle(player)
+    local record = vehicles[player]
+    if record then
+        VehicleFactory.destroy(record.model)
+        vehicles[player] = nil
     end
 end
 
--- Four visible spawn pads; Roblox spawns are assigned server-side.
-local spawnPositions = {
-    Vector3.new(-65, 2, 0), Vector3.new(65, 2, 0),
-    Vector3.new(0, 2, -65), Vector3.new(0, 2, 65),
-}
-for i, pos in ipairs(spawnPositions) do
-    local pad = Instance.new("SpawnLocation")
-    pad.Name = "ArenaSpawn" .. i
-    pad.Size = Vector3.new(12, 1, 12)
-    pad.Position = pos
-    pad.Anchored = true
-    pad.Neutral = true
-    pad.Duration = 0
-    pad.Color = Color3.fromRGB(0, 190, 220)
-    pad.Material = Enum.Material.Neon
-    pad.Parent = arena
-end
-
-local function placeCharacter(character)
+local function spawnPlayerVehicle(player, character)
+    local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
-    if not root then return end
-    local idx = (Players:GetPlayerFromCharacter(character) and Players:GetPlayerFromCharacter(character).UserId or 1) % #spawnPositions + 1
-    root.CFrame = CFrame.new(spawnPositions[idx] + Vector3.new(0, 5, 0))
+    if not humanoid or not root or humanoid.Health <= 0 then
+        return
+    end
+
+    destroyPlayerVehicle(player)
+
+    local spawnIndex = (player.UserId % #spawnPositions) + 1
+    local spawnCFrame = spawnPositions[spawnIndex]
+    root.CFrame = spawnCFrame * CFrame.new(0, 4, 0)
+
+    local model, seat = VehicleFactory.create(player, spawnCFrame, VEHICLE_CONFIG)
+    vehicles[player] = {
+        model = model,
+        seat = seat,
+        config = VEHICLE_CONFIG,
+    }
+
+    task.wait(0.2)
+    if humanoid.Parent and humanoid.Health > 0 and seat.Parent then
+        seat:Sit(humanoid)
+    end
+
+    humanoid.Died:Connect(function()
+        task.delay(2, function()
+            destroyPlayerVehicle(player)
+        end)
+    end)
 end
 
-Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(placeCharacter)
-end)
+local function onPlayerAdded(player)
+    player.CharacterAdded:Connect(function(character)
+        task.spawn(spawnPlayerVehicle, player, character)
+    end)
+
+    if player.Character then
+        task.spawn(spawnPlayerVehicle, player, player.Character)
+    end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(destroyPlayerVehicle)
+
 for _, player in ipairs(Players:GetPlayers()) do
-    if player.Character then task.spawn(placeCharacter, player.Character) end
-    player.CharacterAdded:Connect(placeCharacter)
+    onPlayerAdded(player)
 end
 
-print("[RobloxGame] GeneratedArena ready: 3D floor, perimeter, cover, energy core, and spawn pads.")
+RunService.Heartbeat:Connect(function()
+    for player, record in pairs(vehicles) do
+        if record.model.Parent and record.seat.Parent then
+            VehiclePhysics.applyDrive(record.model, record.seat, record.config)
+        end
+
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        if root and humanoid and humanoid.Health > 0 then
+            local flatPosition = Vector3.new(root.Position.X, 0, root.Position.Z)
+            if flatPosition.Magnitude > ARENA_RADIUS + 2 or root.Position.Y < -25 then
+                humanoid.Health = 0
+            end
+        end
+    end
+end)
+
+print("[MadWheel] Flat circular arena and shared-physics prototype vehicles are ready.")
