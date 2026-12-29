@@ -195,6 +195,7 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn('wheel.CanCollide = not isPreview', factory)
         self.assertIn('wheel.Massless = false', factory)
         self.assertIn('hinge:SetAttribute("WheelRadius", wheelRadius)', factory)
+        self.assertNotIn("local wheelY = wheelRadius", factory)
         self.assertIn('hinge:GetAttribute("WheelRadius")', physics)
         self.assertNotIn('"LargeWheel"', factory)
         self.assertIn("hinge.AngularVelocity = targetWheelSpeed", physics)
