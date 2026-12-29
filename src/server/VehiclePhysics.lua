@@ -66,7 +66,13 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     end
 
     -- Up cross world-up produces the restoring roll/pitch torque axis.
+    local uprightDot = chassis.CFrame.UpVector:Dot(Vector3.yAxis)
     local uprightAxis = chassis.CFrame.UpVector:Cross(Vector3.yAxis)
+    if uprightDot < -0.95 then
+        -- The cross product is zero at exactly 180 degrees; choose a roll axis
+        -- so a fully inverted vehicle can still right itself.
+        uprightAxis = chassis.CFrame.RightVector
+    end
     local stabilityTorque = uprightAxis * mass * config.Stability * 16
         - chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5
     steeringTorque.Torque = stabilityTorque
