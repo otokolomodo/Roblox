@@ -72,7 +72,7 @@ RunService.RenderStepped:Connect(function(dt)
     if accumulator < 0.08 then return end
     accumulator = 0
     local throttle = held.gas and 1 or (held.reverse and -1 or 0)
-    local steer = (held.right and 1 or 0) - (held.left and 1 or 0)
+    local steer = (held.left and 1 or 0) - (held.right and 1 or 0)
     local brake = held.brake and 1 or 0
     remote:FireServer(throttle, steer, brake)
 end)
