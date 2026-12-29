@@ -1,5 +1,6 @@
 -- Creates the shared physical chassis and four-corner suspension for every vehicle.
 local VehicleFactory = {}
+local weldParts
 
 local AssetService = game:GetService("AssetService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -105,7 +106,7 @@ local function attachCreatorStoreVisual(model, chassis, config)
 end
 
 
-local function weldParts(root, part)
+weldParts = function(root, part)
     local weld = Instance.new("WeldConstraint")
     weld.Part0 = root
     weld.Part1 = part
