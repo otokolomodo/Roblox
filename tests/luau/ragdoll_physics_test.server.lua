@@ -219,35 +219,64 @@ end
 expect(minY > -2.5, "Ragdoll body fell through the test floor")
 
 local driveBody = lowerTorso
-local driveAttachment = Instance.new("Attachment")
-driveAttachment.Name = "MW_PhysicsTestDriveAttachment"
-driveAttachment.Parent = driveBody
-local driveForce = Instance.new("VectorForce")
-driveForce.Name = "MW_PhysicsTestDriveForce"
-driveForce.Attachment0 = driveAttachment
-driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
-driveForce.ApplyAtCenterOfMass = true
-driveForce.Parent = driveBody
+local driveBodies = {}
+local seenAssemblies = {}
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") and item ~= root and item.Name ~= "MW_RagdollFootCollider"
+        and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
+        local assembly = item.AssemblyRootPart or item
+        if not seenAssemblies[assembly] then
+            seenAssemblies[assembly] = true
+            table.insert(driveBodies, assembly)
+        end
+    end
+end
+local driveMass = 0
+for _, body in ipairs(driveBodies) do
+    driveMass += body.AssemblyMass
+end
+print(string.format("[PHYSICS TEST] Drive assemblies=%d totalMass=%.2f", #driveBodies, driveMass))
+
+local driveForces = {}
+for _, body in ipairs(driveBodies) do
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "MW_PhysicsTestDriveAttachment"
+    attachment.Parent = body
+    local force = Instance.new("VectorForce")
+    force.Name = "MW_PhysicsTestDriveForce"
+    force.Attachment0 = attachment
+    force.RelativeTo = Enum.ActuatorRelativeTo.World
+    force.ApplyAtCenterOfMass = true
+    force.Parent = body
+    table.insert(driveForces, {body = body, attachment = attachment, force = force})
+end
+
 local driveStartX = driveBody.Position.X
 local driveStartedAt = os.clock()
 while os.clock() - driveStartedAt < 0.8 do
-    local velocity = driveBody.AssemblyLinearVelocity
-    local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
-    local target = Vector3.new(22, 0, 0)
-    local acceleration = (target - horizontal) * 12
-    local force = Vector3.new(acceleration.X, 0, acceleration.Z) * driveBody.AssemblyMass
-    if force.Magnitude > 45000 then force = force.Unit * 45000 end
-    driveForce.Force = force
+    for _, drive in ipairs(driveForces) do
+        local velocity = drive.body.AssemblyLinearVelocity
+        local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+        local target = Vector3.new(22, 0, 0)
+        local acceleration = (target - horizontal) * 12
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * drive.body.AssemblyMass
+        if force.Magnitude > 45000 then force = force.Unit * 45000 end
+        drive.force.Force = force
+    end
     RunService.Heartbeat:Wait()
 end
 local driveDistance = driveBody.Position.X - driveStartX
-print(string.format("[PHYSICS TEST] Physical drive displacement: %.2f studs", driveDistance))
-driveForce:Destroy()
-driveAttachment:Destroy()
-expect(driveDistance > 2, "Ragdoll did not translate under the configured horizontal drive force")
+print(string.format("[PHYSICS TEST] Distributed physical drive displacement: %.2f studs", driveDistance))
+for _, drive in ipairs(driveForces) do
+    drive.force:Destroy()
+    drive.attachment:Destroy()
+end
+expect(driveDistance > 2, "Ragdoll did not translate under distributed horizontal drive force")
 
 local jumpStartY = driveBody.Position.Y
-driveBody:ApplyImpulse(Vector3.new(0, driveBody.AssemblyMass * 42, 0))
+for _, body in ipairs(driveBodies) do
+    body:ApplyImpulse(Vector3.new(0, body.AssemblyMass * 42, 0))
+end
 task.wait(0.25)
 local jumpRise = driveBody.Position.Y - jumpStartY
 print(string.format("[PHYSICS TEST] Physical jump rise: %.2f studs", jumpRise))
