@@ -92,6 +92,8 @@ local function spawnPlayerVehicle(player, character)
     if not CombatController.IsValidWeapon(weaponName) then weaponName = "DualSwords" end
 
     local config = VehicleDefinitions.get(vehicleName)
+    humanoid.MaxHealth = 100
+    humanoid.Health = 100
     local spawnIndex = (player.UserId % #spawnPositions) + 1
     local spawnCFrame = spawnPositions[spawnIndex]
     root.CFrame = spawnCFrame * CFrame.new(0, 4, 0)
