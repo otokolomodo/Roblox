@@ -37,11 +37,11 @@ local function scheduleNextRound()
         Workspace:SetAttribute("MatchState", "WaitingForPlayers")
         Workspace:SetAttribute("MatchWinnerUserId", nil)
         for _, player in ipairs(Players:GetPlayers()) do
-            local character = player.Character
-            local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-            if not humanoid or humanoid.Health <= 0 then
-                player:LoadCharacter()
-            end
+            player:SetAttribute("PendingMatch", false)
+            player:SetAttribute("InLobby", true)
+            player:SetAttribute("DriveThrottle", 0)
+            player:SetAttribute("DriveSteer", 0)
+            player:LoadCharacter()
         end
         roundResetScheduled = false
     end)
