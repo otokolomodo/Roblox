@@ -132,7 +132,12 @@ end
 
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
-    if attachCreatorStoreVisual(model, chassis, config) then return end
+    if CREATOR_STORE_ASSETS[name] then
+        if not attachCreatorStoreVisual(model, chassis, config) then
+            warn("[MadWheel] Visual asset unavailable for " .. name .. "; procedural placeholder intentionally disabled.")
+        end
+        return
+    end
     if name == "Trash Can" then
         -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
         makeVisualPart(model, chassis, "DumpsterBody", Vector3.new(5.7, 3.2, 5.4), Vector3.new(0, 1.65, 0), config.BodyColor, Enum.Material.Metal)
