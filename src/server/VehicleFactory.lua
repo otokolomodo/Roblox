@@ -295,7 +295,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local configObject = Instance.new("ObjectValue")
     configObject.Name = "Config"
     local configFolder = ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("RaycerConfigs")
-    local configModuleName = config.DisplayName:gsub("%s+", "")
+    local configModuleName = config.DisplayName == "Trash Can" and "Dumpster" or config.DisplayName:gsub("%s+", "")
     configObject.Value = configFolder:FindFirstChild(configModuleName)
     assert(configObject.Value and configObject.Value:IsA("ModuleScript"),
         "Missing Raycer tune for " .. config.DisplayName)
