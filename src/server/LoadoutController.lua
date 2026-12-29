@@ -2,6 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local VehicleDefinitions = require(script.Parent.VehicleDefinitions)
 local CombatController = require(script.Parent.CombatController)
+local Workspace = game:GetService("Workspace")
+local lastSelectionAt = {}
 
 local LoadoutController = {}
 
@@ -14,9 +16,13 @@ function LoadoutController.Init()
     end
 
     event.OnServerEvent:Connect(function(player, vehicleName, weaponName)
+        local now = os.clock()
+        if now - (lastSelectionAt[player] or 0) < 3 then return end
+        if Workspace:GetAttribute("MatchState") == "Active" then return end
         if not VehicleDefinitions.isValid(vehicleName) or not CombatController.IsValidWeapon(weaponName) then
             return
         end
+        lastSelectionAt[player] = now
 
         player:SetAttribute("SelectedVehicle", vehicleName)
         player:SetAttribute("SelectedWeapon", weaponName)
