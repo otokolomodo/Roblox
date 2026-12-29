@@ -70,8 +70,10 @@ class CombatTests(unittest.TestCase):
         self.assertIn("OnServerEvent", server)
         self.assertIn("FireServer", client)
         self.assertIn("VehicleDefinitions", server)
-        self.assertIn("DualSwords", server)
-        self.assertIn("Lasso", server)
+        combat = read_source(SERVER / "CombatController.lua")
+        self.assertIn("CombatController.IsValidWeapon", server)
+        self.assertIn("DualSwords", combat)
+        self.assertIn("Lasso", combat)
 
 
 class SkillAndMatchTests(unittest.TestCase):
@@ -86,7 +88,7 @@ class SkillAndMatchTests(unittest.TestCase):
     def test_match_eliminates_on_hp_or_out_of_bounds_and_tracks_winner(self):
         source = read_source(SERVER / "MatchController.lua")
         self.assertIn("Humanoid.Died", source)
-        self.assertIn("ARENA_RADIUS", source)
+        self.assertIn("arenaRadius", source)
         self.assertIn("LastSurvivor", source)
 
 
