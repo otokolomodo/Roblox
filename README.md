@@ -23,18 +23,18 @@ Target experience:
 - Raycer owns suspension, tire forces, steering, acceleration, braking, reverse, and wheel animation. MadWheel does not run a second custom vehicle solver.
 - Each vehicle has a dedicated Raycer tune for speed, reverse, acceleration, braking, steering, grip, slip, and suspension response. MadWheel Drift, Turbo, Water Spill, and Wheelie Guard modify Raycer runtime parameters/forces without introducing another chassis solver.
 - Raycer assigns the vehicle assembly to its seated driver for responsive client-side physics; multiplayer collision and lasso stability require live two-player validation.
-- Roll/pitch stabilization no longer damps yaw rotation, fully inverted chassis receive a recovery torque, and coasting has light rolling resistance.
+- Raycer owns the complete arcade tire/suspension solver. Automatic flip recovery is disabled in the six tune modules so rollover remains part of the combat physics.
 - Wheelie Guard requires grounded rear wheels and uses bounded lift torque; Lawnmower Jump requires an upright chassis and at least three grounded tires.
 - Water Spill drops behind the vehicle at floor level and temporarily reduces an opponent's tire grip. Turbo uses the drivetrain instead of a destabilizing chassis impulse.
-- Driver ragdoll limbs are excluded from chassis self-collision; accessories are massless/non-collidable. Own-vehicle contact does not self-damage the driver, while vehicle collision damage is detected from tires as well as the chassis.
+- Driver ragdoll limbs are excluded from the Raycer collision hull; accessories are massless/non-collidable. Own-vehicle contact does not self-damage the driver, and vehicle-to-vehicle damage is detected from the Raycer hull.
 - All six vehicles use Raycer’s four-wheel model contract. Wheel geometry and handling are configured per vehicle; the chassis solver remains the same.
 - Raycer reads one 2D left-thumbstick input for forward/reverse and steering, with WASD on desktop. Camera Lock is a separate optional toggle; no separate mobile gas/brake/steering buttons are shown.
-- Spawn height is derived from chassis and wheel geometry. Driver mount offsets were lowered to reduce the combined vehicle/ragdoll center of mass.
+- Wheel centers are placed at their configured tire radius above the arena floor. The Raycer collision hull is built from the body footprint and visual shell.
 - Trash Can gameplay placeholder is a rectangular dumpster silhouette; final Creator Store/model art remains deferred.
-- The driver is mounted to the chassis immediately on Play; Motor6D joints are replaced by physical ball-socket joints without a standing transition.
+- The driver is seated in Raycer's VehicleSeat immediately on Play; the seat weld remains while Motor6D joints are replaced by physical ball-socket joints.
 - Ragdoll is persistent: vehicle destruction releases the chassis mount only. BallSocketConstraints remain active, Humanoid stays in Physics/PlatformStand, and GettingUp is disabled. A surviving driver does not snap upright or recover Motor6D animation.
 - Round reset returns players to the lobby.
-- Vehicle models now have more volume and distinct components, but this is still an intermediate procedural art pass.
+- Creator Store visual models are loaded as sanitized body shells, with procedural fallbacks. Their exact in-game scale/placement still requires runtime review.
 
 ## Vehicle art direction
 
@@ -42,10 +42,11 @@ Final vehicles must have coherent 3D volume, recognizable silhouettes, layered m
 
 ## Current vehicle engineering checkpoint
 
-- Vehicle foundation rework is in progress on `feature/madwheel-release-candidate`; it has not been published.
-- The wheel system is now modeled as four powered tire assemblies with independent vertical travel, spring preload/damping, front steering pivots, per-vehicle wheel radii, tire friction, coasting, braking, and speed limiting.
-- The latest candidate build passed all 23 structural tests and Rojo place validation in [run #52521688628](https://github.com/otokolomodo/Roblox/actions/runs/52521688628).
-- This remains structural/build evidence only; it cannot validate live Roblox constraint solving, traction, braking, steering, or ragdoll stability.
+- Raycer is the single vehicle physics framework on `feature/madwheel-release-candidate`; the custom `VehiclePhysics.lua` solver was removed.
+- Six Raycer tune modules define vehicle-specific speed, acceleration, steering, grip, and suspension.
+- Final source build and structural tests passed in [run #52566444937](https://github.com/otokolomodo/Roblox/actions/runs/52566444937).
+- Roblox accepted unpublished Saved place version 11 in [run #52566445090](https://github.com/otokolomodo/Roblox/actions/runs/52566445090). The candidate has not been published.
+- The source/build checks do not prove live Roblox physics. VehicleSeat occupancy after ragdoll conversion, mobile joystick feel, suspension contact, collisions, and lasso still require live testing.
 
 ## External gameplay and physics references
 
