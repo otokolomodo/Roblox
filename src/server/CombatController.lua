@@ -118,17 +118,34 @@ function CombatController.Equip(player, character, weaponName)
     character:SetAttribute("WeaponLoadout", weaponName)
 end
 
+local function isActiveDriver(player, record)
+    if not player or player.Parent == nil or player:GetAttribute("InLobby") == true then
+        return false
+    end
+    if player:GetAttribute("VehicleDestroyed") == true or (player:GetAttribute("DriverHP") or 100) <= 0 then
+        return false
+    end
+    local model = record and record.model
+    local chassis = model and model.Parent and model.PrimaryPart
+    if not chassis or model:GetAttribute("DriverUserId") ~= player.UserId then
+        return false
+    end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    return humanoid ~= nil and humanoid.Health > 0
+end
+
 local function nearestOpponent(player, vehicles)
     local ownRecord = vehicles[player]
-    local ownChassis = ownRecord and ownRecord.model and ownRecord.model.PrimaryPart
-    if not ownChassis then
+    if not isActiveDriver(player, ownRecord) then
         return nil
     end
-
+    local ownChassis = ownRecord.model.PrimaryPart
     local nearest, nearestDistance
     for otherPlayer, record in pairs(vehicles) do
-        if otherPlayer ~= player and record.model and record.model.Parent and record.model.PrimaryPart then
-            local distance = (record.model.PrimaryPart.Position - ownChassis.Position).Magnitude
+        if otherPlayer ~= player and isActiveDriver(otherPlayer, record) then
+            local targetChassis = record.model.PrimaryPart
+            local distance = (targetChassis.Position - ownChassis.Position).Magnitude
             if distance <= 65 and (not nearestDistance or distance < nearestDistance) then
                 nearest = record.model
                 nearestDistance = distance
@@ -145,11 +162,14 @@ function CombatController.TryLasso(player, vehicles)
     end
 
     local ownRecord = vehicles[player]
+    if not isActiveDriver(player, ownRecord) then
+        return false
+    end
     local target = nearestOpponent(player, vehicles)
-    local ownModel = ownRecord and ownRecord.model
-    local ownChassis = ownModel and ownModel.PrimaryPart
+    local ownModel = ownRecord.model
+    local ownChassis = ownModel.PrimaryPart
     local targetChassis = target and target.PrimaryPart
-    if not ownChassis or not targetChassis then
+    if not targetChassis then
         return false
     end
 
@@ -166,21 +186,22 @@ function CombatController.TryLasso(player, vehicles)
     rope.Attachment0 = a0
     rope.Attachment1 = a1
     local distance = (ownChassis.Position - targetChassis.Position).Magnitude
-    rope.Length = math.max(12, math.min(65, distance * 0.55))
+    rope.Length = math.max(12, math.min(65, distance * 0.8))
     rope.Visible = true
     rope.Thickness = 0.12
     rope.Parent = ownChassis
 
-    -- Equal and opposite impulse; masses and traction decide who moves farther.
-    local direction = (targetChassis.Position - ownChassis.Position).Unit
-    local impulse = direction * math.min(ownChassis.AssemblyMass, targetChassis.AssemblyMass) * 5
-    ownChassis:ApplyImpulse(impulse)
-    targetChassis:ApplyImpulse(-impulse)
+    -- Equal and opposite impulse; the lighter vehicle receives the larger
+    -- velocity change while both vehicles receive the same momentum change.
+    local direction = targetChassis.Position - ownChassis.Position
+    if direction.Magnitude > 0.001 then
+        local impulse = direction.Unit * math.min(ownChassis.AssemblyMass, targetChassis.AssemblyMass) * 5
+        ownChassis:ApplyImpulse(impulse)
+        targetChassis:ApplyImpulse(-impulse)
+    end
 
     task.delay(8, function()
-        if rope.Parent then
-            rope:Destroy()
-        end
+        if rope.Parent then rope:Destroy() end
         if a0.Parent then a0:Destroy() end
         if a1.Parent then a1:Destroy() end
     end)
