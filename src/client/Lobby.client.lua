@@ -160,13 +160,15 @@ local function updateLobbyCamera()
     local slotX = player:GetAttribute("LobbySlotX") or 0
     camera.CameraType = Enum.CameraType.Scriptable
     camera.FieldOfView = 55
-    camera.CFrame = CFrame.lookAt(Vector3.new(slotX, 11, 236), Vector3.new(slotX, 5, 260))
+    camera.CFrame = CFrame.lookAt(Vector3.new(slotX, 9, 236), Vector3.new(slotX, 4.2, 260))
 end
 
 local function refreshState()
     local inLobby = player:GetAttribute("InLobby") == true
     gui.Enabled = inLobby
     if inLobby then
+        playButton.Active = true
+        playButton.Text = "PLAY  ▶"
         updateLobbyCamera()
     else
         camera.CameraType = Enum.CameraType.Custom
