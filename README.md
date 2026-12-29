@@ -39,6 +39,20 @@ Final vehicles must have coherent 3D volume, recognizable silhouettes, layered m
 - The wheel system is now modeled as four powered tire assemblies with independent vertical travel, spring damping, and per-vehicle wheel radii.
 - The CI test suite is being updated to match this architecture. Passing CI remains structural/build evidence only; it cannot validate live Roblox constraint solving, traction, braking, steering, or ragdoll stability.
 
+## External gameplay and physics references
+
+These are design references, not systems to copy wholesale:
+- [Ragdoll Alley: Physics Mayhem](https://www.roblox.com/games/75918354176989/Ragdoll-Alley-Physics-Mayhem) — active ragdoll reactions, vehicle collision damage, and parts detaching after crashes.
+- [Ragdoll Crash Test](https://www.roblox.com/games/112885305588073/Ragdoll-Crash-Test) — passenger ragdoll response and crash-test feedback.
+- [Ragdoll Roadkill](https://www.roblox.com/games/140217428224273/RAGDOLL-ROADKILL) — asymmetric driver-versus-runner round structure.
+- [Real Car Damage](https://www.roblox.com/games/111625764635472/Real-Car-Damage) — crash deformation and physical vehicle damage.
+- [Car Suspension Test](https://www.roblox.com/games/7237211637/Car-Suspension-Test) — suspension behavior and driving feel.
+
+Roblox implementation references:
+- [HingeConstraint](https://create.roblox.com/docs/reference/engine/classes/HingeConstraint) — powered wheel axles and steering pivots.
+- [PrismaticConstraint](https://create.roblox.com/docs/reference/engine/classes/PrismaticConstraint) — constrained vertical suspension travel.
+- [SpringConstraint](https://create.roblox.com/docs/reference/engine/classes/SpringConstraint) — spring preload and damping.
+
 ## Verification boundary
 
 - CI proves the structural test suite passes and Rojo assembles a valid place file. It does **not** prove live Roblox physics, ragdoll, UI, or mobile behavior.
