@@ -149,6 +149,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_RagdollFootCollider', source)
         self.assertIn('Instance.new("WeldConstraint")', source)
         self.assertIn('addFootCollider(character, foot)', source)
+        self.assertLess(source.index('addFootCollider(character, foot)'), source.index('local collidableBodyPartCount = 0'))
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
