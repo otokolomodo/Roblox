@@ -4,7 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
@@ -56,9 +56,18 @@ RunService.RenderStepped:Connect(function(dt)
     end
 end)
 
-UserInputService.JumpRequest:Connect(function()
-    local character = player.Character
-    if character and character:GetAttribute("MadWheelRagdoll") then
-        inputEvent:FireServer("jump")
+local function onJumpAction(_, inputState)
+    if inputState == Enum.UserInputState.Begin then
+        local character = player.Character
+        if character and character:GetAttribute("MadWheelRagdoll") then
+            inputEvent:FireServer("jump")
+        end
     end
-end)
+    return Enum.ContextActionResult.Sink
+end
+
+-- Humanoid jump is disabled because the Humanoid state machine is off.
+-- Bind our own touch button so mobile players still have a reliable jump input.
+ContextActionService:BindAction("MadWheelJump", onJumpAction, true, Enum.KeyCode.Space)
+ContextActionService:SetTitle("MadWheelJump", "JUMP")
+ContextActionService:SetPosition("MadWheelJump", UDim2.new(1, -105, 1, -175))
