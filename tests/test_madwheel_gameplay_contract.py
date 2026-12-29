@@ -227,7 +227,9 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         self.assertIn("uprightAxis = chassis.CFrame.RightVector", physics)
         self.assertIn("tiltAngularVelocity * mass * config.Stability * 1.5", physics)
         self.assertIn('mass * 22', skill)
-        self.assertIn('ground.Instance.Name ~= "ArenaFloor"', skill)
+        self.assertIn('ground.Instance.Name == "ArenaFloor"', skill)
+        self.assertIn("if groundedWheels < 3 then return end", skill)
+        self.assertIn("chassis.CFrame.UpVector:Dot(Vector3.yAxis) < 0.6", skill)
         self.assertNotIn('mass * 72', skill)
 
     def test_vehicle_chassis_are_low_profile_for_stability(self):
