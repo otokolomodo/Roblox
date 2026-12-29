@@ -1,5 +1,6 @@
 -- Server-authoritative vehicle abilities with per-player cooldowns.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local SkillController = {}
@@ -58,17 +59,33 @@ local function useWaterSpill(player, chassis)
     end)
 end
 
+local function isActiveDriver(player, record)
+    if not player or player.Parent ~= Players
+        or player:GetAttribute("InLobby") == true
+        or player:GetAttribute("VehicleDestroyed") == true
+        or (player:GetAttribute("DriverHP") or 100) <= 0 then
+        return false
+    end
+    local model = record and record.model
+    local chassis = model and model.Parent and model.PrimaryPart
+    if not chassis or model:GetAttribute("DriverUserId") ~= player.UserId then
+        return false
+    end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    return humanoid ~= nil and humanoid.Health > 0
+end
+
 function SkillController.Init(vehicles)
     local event = createEvent()
     event.OnServerEvent:Connect(function(player)
         local record = vehicles[player]
-        local model = record and record.model
-        local config = record and record.config
-        local chassis = model and model.PrimaryPart
+        if not isActiveDriver(player, record) then return end
+        local model = record.model
+        local config = record.config
+        local chassis = model.PrimaryPart
         local skill = config and config.Skill
-        if not model or not chassis or not skill then
-            return
-        end
+        if not skill then return end
 
         local now = os.clock()
         if now < (cooldownUntil[player] or 0) then
@@ -127,6 +144,9 @@ function SkillController.Init(vehicles)
             model:SetAttribute("DriftUntil", now + 6)
             cooldownUntil[player] = now + 14
         end
+    end)
+    Players.PlayerRemoving:Connect(function(player)
+        cooldownUntil[player] = nil
     end)
 end
 
