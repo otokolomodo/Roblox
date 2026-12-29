@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+local player = Players.LocalPlayer
 local defaultControls
 local controlsDisabled = false
 
@@ -17,8 +18,6 @@ task.spawn(function()
         defaultControls = module:GetControls()
     end
 end)
-
-local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("DriveVehicle")
 local gui = Instance.new("ScreenGui")
 gui.Name = "MadWheelVehicleControls"
