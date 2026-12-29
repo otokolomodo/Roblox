@@ -5,3 +5,5 @@ Approved by user for publication of arena + ragdoll-only Version 13.
 Approved by user: publish latest full-body physics ragdoll candidate, saved Roblox Version 14.
 
 Approved by user on 2026-12-30: publish tested build candidate commit 586de978af419850bccf26539b8046dff043c369 (physical ragdoll AJU handling + mobile thumbstick drive). Build run #52572100647 passed; runtime behavior remains unverified.
+
+Approved by user on 2026-12-30: publish current feature/madwheel-release-candidate HEAD b1a0deb5db005b69b763763fd03aa7b89904df2b to Roblox place 131714220255648.
