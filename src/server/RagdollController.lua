@@ -12,7 +12,7 @@ local function jointLimits(name)
     return 150, -140, 140
 end
 
-local function addFootCollider(character, foot, lowerLeg)
+local function addFootCollider(character, foot)
     local collider = Instance.new("Part")
     collider.Name = "MW_RagdollFootCollider"
     collider.Size = Vector3.new(
@@ -178,15 +178,11 @@ function RagdollController.EnableRagdoll(character)
 
     -- R15 foot BaseParts are very thin. Add welded, massless contact colliders
     -- so fast ragdoll falls cannot tunnel through the arena floor.
-    for _, pair in ipairs({
-        {"LeftFoot", "LeftLowerLeg"},
-        {"RightFoot", "RightLowerLeg"},
-    }) do
-        local foot = character:FindFirstChild(pair[1])
-        local lowerLeg = character:FindFirstChild(pair[2])
+    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
+        local foot = character:FindFirstChild(footName)
         if foot and foot:IsA("BasePart") then
             if foot.CanCollide then collidableBodyPartCount -= 1 end
-            addFootCollider(character, foot, lowerLeg)
+            addFootCollider(character, foot)
         end
     end
 
