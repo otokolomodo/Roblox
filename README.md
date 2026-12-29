@@ -8,7 +8,7 @@ Target experience:
 
 - Live Roblox place: **Published Version 3** (the original arena/vehicle prototype), confirmed by Roblox in [GitHub Actions run #52493186494](https://github.com/otokolomodo/Roblox/actions/runs/52493186494).
 - Current gameplay implementation: integrated in source and verified by CI in [Build run #52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760).
-- The new gameplay candidate has **not yet been uploaded**. Future uploads use `versionType=Saved` and remain unpublished until separately approved.
+- The new gameplay candidate is saved as **Roblox Version 4 (unpublished)**, confirmed by [Save run #52495187392](https://github.com/otokolomodo/Roblox/actions/runs/52495187392). Its build passed in [run #52495187317](https://github.com/otokolomodo/Roblox/actions/runs/52495187317). It does not replace live Version 3.
 
 ## Implemented gameplay systems
 
