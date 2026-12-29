@@ -298,8 +298,8 @@ function RagdollController.ApplySpawnCollapse(character, seed)
     end
 
     local mass = pelvis.AssemblyMass
-    pelvis:ApplyImpulse(linearDirection.Unit * mass * 1.5)
-    pelvis:ApplyAngularImpulse(angularAxis.Unit * mass * 2)
+    pelvis:ApplyImpulse(linearDirection.Unit * mass * 2.5)
+    pelvis:ApplyAngularImpulse(angularAxis.Unit * mass * 20)
     character:SetAttribute("MadWheelSpawnCollapse", true)
     return true
 end
