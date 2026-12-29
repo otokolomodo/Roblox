@@ -138,7 +138,8 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local halfWheelX = config.ChassisSize.X * 0.48
     local halfWheelZ = config.ChassisSize.Z * 0.36
     local springStiffness = config.Mass * workspace.Gravity / 0.6
-    local springDamping = 2 * math.sqrt(springStiffness * config.Mass / 4) * 0.85
+    -- Slightly over-critical damping reduces repeated chassis bounce after impacts.
+    local springDamping = 2 * math.sqrt(springStiffness * config.Mass / 4) * 1.1
     for _, corner in ipairs({
         {name = "FL", x = -halfWheelX, z = -halfWheelZ},
         {name = "FR", x = halfWheelX, z = -halfWheelZ},
@@ -231,6 +232,15 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CFrame = carrier.CFrame
         wheel.Parent = model
 
+        -- The support platform is for the driver's ragdoll, never a tire stop.
+        -- Large wheelchair rear tires otherwise overlap its footprint and can
+        -- repeatedly kick the suspension when the chassis rolls or compresses.
+        local supportNoCollision = Instance.new("NoCollisionConstraint")
+        supportNoCollision.Name = "NoSeatSupportTireCollision_" .. corner.name
+        supportNoCollision.Part0 = seatSupport
+        supportNoCollision.Part1 = wheel
+        supportNoCollision.Parent = model
+
         local chassisNoCollision = Instance.new("NoCollisionConstraint")
         chassisNoCollision.Name = "NoChassisTireCollision_" .. corner.name
         chassisNoCollision.Part0 = chassis
@@ -306,7 +316,8 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hinge:SetAttribute("WheelRadius", wheelRadius)
         local drivenWheelCount = isWheelchair and 2 or 4
         hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / drivenWheelCount * 1.1, 250)
-        hinge.MotorMaxAcceleration = 120
+        -- Avoid snapping a light wheel to its target angular speed in one frame.
+        hinge.MotorMaxAcceleration = 45
         hinge.Parent = carrier
 
         local hub = Instance.new("Part")
