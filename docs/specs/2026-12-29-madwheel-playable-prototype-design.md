@@ -1,7 +1,7 @@
 # MadWheel Playable Prototype — Design Specification
 
 Date: 2026-12-29
-Status: Gameplay systems implemented in source; CI build passes; Android gameplay verification pending
+Status: Gameplay systems implemented; CI passes; Saved Version 4 uploaded unpublished; Android gameplay verification pending
 Project: `otokolomodo/Roblox`
 Experience: MadWheel (Universe `8742343483`, Place `131714220255648`)
 
@@ -158,4 +158,4 @@ These are implementation details to resolve in the implementation plan, not bloc
 
 The source implementation now includes all six vehicle definitions and abilities, shared mass-aware drive/braking/lateral-grip/suspension/stability physics, separate driver HP and vehicle durability, ragdoll and on-foot recovery, impact damage, physical melee props, lasso tether, server-validated loadout selection, mobile skill/lasso controls, HP/durability HUD, and FFA round lifecycle.
 
-CI run [#52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760) passed the structural gameplay tests and Rojo place build. This does not establish runtime behavior. The implementation candidate still needs to be uploaded as an unpublished Saved version and tested on Roblox Android. Published Version 3 remains the live release until the user explicitly approves another publication.
+CI run [#52495045760](https://github.com/otokolomodo/Roblox/actions/runs/52495045760) passed the structural gameplay tests and Rojo place build. The final candidate build passed in [run #52495187317](https://github.com/otokolomodo/Roblox/actions/runs/52495187317), then Roblox accepted unpublished Saved Version 4 in [run #52495187392](https://github.com/otokolomodo/Roblox/actions/runs/52495187392). This does not establish runtime behavior. Android gameplay testing and tuning remain pending. Published Version 3 remains the live release until the user explicitly approves another publication.
