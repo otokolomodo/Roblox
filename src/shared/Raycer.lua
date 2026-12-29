@@ -17,6 +17,7 @@ Raycer.__index = Raycer
 
 const CollectionService = game:GetService("CollectionService")
 const Players = game:GetService("Players")
+const UserInputService = game:GetService("UserInputService")
 const RunService = game:GetService("RunService")
 
 const DefaultConfig = require(script.DefaultConfig)
@@ -517,6 +518,14 @@ end
 
 --- Reads the driver's throttle and steering, each from -1 to 1.
 local function readDriveInput(input: DriveInput): (number, number)
+	local player = Players.LocalPlayer
+	if UserInputService.TouchEnabled then
+		-- MadWheel's single on-screen joystick writes local-only axis attributes.
+		-- Keep the Raycer physics/input pipeline; this is only its touch adapter.
+		local throttle = player:GetAttribute("MadWheelTouchY") or 0
+		local steer = player:GetAttribute("MadWheelTouchX") or 0
+		return math.clamp(throttle, -1, 1), math.clamp(steer, -1, 1)
+	end
 	const drive: Vector2 = input.drive:GetState()
 	const throttle = drive.Y + isHeld(input.accelerate) - isHeld(input.brake)
 	const steer = drive.X + isHeld(input.right) - isHeld(input.left)
