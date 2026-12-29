@@ -267,4 +267,41 @@ function RagdollController.EnableRagdoll(character)
     return true
 end
 
+function RagdollController.ApplySpawnCollapse(character, seed)
+    if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
+        return false
+    end
+
+    local pelvis = character:FindFirstChild("LowerTorso")
+        or character:FindFirstChild("Torso")
+        or character:FindFirstChild("UpperTorso")
+    if not pelvis or not pelvis:IsA("BasePart") or pelvis.Anchored then
+        return false
+    end
+
+    local random = Random.new(seed or 1)
+    local linearDirection = Vector3.new(
+        random:NextNumber(-1, 1),
+        0,
+        random:NextNumber(-1, 1)
+    )
+    local angularAxis = Vector3.new(
+        random:NextNumber(-1, 1),
+        random:NextNumber(-0.25, 0.25),
+        random:NextNumber(-1, 1)
+    )
+    if linearDirection.Magnitude < 0.01 then
+        linearDirection = Vector3.xAxis
+    end
+    if angularAxis.Magnitude < 0.01 then
+        angularAxis = Vector3.zAxis
+    end
+
+    local mass = pelvis.AssemblyMass
+    pelvis:ApplyImpulse(linearDirection.Unit * mass * 1.5)
+    pelvis:ApplyAngularImpulse(angularAxis.Unit * mass * 2)
+    character:SetAttribute("MadWheelSpawnCollapse", true)
+    return true
+end
+
 return RagdollController
