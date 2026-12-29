@@ -11,9 +11,16 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     if not driveForce or not steeringTorque then return end
 
     local mass = math.max(chassis.AssemblyMass, 1)
-    local forward = chassis.CFrame.LookVector
+    local look = chassis.CFrame.LookVector
+    local forward = Vector3.new(look.X, 0, look.Z)
+    if forward.Magnitude < 0.05 then
+        forward = Vector3.new(0, 0, -1)
+    else
+        forward = forward.Unit
+    end
     local velocity = chassis.AssemblyLinearVelocity
-    local forwardSpeed = velocity:Dot(forward)
+    local planarVelocity = Vector3.new(velocity.X, 0, velocity.Z)
+    local forwardSpeed = planarVelocity:Dot(forward)
     local throttle = math.clamp(player:GetAttribute("DriveThrottle") or 0, -1, 1)
     local steer = math.clamp(player:GetAttribute("DriveSteer") or 0, -1, 1)
     local brake = math.clamp(player:GetAttribute("DriveBrake") or 0, 0, 1)
@@ -33,7 +40,7 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     local motorThrottle = brake > 0 and 0 or throttle
     local speedLimited = math.abs(forwardSpeed) >= maxSpeed and throttle * forwardSpeed > 0
     if speedLimited then motorThrottle = 0 end
-    local lateralVelocity = velocity - forward * forwardSpeed
+    local lateralVelocity = planarVelocity - forward * forwardSpeed
     local lateralGrip = slippery and 0.12 or (drifting and 0.35 or 2.2)
     local lateralForce = -lateralVelocity * mass * lateralGrip
     if lateralForce.Magnitude > tractionLimit then lateralForce = lateralForce.Unit * tractionLimit end
