@@ -22,8 +22,9 @@ local function configureCharacter(character)
     if animate and animate:IsA("LocalScript") then animate.Disabled = true end
     local camera = Workspace.CurrentCamera
     if camera then
+        local bodySubject = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("Head")
         camera.CameraType = Enum.CameraType.Custom
-        camera.CameraSubject = humanoid
+        camera.CameraSubject = bodySubject or humanoid
     end
 end
 
