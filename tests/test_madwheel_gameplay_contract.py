@@ -60,6 +60,8 @@ class RagdollTests(unittest.TestCase):
     def test_driver_ragdoll_uses_ball_socket_constraints(self):
         source = read_source(SERVER / "RagdollController.lua")
         self.assertIn("BallSocketConstraint", source)
+        self.assertIn('part:FindFirstAncestorOfClass("Accessory")', source)
+        self.assertIn("part.Massless = true", source)
         self.assertIn("Motor6D", source)
         self.assertIn("EnableRagdoll", source)
         self.assertIn("SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)", source)
