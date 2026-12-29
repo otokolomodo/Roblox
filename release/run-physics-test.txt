@@ -3,3 +3,5 @@ Run Roblox Engine ragdoll physics test against feature/madwheel-release-candidat
 Retry after removing unsupported BallSocketConstraint.RigidityEnabled.
 
 Candidate fix removes unsupported RigidityEnabled and updates stale static contracts.
+
+Retry physics probe: record Humanoid state and test actual limb articulation.
