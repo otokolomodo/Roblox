@@ -206,6 +206,8 @@ class VehicleMechanicsRegressionTests(unittest.TestCase):
         physics = read_source(SERVER / "VehiclePhysics.lua")
         skill = read_source(SERVER / "SkillController.lua")
         self.assertIn('chassis.CFrame.UpVector:Cross(Vector3.yAxis)', physics)
+        self.assertIn("if uprightDot < -0.95 then", physics)
+        self.assertIn("uprightAxis = chassis.CFrame.RightVector", physics)
         self.assertIn('chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5', physics)
         self.assertIn('mass * 22', skill)
         self.assertIn('ground.Instance.Name ~= "ArenaFloor"', skill)
