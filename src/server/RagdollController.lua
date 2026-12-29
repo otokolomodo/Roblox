@@ -1,5 +1,6 @@
--- Full-body, persistent physics ragdoll for R6 and R15.
--- Every Motor6D is replaced by a freely rotating BallSocketConstraint.
+-- Physical ragdoll support for both legacy Motor6D rigs and Avatar Joint Upgrade rigs.
+-- AJU avatars already contain BallSocketConstraints; their AnimationConstraints must be
+-- switched from kinematic animation to force-free physical simulation.
 local RagdollController = {}
 
 local function jointLimits(name)
@@ -23,19 +24,24 @@ function RagdollController.EnableRagdoll(character)
     end
 
     local motors = {}
+    local animationJoints = {}
+    local physicalSockets = {}
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("Motor6D") and object.Part0 and object.Part1 then
             table.insert(motors, object)
+        elseif object:IsA("AnimationConstraint") then
+            table.insert(animationJoints, object)
+        elseif object:IsA("BallSocketConstraint") then
+            table.insert(physicalSockets, object)
         end
     end
-    if #motors == 0 then
-        warn("[MadWheel] Ragdoll aborted: no Motor6D joints in " .. character.Name)
+
+    if #motors == 0 and #animationJoints == 0 then
+        warn("[MadWheel] Ragdoll aborted: no supported avatar joints in " .. character.Name)
         return false
     end
 
     character:SetAttribute("MadWheelRagdoll", true)
-
-    -- Stop the Humanoid controller from trying to stand, walk, or animate the rig.
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
@@ -46,8 +52,14 @@ function RagdollController.EnableRagdoll(character)
 
     local animate = character:FindFirstChild("Animate")
     if animate then animate:Destroy() end
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if animator then
+        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+            track:Stop(0)
+        end
+        animator:Destroy()
+    end
 
-    -- Give the limbs physical mass and collision; keep only the invisible root non-collidable.
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             local accessory = object:FindFirstAncestorOfClass("Accessory")
@@ -65,7 +77,23 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
-    -- Create all physical joints before removing the animation-driven Motor6Ds.
+    -- AJU already supplies anatomical BallSocketConstraints. Release the paired
+    -- AnimationConstraints instead of destroying/rebuilding the upgraded rig.
+    for _, joint in ipairs(animationJoints) do
+        joint.IsKinematic = false
+        joint.MaxForce = 0
+        joint.MaxTorque = 0
+        joint.AngularStrength = 0
+        joint.LinearStrength = 0
+    end
+
+    for _, socket in ipairs(physicalSockets) do
+        socket.Enabled = true
+        socket.RigidityEnabled = false
+        socket.MaxFrictionTorque = 0
+    end
+
+    -- Legacy R6 / non-AJU rigs need their own physical joints.
     for _, motor in ipairs(motors) do
         local part0, part1 = motor.Part0, motor.Part1
         local a0 = Instance.new("Attachment")
@@ -98,17 +126,13 @@ function RagdollController.EnableRagdoll(character)
         socket.Restitution = 0
         socket.RigidityEnabled = false
         socket.Parent = character
-
         motor:Destroy()
     end
 
-    -- Server owns the ragdoll assembly so client-side Humanoid control cannot hold it upright.
-    pcall(function()
-        root:SetNetworkOwner(nil)
-    end)
+    pcall(function() root:SetNetworkOwner(nil) end)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-
-    print("[MadWheel] Full-body ragdoll enabled for " .. character.Name .. " (" .. #motors .. " joints).")
+    print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | sockets=%d",
+        character.Name, #animationJoints, #motors, #physicalSockets + #motors))
     return true
 end
 
