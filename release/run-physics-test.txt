@@ -43,3 +43,5 @@ Retry after transient Roblox 503 on unpublished place save.
 Finalize avatar collision flags after adding foot proxy welds.
 
 Apply offset impulses while ragdoll is airborne to measure independent articulation deterministically.
+
+Test server-side ragdoll drive force and jump impulse in live Roblox physics.
