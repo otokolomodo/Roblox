@@ -44,7 +44,7 @@ top.BorderSizePixel = 0
 top.Parent = gui
 
 local brand = Instance.new("TextLabel")
-brand.Size = UDim2.fromOffset(190, 42)
+brand.Size = UDim2.fromOffset(104, 42)
 brand.Position = UDim2.fromOffset(14, 5)
 brand.BackgroundTransparency = 1
 brand.Text = "MADWHEEL"
@@ -56,11 +56,11 @@ brand.Parent = top
 
 local menu = Instance.new("Frame")
 menu.Name = "MenuOverlay"
-menu.AnchorPoint = Vector2.new(0.5, 1)
-menu.Position = UDim2.new(0.5, 0, 1, 0)
-menu.Size = UDim2.new(1, 0, 0, 62)
+menu.AnchorPoint = Vector2.new(1, 0)
+menu.Position = UDim2.new(1, -8, 0, 0)
+menu.Size = UDim2.fromOffset(246, 54)
 menu.BackgroundColor3 = Color3.fromRGB(8, 10, 16)
-menu.BackgroundTransparency = 0.35
+menu.BackgroundTransparency = 1
 menu.BorderSizePixel = 0
 menu.Parent = gui
 
@@ -68,10 +68,10 @@ local menuLayout = Instance.new("UIListLayout")
 menuLayout.FillDirection = Enum.FillDirection.Horizontal
 menuLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 menuLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-menuLayout.Padding = UDim.new(0, 8)
+menuLayout.Padding = UDim.new(0, 5)
 menuLayout.Parent = menu
 
-local loadoutButton = button(menu, "Loadout", "LOADOUT", UDim2.fromOffset(112, 42), UDim2.new(), Color3.fromRGB(49, 65, 88))
+local loadoutButton = button(menu, "Loadout", "LOADOUT", UDim2.fromOffset(78, 38), UDim2.new(), Color3.fromRGB(49, 65, 88))
 local settingButton = button(menu, "Setting", "SETTING", UDim2.fromOffset(112, 42), UDim2.new(), Color3.fromRGB(49, 65, 88))
 local storeButton = button(menu, "Store", "STORE", UDim2.fromOffset(112, 42), UDim2.new(), Color3.fromRGB(49, 65, 88))
 
