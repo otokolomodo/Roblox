@@ -25,3 +25,5 @@ Rerun after aligning static tests with Physics state.
 Log AJU NoCollisionConstraint pairs and leg geometry to diagnose floor penetration.
 
 Compare ragdoll floor contact with a rigid R15 control rig.
+
+Test welded foot colliders against real server floor collisions and limb impulses.
