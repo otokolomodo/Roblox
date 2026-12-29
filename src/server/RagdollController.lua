@@ -81,11 +81,12 @@ function RagdollController.EnableRagdoll(character)
     -- AJU already supplies anatomical BallSocketConstraints. Release the paired
     -- AnimationConstraints instead of destroying/rebuilding the upgraded rig.
     for _, joint in ipairs(animationJoints) do
-        joint.IsKinematic = false
+        -- Zero the motor-like drive before releasing kinematic snapping.
         joint.MaxForce = 0
         joint.MaxTorque = 0
         joint.AngularStrength = 0
         joint.LinearStrength = 0
+        joint.IsKinematic = false
     end
 
     for _, socket in ipairs(physicalSockets) do
