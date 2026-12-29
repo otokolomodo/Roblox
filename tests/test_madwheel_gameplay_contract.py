@@ -80,6 +80,12 @@ class CombatTests(unittest.TestCase):
         self.assertIn("Touched", source)
         self.assertIn("RopeConstraint", source)
         self.assertIn("ApplyImpulse", source)
+        self.assertIn("isActiveDriver", source)
+        self.assertIn('player:GetAttribute("InLobby") == true', source)
+        self.assertIn('player:GetAttribute("VehicleDestroyed") == true', source)
+        self.assertIn('record.model:GetAttribute("DriverUserId") ~= player.UserId', source)
+        self.assertIn("humanoid.Health > 0", source)
+        self.assertIn("distance * 0.8", source)
 
     def test_loadout_selection_is_server_validated(self):
         server = read_source(SERVER / "LoadoutController.lua")
