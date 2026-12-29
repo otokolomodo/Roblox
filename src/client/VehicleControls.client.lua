@@ -62,6 +62,7 @@ RunService.RenderStepped:Connect(function(dt)
     local active = player:GetAttribute("InLobby") ~= true and player:GetAttribute("VehicleDestroyed") ~= true
     for _, b in pairs(buttons) do b.Visible = active end
     if not active then
+        for key in pairs(held) do held[key] = false end
         if accumulator > 0 then remote:FireServer(0, 0, 0); accumulator = 0 end
         return
     end
