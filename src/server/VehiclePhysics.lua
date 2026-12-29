@@ -78,9 +78,8 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
 
     local speedFactor = math.clamp(math.abs(forwardSpeed) / 12, 0.15, 1)
     local yawTorque = -steer * mass * config.TurnAcceleration * config.Stability * speedFactor
-    -- Cross-product order matters: this torque must rotate a tilted chassis back
-    -- toward world-up, not amplify its roll/pitch.
-    local uprightAxis = Vector3.yAxis:Cross(chassis.CFrame.UpVector)
+    -- Up cross world-up produces the restoring roll/pitch torque axis.
+    local uprightAxis = chassis.CFrame.UpVector:Cross(Vector3.yAxis)
     local stabilityTorque = uprightAxis * mass * config.Stability * 16
         - chassis.AssemblyAngularVelocity * mass * config.Stability * 1.5
     local wheelRadius = config.DisplayName == "Trash Can" and 1.15 or 0.95
