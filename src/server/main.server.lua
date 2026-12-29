@@ -1,5 +1,5 @@
 -- MadWheel vertical slice: circular arena + persistent physical character ragdoll.
--- Vehicle, combat, lobby and Raycer systems are deliberately not loaded in this build.
+-- Optional gameplay systems are deliberately not loaded in this build.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
@@ -92,8 +92,6 @@ local function onPlayerAdded(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
-Players.PlayerRemoving:Connect(function() end)
-
 for _, player in ipairs(Players:GetPlayers()) do
     onPlayerAdded(player)
 end
