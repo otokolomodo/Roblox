@@ -53,3 +53,5 @@ Evaluate distributed drive and jump across all physical assemblies.
 Production movement and jump now distribute forces across all physical assemblies.
 
 Red test: custom per-player avatar ragdoll creation pipeline.
+
+Candidate commit: 1e4dea6015962a2ba349e2706834bf9a61e57219
