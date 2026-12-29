@@ -19,16 +19,16 @@ Target experience:
 - Loadout is a two-column screen with vehicle and weapon choices on the left, a 3D avatar + vehicle preview on the right, Back, and Save Loadout.
 - Setting and Store open centered overlays with Close controls.
 - Players start in the lobby. The server spawns an arena vehicle only after an explicit Play request.
-- VehicleSeat has been removed from the drive path. Server-validated touch/keyboard throttle, steering, and independent brake input drive the shared physics system.
-- Four independent wheel modules use prismatic suspension travel, preloaded spring/damper constraints, and powered HingeConstraint axles; propulsion and braking are delivered through tire-ground contact rather than pushing the chassis forward with a VectorForce.
-- Front steering knuckles use servo hinges; steering angle tapers with speed. Tires use vehicle-specific grip, drift reduces tire friction, and a speed limiter actively brakes at the configured maximum.
-- Each wheel/carrier/knuckle assembly is assigned server network ownership so the server remains authoritative over the complete vehicle.
+- All vehicles now use the Raycer arcade vehicle framework as the single chassis/physics system. Raycer provides one rigid-body vehicle, four raycast-spring wheel contacts, tire forces, and per-vehicle tune modules.
+- Raycer owns suspension, tire forces, steering, acceleration, braking, reverse, and wheel animation. MadWheel does not run a second custom vehicle solver.
+- Each vehicle has a dedicated Raycer tune for speed, reverse, acceleration, braking, steering, grip, slip, and suspension response. MadWheel Drift, Turbo, Water Spill, and Wheelie Guard modify Raycer runtime parameters/forces without introducing another chassis solver.
+- Raycer assigns the vehicle assembly to its seated driver for responsive client-side physics; multiplayer collision and lasso stability require live two-player validation.
 - Roll/pitch stabilization no longer damps yaw rotation, fully inverted chassis receive a recovery torque, and coasting has light rolling resistance.
 - Wheelie Guard requires grounded rear wheels and uses bounded lift torque; Lawnmower Jump requires an upright chassis and at least three grounded tires.
 - Water Spill drops behind the vehicle at floor level and temporarily reduces an opponent's tire grip. Turbo uses the drivetrain instead of a destabilizing chassis impulse.
 - Driver ragdoll limbs are excluded from chassis self-collision; accessories are massless/non-collidable. Own-vehicle contact does not self-damage the driver, while vehicle collision damage is detected from tires as well as the chassis.
-- Wheel radius is vehicle-specific; the wheelchair uses large driven rear wheels, passive front casters, and differential steering. Other vehicles use front steering pivots and four-wheel drive.
-- Mobile/keyboard controls have separate forward, reverse, brake, and steering inputs.
+- All six vehicles use Raycer’s four-wheel model contract. Wheel geometry and handling are configured per vehicle; the chassis solver remains the same.
+- Raycer reads one 2D left-thumbstick input for forward/reverse and steering, with WASD on desktop. Camera Lock is a separate optional toggle; no separate mobile gas/brake/steering buttons are shown.
 - Spawn height is derived from chassis and wheel geometry. Driver mount offsets were lowered to reduce the combined vehicle/ragdoll center of mass.
 - Trash Can gameplay placeholder is a rectangular dumpster silhouette; final Creator Store/model art remains deferred.
 - The driver is mounted to the chassis immediately on Play; Motor6D joints are replaced by physical ball-socket joints without a standing transition.
@@ -55,7 +55,7 @@ These are design references, not systems to copy wholesale:
 - [Ragdoll Roadkill](https://www.roblox.com/games/140217428224273/RAGDOLL-ROADKILL) — asymmetric driver-versus-runner round structure.
 - [Real Car Damage](https://www.roblox.com/games/111625764635472/Real-Car-Damage) — crash deformation and physical vehicle damage.
 - [Car Suspension Test](https://www.roblox.com/games/7237211637/Car-Suspension-Test) — suspension behavior and driving feel.
-- [A-Chassis (open-source)](https://github.com/lisphm/A-Chassis) — reference for wheel alignment, center-of-gravity tuning, suspension geometry, steering, and braking. We are borrowing principles rather than importing its seat/car-specific architecture.
+- [Raycer (open-source)](https://github.com/Ransomwave/Raycer) — selected as the complete arcade vehicle physics framework. Its MIT notice is preserved in `THIRD_PARTY_NOTICES.md`.\n- [A-Chassis (open-source)](https://github.com/lisphm/A-Chassis) — evaluated but not selected because its standard gearbox/mobile control model does not match MadWheel’s single-stick arcade driving.
 
 Roblox implementation references:
 - [HingeConstraint](https://create.roblox.com/docs/reference/engine/classes/HingeConstraint) — powered wheel axles and steering pivots.
@@ -70,7 +70,7 @@ Roblox implementation references:
 
 ## Project workflow
 
-- Luau source: `src/server/` and `src/client/`.
+- Luau source: `src/server/`, `src/client/`, and shared Raycer library/tunes in `src/shared/`.
 - Rojo project: `default.project.json`.
 - **Build Roblox Place** runs Python structural tests, builds with Rojo 7.8.1, validates the generated place file, and uploads an artifact.
 - **Save Place to Roblox (unpublished)** is manual-only.
