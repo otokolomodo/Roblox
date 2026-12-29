@@ -97,8 +97,9 @@ local function spawnPlayerVehicle(player, character)
     humanoid.MaxHealth = 100
     humanoid.Health = 100
     local spawnIndex = (player.UserId % #spawnPositions) + 1
-    local spawnCFrame = spawnPositions[spawnIndex]
-    root.CFrame = spawnCFrame * CFrame.new(0, 4, 0)
+    local baseSpawnCFrame = spawnPositions[spawnIndex]
+    local spawnCFrame = baseSpawnCFrame * CFrame.new(0, config.ChassisSize.Y / 2 - 0.5, 0)
+    root.CFrame = spawnCFrame * CFrame.new(0, config.SeatOffsetY + 3, 0)
 
     local model, seat = VehicleFactory.create(player, spawnCFrame, config)
     vehicles[player] = {model = model, seat = seat, config = config}
