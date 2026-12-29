@@ -11,7 +11,7 @@ local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
 local RESPAWN_DELAY = 4
 local RAGDOLL_SPEED = 22
-local DRIVE_RESPONSE = 5
+local DRIVE_RESPONSE = 12
 local JUMP_IMPULSE = 42
 
 Players.CharacterAutoLoads = false
