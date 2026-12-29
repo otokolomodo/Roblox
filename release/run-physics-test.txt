@@ -55,3 +55,5 @@ Production movement and jump now distribute forces across all physical assemblie
 Red test: custom per-player avatar ragdoll creation pipeline.
 
 Candidate commit: 1e4dea6015962a2ba349e2706834bf9a61e57219
+
+Candidate commit: 32a68184cb746548ebb9d4dab7207cff5c42519d
