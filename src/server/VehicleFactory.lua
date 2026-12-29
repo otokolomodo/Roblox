@@ -208,15 +208,55 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CanCollide = not isPreview
         wheel.CanTouch = not isPreview
         wheel.Massless = false
-        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0.02, 1, 1)
+        wheel.CustomPhysicalProperties = PhysicalProperties.new(0.7, math.clamp(config.Traction, 0.1, 2.0), 0.02, 1, 1)
         wheel.CFrame = carrier.CFrame
         wheel.Parent = model
+
+        local wheelMount = carrier
+        if corner.name:sub(1, 1) == "F" then
+            local knuckle = Instance.new("Part")
+            knuckle.Name = "SteerKnuckle_" .. corner.name
+            knuckle.Size = Vector3.new(0.3, 0.3, 0.3)
+            knuckle.Transparency = 1
+            knuckle.Anchored = false
+            knuckle.CanCollide = false
+            knuckle.CanTouch = false
+            knuckle.Massless = false
+            knuckle.CustomPhysicalProperties = PhysicalProperties.new(0.35, 0.8, 0.02, 1, 1)
+            knuckle.CFrame = carrier.CFrame
+            knuckle.Parent = model
+
+            local carrierSteer = Instance.new("Attachment")
+            carrierSteer.Name = "CarrierSteer_" .. corner.name
+            carrierSteer.Axis = Vector3.yAxis
+            carrierSteer.SecondaryAxis = Vector3.xAxis
+            carrierSteer.Parent = carrier
+
+            local knuckleSteer = Instance.new("Attachment")
+            knuckleSteer.Name = "KnuckleSteer_" .. corner.name
+            knuckleSteer.Axis = Vector3.yAxis
+            knuckleSteer.SecondaryAxis = Vector3.xAxis
+            knuckleSteer.Parent = knuckle
+
+            local steeringServo = Instance.new("HingeConstraint")
+            steeringServo.Name = "SteeringServo_" .. corner.name
+            steeringServo.Attachment0 = carrierSteer
+            steeringServo.Attachment1 = knuckleSteer
+            steeringServo.ActuatorType = isPreview and Enum.ActuatorType.None or Enum.ActuatorType.Servo
+            steeringServo.LimitsEnabled = true
+            steeringServo.LowerAngle = -30
+            steeringServo.UpperAngle = 30
+            steeringServo.AngularSpeed = 4
+            steeringServo.ServoMaxTorque = math.max(config.Mass * config.TurnAcceleration, 2000)
+            steeringServo.Parent = carrier
+            wheelMount = knuckle
+        end
 
         local carrierAxle = Instance.new("Attachment")
         carrierAxle.Name = "CarrierAxle_" .. corner.name
         carrierAxle.Axis = Vector3.xAxis
         carrierAxle.SecondaryAxis = Vector3.yAxis
-        carrierAxle.Parent = carrier
+        carrierAxle.Parent = wheelMount
 
         local wheelAxle = Instance.new("Attachment")
         wheelAxle.Name = "WheelAxle_" .. corner.name
@@ -233,7 +273,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         hinge:SetAttribute("WheelRadius", wheelRadius)
         hinge.MotorMaxTorque = math.max(config.Mass * config.Acceleration * wheelRadius / 2, 1500)
         hinge.MotorMaxAcceleration = 120
-        hinge.Parent = carrier
+        hinge.Parent = wheelMount
 
         local hub = Instance.new("Part")
         hub.Name = "WheelHub_" .. corner.name
