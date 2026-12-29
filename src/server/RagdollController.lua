@@ -93,8 +93,18 @@ function RagdollController.EnableRagdoll(character)
         return false
     end
 
-    character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount + #motors)
-    character:SetAttribute("MadWheelRagdoll", true)
+    local expectedBodyPartCount = 0
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") and object ~= root
+            and not object:FindFirstAncestorOfClass("Accessory") then
+            expectedBodyPartCount += 1
+        end
+    end
+    if expectedBodyPartCount < 4 then
+        warn("[MadWheel] Ragdoll aborted: fewer than four collidable body parts in " .. character.Name)
+        return false
+    end
+
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
@@ -113,6 +123,7 @@ function RagdollController.EnableRagdoll(character)
         animator:Destroy()
     end
 
+    local collidableBodyPartCount = 0
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             object.CollisionGroup = "Default"
@@ -127,6 +138,9 @@ function RagdollController.EnableRagdoll(character)
                 object.CanTouch = true
                 object.Massless = object == root
                 object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.05, 1, 1)
+                if object.CanCollide then
+                    collidableBodyPartCount += 1
+                end
             end
         end
     end
@@ -187,8 +201,6 @@ function RagdollController.EnableRagdoll(character)
         physicalJointCount += 1
     end
 
-    character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
-
     -- Each BallSocket-connected body segment is its own physics assembly.
     -- Keep every segment server-owned so server-applied forces and collisions
     -- are authoritative and consistent.
@@ -198,8 +210,11 @@ function RagdollController.EnableRagdoll(character)
         end
     end
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
-    print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | physical joints=%d",
-        character.Name, #animationJoints, #motors, physicalJointCount))
+    character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
+    character:SetAttribute("MadWheelCollidableBodyPartCount", collidableBodyPartCount)
+    character:SetAttribute("MadWheelRagdoll", true)
+    print(string.format("[MadWheel] Ragdoll active: %s | AJU=%d | Motor6D=%d | physical joints=%d | collidable body parts=%d",
+        character.Name, #animationJoints, #motors, physicalJointCount, collidableBodyPartCount))
     return true
 end
 
