@@ -67,6 +67,11 @@ function DamageController.BindCharacter(character, arenaFloor)
                 local speed = (part.AssemblyLinearVelocity - otherPart.AssemblyLinearVelocity).Magnitude
                 local otherModel = otherPart:FindFirstAncestorOfClass("Model")
                 local isVehicle = otherModel and otherModel:GetAttribute("VehicleName") ~= nil
+                local driver = Players:GetPlayerFromCharacter(character)
+                if otherModel == character then return end
+                if isVehicle and driver and otherModel:GetAttribute("DriverUserId") == driver.UserId then
+                    return -- Do not damage a driver for hitting their own chassis/wheels.
+                end
                 local hitFloor = otherPart == arenaFloor
 
                 if (hitFloor or isVehicle) and speed >= ImpactThreshold then
@@ -84,46 +89,40 @@ end
 
 function DamageController.BindVehicle(vehicle)
     local chassis = vehicle and vehicle.PrimaryPart
-    if not chassis then
-        return
-    end
+    if not chassis then return end
 
-    chassis.Touched:Connect(function(otherPart)
-        local otherVehicle = otherPart and otherPart:FindFirstAncestorOfClass("Model")
+    local function onVehicleTouched(otherPart)
+        if not otherPart or not otherPart.Parent then return end
+        local otherVehicle = otherPart:FindFirstAncestorOfClass("Model")
         if not otherVehicle or otherVehicle == vehicle or not otherVehicle:GetAttribute("VehicleName") then
             return
         end
 
         local now = os.clock()
-        if now - (lastVehicleHitAt[vehicle] or 0) < 0.6 then
-            return
-        end
-
+        if now - (lastVehicleHitAt[vehicle] or 0) < 0.6 then return end
         local otherChassis = otherVehicle.PrimaryPart
-        if not otherChassis then
-            return
-        end
+        if not otherChassis or not chassis.Parent or not otherChassis.Parent then return end
 
         local relativeSpeed = (chassis.AssemblyLinearVelocity - otherChassis.AssemblyLinearVelocity).Magnitude
-        if relativeSpeed < ImpactThreshold then
-            return
-        end
+        if relativeSpeed < ImpactThreshold then return end
 
+        local separation = otherChassis.Position - chassis.Position
+        if separation.Magnitude < 0.001 then return end
+        local directionToOther = separation.Unit
         lastVehicleHitAt[vehicle] = now
         lastVehicleHitAt[otherVehicle] = now
-        local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.9, 4, 55)
-        local directionToOther = (otherChassis.Position - chassis.Position).Unit
 
+        local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.9, 4, 55)
         local damageToVehicle = damage
         local damageToOther = damage
         local guardUntil = vehicle:GetAttribute("WheelieGuardUntil") or 0
-        if os.clock() < guardUntil and chassis.CFrame.LookVector:Dot(directionToOther) > 0.35 then
+        if now < guardUntil and chassis.CFrame.LookVector:Dot(directionToOther) > 0.35 then
             damageToVehicle *= 0.15
             damageToOther *= 1.15
         end
 
         local otherGuardUntil = otherVehicle:GetAttribute("WheelieGuardUntil") or 0
-        if os.clock() < otherGuardUntil and otherChassis.CFrame.LookVector:Dot(-directionToOther) > 0.35 then
+        if now < otherGuardUntil and otherChassis.CFrame.LookVector:Dot(-directionToOther) > 0.35 then
             damageToOther *= 0.15
             damageToVehicle *= 1.15
         end
@@ -134,9 +133,7 @@ function DamageController.BindVehicle(vehicle)
             end
             local driftUntil = targetVehicle:GetAttribute("DriftUntil") or 0
             local sideImpact = math.abs(targetChassis.CFrame.RightVector:Dot(incomingDirection)) > 0.6
-            if os.clock() < driftUntil and sideImpact then
-                return incomingDamage * 0.5
-            end
+            if now < driftUntil and sideImpact then return incomingDamage * 0.5 end
             return incomingDamage
         end
 
@@ -154,9 +151,7 @@ function DamageController.BindVehicle(vehicle)
             if sourceVehicle:GetAttribute("VehicleName") ~= "Shopping Cart" then return targetDamage end
             local driftUntil = sourceVehicle:GetAttribute("DriftUntil") or 0
             local sideImpact = math.abs(sourceChassis.CFrame.RightVector:Dot(towardTarget)) > 0.6
-            if os.clock() < driftUntil and sideImpact then
-                return targetDamage * 1.6
-            end
+            if now < driftUntil and sideImpact then return targetDamage * 1.6 end
             return targetDamage
         end
         damageToOther = cartDriftSideBonus(vehicle, chassis, directionToOther, damageToOther)
@@ -164,7 +159,15 @@ function DamageController.BindVehicle(vehicle)
 
         DamageController.DamageVehicle(vehicle, damageToVehicle)
         DamageController.DamageVehicle(otherVehicle, damageToOther)
-    end)
+    end
+
+    -- The tire is usually the first contact point; listen on all collidable
+    -- chassis/wheel parts instead of only the central chassis.
+    for _, part in ipairs(vehicle:GetDescendants()) do
+        if part:IsA("BasePart") and part.CanCollide then
+            part.Touched:Connect(onVehicleTouched)
+        end
+    end
 end
 
 return DamageController
