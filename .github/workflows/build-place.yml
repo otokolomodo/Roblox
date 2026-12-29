@@ -1,0 +1,37 @@
+name: Build Roblox Place
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Rojo
+        uses: rojo-rbx/setup-rojo@v1
+        with:
+          version: "7.5.1"
+      - name: Build Roblox place file
+        run: |
+          mkdir -p build
+          rojo build default.project.json --output build/roblox-game.rbxlx
+      - name: Validate generated place file
+        run: |
+          test -s build/roblox-game.rbxlx
+          grep -q '<roblox' build/roblox-game.rbxlx
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-place-rbxlx
+          path: build/roblox-game.rbxlx
+          if-no-files-found: error
+          retention-days: 14
