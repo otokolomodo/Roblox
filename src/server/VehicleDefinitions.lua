@@ -46,7 +46,7 @@ local VehicleDefinitions = {
         TurnAcceleration = 38, Traction = 0.8, Stability = 0.55,
         Durability = 65, BodyColor = Color3.fromRGB(185, 195, 200),
         CanJump = false, Skill = {Name = "Drift", Cooldown = 8, ActiveDuration = 6},
-        ChassisSize = Vector3.new(4.5, 1.5, 6), SeatOffsetY = 3.0,
+        ChassisSize = Vector3.new(4.5, 1.5, 6), SeatOffsetY = 2.0,
     },
 }
 
