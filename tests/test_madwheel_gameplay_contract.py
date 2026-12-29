@@ -7,31 +7,36 @@ CLIENT = ROOT / "src/client"
 
 
 class PhysicalRagdollTests(unittest.TestCase):
-    def test_ragdoll_replaces_motor6d_with_ball_sockets(self):
+    def test_every_motor_is_replaced_by_physical_ball_socket(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('Instance.new("BallSocketConstraint")', source)
-        self.assertIn('joint.Enabled = false', source)
-        self.assertIn('Instance.new("NoCollisionConstraint")', source)
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('motor:Destroy()', source)
+        self.assertIn('socket.RigidityEnabled = false', source)
+        self.assertIn('socket.MaxFrictionTorque = 0', source)
+        self.assertNotIn('joint.Enabled = false', source)
 
-    def test_ragdoll_disables_animation_and_prevents_getting_up(self):
+    def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('animate.Disabled = true', source)
+        self.assertIn('humanoid.EvaluateStateMachine = false', source)
         self.assertIn('humanoid.PlatformStand = true', source)
-        self.assertIn('SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
-        self.assertNotIn('function RagdollController.Recover', source)
+        self.assertIn('humanoid.AutoRotate = false', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('animate:Destroy()', source)
 
-    def test_r6_and_r15_joint_names_are_supported(self):
+    def test_limbs_are_physical_and_root_is_not_a_rigid_anchor(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        for name in ('RootJoint', 'Left Shoulder', 'LeftShoulder', 'LeftHip', 'LeftKnee', 'Waist'):
-            if name == 'Left Shoulder':
-                self.assertIn('gsub("%s+", "")', source)
-            else:
-                self.assertIn(name, source)
+        self.assertIn('object.Anchored = false', source)
+        self.assertIn('object.CanCollide = object ~= root', source)
+        self.assertIn('object.Massless = object == root', source)
+        self.assertIn('root:SetNetworkOwner(nil)', source)
 
-    def test_client_disables_animate_and_keeps_humanoid_camera(self):
+    def test_r6_and_r15_joints_have_loose_limits(self):
+        source = (SERVER / "RagdollController.lua").read_text()
+        for name in ("Neck", "Waist", "RootJoint", "Shoulder", "Hip", "Elbow", "Knee"):
+            self.assertIn(name, source)
+
+    def test_client_camera_tracks_humanoid(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('animate.Disabled = true', source)
         self.assertIn('camera.CameraSubject = humanoid', source)
 
 
