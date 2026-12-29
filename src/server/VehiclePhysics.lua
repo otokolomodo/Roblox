@@ -29,9 +29,8 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
     if now < (vehicleModel:GetAttribute("TurboUntil") or 0) then acceleration *= 2.1; maxSpeed *= 1.35 end
 
     local motorThrottle = brake > 0 and 0 or throttle
-    if math.abs(forwardSpeed) >= maxSpeed and throttle * forwardSpeed > 0 then
-        motorThrottle = 0
-    end
+    local speedLimited = math.abs(forwardSpeed) >= maxSpeed and throttle * forwardSpeed > 0
+    if speedLimited then motorThrottle = 0 end
     local lateralVelocity = velocity - forward * forwardSpeed
     local lateralGrip = drifting and 0.35 or 2.2
     local lateralForce = -lateralVelocity * mass * lateralGrip
@@ -55,11 +54,13 @@ function VehiclePhysics.applyDrive(vehicleModel, player, config)
             if steeringServo then
                 steeringServo.TargetAngle = steer * 30 * math.clamp(1 - math.abs(forwardSpeed) / maxSpeed * 0.6, 0.35, 1)
             end
-            local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0
+            local shouldMotor = math.abs(motorThrottle) > 0.01 or brake > 0 or speedLimited
             hinge.ActuatorType = shouldMotor and Enum.ActuatorType.Motor or Enum.ActuatorType.None
             if shouldMotor then
-                hinge.AngularVelocity = motorThrottle * maxSpeed / wheelRadius
-                local wheelTorque = mass * (brake > 0 and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
+                local targetSpeed = (brake > 0 or speedLimited) and 0 or motorThrottle * maxSpeed / wheelRadius
+                hinge.AngularVelocity = targetSpeed
+                local braking = brake > 0 or speedLimited
+                local wheelTorque = mass * (braking and config.BrakingAcceleration or acceleration) * wheelRadius / 4 * 2
                 hinge.MotorMaxTorque = math.max(wheelTorque, 1500)
             end
         end
