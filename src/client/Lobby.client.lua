@@ -157,10 +157,19 @@ playButton.Activated:Connect(function()
 end)
 
 local function updateLobbyCamera()
-    local slotX = player:GetAttribute("LobbySlotX") or 0
-    camera.CameraType = Enum.CameraType.Scriptable
-    camera.FieldOfView = 55
-    camera.CFrame = CFrame.lookAt(Vector3.new(slotX, 9, 236), Vector3.new(slotX, 4.2, 260))
+    -- Keep the lobby character controllable and let the default camera follow it.
+    camera.CameraType = Enum.CameraType.Custom
+    camera.FieldOfView = 70
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        camera.CameraSubject = humanoid
+        humanoid.PlatformStand = false
+        humanoid.Sit = false
+        humanoid.AutoRotate = true
+        humanoid.WalkSpeed = 16
+        humanoid.JumpPower = 50
+    end
 end
 
 local function refreshState()
