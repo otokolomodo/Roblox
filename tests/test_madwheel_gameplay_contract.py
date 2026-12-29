@@ -297,3 +297,15 @@ class MeleeVehicleDamageTests(unittest.TestCase):
         self.assertIn("bindWeaponHit(sword, player, character)", source)
         self.assertIn("bindWeaponHit(blade, player, character)", source)
         self.assertIn("bindWeaponHit(staff, player, character)", source)
+
+
+class RoundResetRegressionTests(unittest.TestCase):
+    def test_round_reset_clears_old_participants_before_loading_lobby_characters(self):
+        source = read_source(SERVER / "MatchController.lua")
+        reset_start = source.index("task.delay(10, function()")
+        reset_end = source.index("roundResetScheduled = false", reset_start)
+        reset_block = source[reset_start:reset_end]
+        self.assertIn("for player in pairs(alive) do alive[player] = nil end", reset_block)
+        self.assertIn("for player in pairs(participants) do participants[player] = nil end", reset_block)
+        self.assertLess(reset_block.index("alive[player] = nil"), reset_block.index("player:LoadCharacter()"))
+        self.assertLess(reset_block.index("participants[player] = nil"), reset_block.index("player:LoadCharacter()"))
