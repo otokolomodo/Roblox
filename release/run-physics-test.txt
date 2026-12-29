@@ -15,3 +15,5 @@ Use unsandboxed bridge to invoke production module from live TEAM_TEST physics s
 Fix bindable name collision between Script and test bridge.
 
 Sandbox BindableFunction target for secure cross-sandbox physics test callback.
+
+Test independent floor collider and direct knee/ankle articulation.
