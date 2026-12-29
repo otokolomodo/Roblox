@@ -186,7 +186,10 @@ for i, item in ipairs(vehicles) do
     vehicleButtons[item[1]] = makeChoice(item[2], 42 + (i - 1) * 48, function()
         selectedVehicle = item[1]
         refreshText()
-        task.delay(0.2, refreshPreview)
+        -- Update the server showcase as soon as the player changes vehicle,
+        -- so the ViewportFrame previews the selected vehicle rather than the old one.
+        event:FireServer(selectedVehicle, selectedWeapon)
+        task.delay(0.45, refreshPreview)
     end)
 end
 makeLabel("WEAPONS", 345)
