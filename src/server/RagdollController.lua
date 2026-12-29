@@ -61,8 +61,12 @@ function RagdollController.EnableRagdoll(character)
 
         local hasSocket = false
         for _, socket in ipairs(physicalSockets) do
-            if (socket.Attachment0 == attachment0 and socket.Attachment1 == attachment1)
-                or (socket.Attachment0 == attachment1 and socket.Attachment1 == attachment0) then
+            local socketPart0 = socket.Attachment0 and socket.Attachment0.Parent
+            local socketPart1 = socket.Attachment1 and socket.Attachment1.Parent
+            local jointPart0 = attachment0.Parent
+            local jointPart1 = attachment1.Parent
+            if (socketPart0 == jointPart0 and socketPart1 == jointPart1)
+                or (socketPart0 == jointPart1 and socketPart1 == jointPart0) then
                 hasSocket = true
                 break
             end
