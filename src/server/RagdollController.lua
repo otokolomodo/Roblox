@@ -40,13 +40,7 @@ local function addFootCollider(character, foot, lowerLeg)
     -- The proxy becomes the foot's environment collider; keep the thin visual
     -- foot non-collidable and avoid proxy-vs-shin self-collision.
     foot.CanCollide = false
-    if lowerLeg then
-        local noCollision = Instance.new("NoCollisionConstraint")
-        noCollision.Name = "MW_RagdollFootColliderNoCollision"
-        noCollision.Part0 = collider
-        noCollision.Part1 = lowerLeg
-        noCollision.Parent = character
-    end
+
 end
 
 function RagdollController.EnableRagdoll(character)
