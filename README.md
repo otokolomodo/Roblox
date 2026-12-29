@@ -21,7 +21,8 @@ Target experience:
 - Players start in the lobby. The server spawns an arena vehicle only after an explicit Play request.
 - VehicleSeat has been removed from the drive path. Server-validated touch/keyboard throttle, steering, and independent brake input drive the shared physics system.
 - Four-corner raycast suspension replaces the old single center raycast; the raycasts exclude the driver's ragdoll character.
-- The driver root is mounted to the chassis while Motor6D joints are replaced by physical ball-socket joints. Ragdoll limbs are made collidable.
+- The driver is mounted to the chassis immediately on Play; Motor6D joints are replaced by physical ball-socket joints without a standing transition.
+- Ragdoll is persistent: vehicle destruction releases the chassis mount only. BallSocketConstraints remain active, Humanoid stays in Physics/PlatformStand, and GettingUp is disabled. A surviving driver does not snap upright or recover Motor6D animation.
 - Round reset returns players to the lobby.
 - Vehicle models now have more volume and distinct components, but this is still an intermediate procedural art pass.
 
