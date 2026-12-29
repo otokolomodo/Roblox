@@ -119,3 +119,9 @@ The recent experimental motor sign flip was reverted. With the axle along +X and
 - **Required experience setting:** Experience Settings > Security > **Allow Loading Third Party Assets** must be enabled for public Creator Store assets. Roblox documents this as disabled by default; without it, AssetService.LoadAssetAsync will not load third-party models. This setting cannot be toggled by a normal runtime Script.
 - Closet visual candidate: https://create.roblox.com/store/asset/18321570807/wardrobe (single MeshPart) is used as the initial wardrobe shell.
 - This is source integration only. Model orientation, scale, wheel overlap, texture delivery, and mount alignment still require engine-side validation after the setting is enabled. No publish has been made.
+
+
+### Mobile touch-control correction based on A-Chassis source
+- A-Chassis Drive.luau explicitly uses GuiService.TouchControlsEnabled = false in mobile mode before presenting its own mobile interface.
+- MadWheel now uses the same Roblox CoreGui switch only while mounted: GuiService.TouchControlsEnabled = not active. This removes the default CoreGui movement thumbstick/buttons; the only vehicle movement UI is the custom left joystick. It is restored in the lobby.
+- The previous PlayerModule Controls:Disable approach was removed because it was not the strongest evidence-based way to hide the CoreGui controls.
