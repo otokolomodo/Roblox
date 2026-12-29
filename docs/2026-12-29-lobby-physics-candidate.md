@@ -75,3 +75,37 @@
 - Apply the seated driver pose before ragdoll conversion: waist recline, forward-folded hips, and bent knees. Explicitly position each downstream limb before Motor6Ds are disabled so the pose is not merely a joint-angle setting.
 - Added structural regression assertions for the single-stick control path and seated pose ordering. This does not prove runtime mobile touch behavior or avatar pose quality; both still need Roblox Android validation.
 - Vehicle propulsion/physics remains a separate unresolved runtime defect reported by the player; no claim that this pass fixes inability to drive.
+
+
+## Reference audit: reusable chassis, Creator Store vehicle geometry, and game examples (2026-12-29)
+
+### Chassis systems reviewed
+- **A-Chassis 1.7.2** — official repository https://github.com/lisphm/A-Chassis ; stable car model https://create.roblox.com/store/asset/13999609938 . Reviewed Drive.luau, Plugins/Controls.luau, suspension tuning docs, and MPL-2.0 license. It has a mature wheel/steering/suspension rig and its mobile mode disables Roblox touch controls in favor of its own Mobile UI. Its drive loop runs on LocalPlayer, so do not transplant it unchanged into MadWheel's server-authoritative PvP/lasso collisions. Reuse its rig and tuning patterns; replace its input with MadWheel's single left joystick.
+- **K-Chassis** — https://github.com/Kyariko/KChassis-for-Roblox . Raycast chassis with a detailed setup guide; README explicitly says the actual Seat may need to be lower than the visible car seat. This is a valuable mount-position lesson. GPL-3.0 means do not copy its source into MadWheel without accepting copyleft obligations.
+- **OpenChassis** — https://github.com/OpenChassis/OpenChassis . MIT licensed but its own README says early development; research only, not a ready dependency.
+
+### Creator Store geometry candidates (not imported yet)
+- Wheelchair: https://create.roblox.com/store/asset/136484762793914/wheelchair (11 MeshParts, ~19.2k triangles); low-poly fallback https://create.roblox.com/store/asset/1286945147/Wheelchair (~420 triangles).
+- Lawn mower: https://create.roblox.com/store/asset/72706756/Lawn-Mower-D (~1.5k triangles).
+- Shopping cart: https://create.roblox.com/store/asset/14425133205/Rusted-Shopping-Cart (98% with 40+ votes, 1 MeshPart, ~9.8k triangles).
+- Rectangular dumpster: https://create.roblox.com/store/asset/5445733952/Metal-Dumpster (~1.2k triangles); this matches the requested rectangular dumpster, not a round barrel.
+- Gaming chair: https://create.roblox.com/store/asset/9435226454/gaming-chair (3 MeshParts, ~21.8k triangles).
+- Closet: no suitable exact asset found yet; still needs a full-height rectangular wardrobe shell and a rolling base.
+- Do not import embedded scripts from public models blindly. Roblox Creator Store docs https://create.roblox.com/docs/production/creator-store explain that models may contain scripts. Import geometry only after auditing descendants and stripping unrelated scripts, sounds, welds, seats, and controllers.
+
+### Game references reviewed
+- Car DUELS https://www.roblox.com/games/128589112094372/Car-DUELS : clear loop of entering an arena, ramming opponents off the edge, last team standing.
+- Ragdoll Crash Test https://www.roblox.com/games/112885305588073/Ragdoll-Crash-Test : ragdoll crash reactions, vehicle destruction, explicit mobile/tablet support.
+- Ragdoll Restaurant https://www.roblox.com/games/124358004911846 : vehicles integrated with ragdoll characters, slips, throwable props and multiplayer.
+- Lamented's Ragdoll Combat https://www.roblox.com/games/18261777066/Lamenteds-Ragdoll-Combat : physics-based arena combat and loadout/ability pacing.
+
+### Implementation direction
+1. Treat each Creator Store model as a visual shell only. Remove embedded scripts/controllers; MadWheel owns one movement, durability, weapon and ability layer.
+2. Do not force every vehicle into a car's four-wheel suspension. Use the appropriate wheel count/placement for wheelchair, mower, cart and gaming chair; use a low-center rolling platform for dumpster/closet if needed.
+3. Use a documented chassis baseline rather than extending the current unproven Prismatic + Spring + Hinge stack. Evaluate A-Chassis rig patterns for the wheeled vehicles, but keep server-side hit/durability and lasso resolution authoritative.
+4. Mount the ragdoll at a real Seat/mount transform inside the model, as K-Chassis' documented setup illustrates; never weld a standing avatar above the vehicle.
+5. Keep only the custom left joystick on mobile. No separate left/right controls, no default Roblox movement thumbstick while mounted.
+6. Asset binaries have not been downloaded/imported yet. This audit identifies candidates and constraints; it is not a completed asset integration or proof of runtime behavior.
+
+### Wheel rotation sign correction
+The recent experimental motor sign flip was reverted. With the axle along +X and the contact point below it (-Y), positive angular velocity produces -Z tangential velocity at the tire's bottom point. Since forward travel is -Z, the rolling contact-point velocity must oppose the chassis velocity (+Z), so the original negative motor target is consistent. Do not change it without checking the actual hinge/attachment coordinate frame.
