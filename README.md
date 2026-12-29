@@ -47,6 +47,7 @@ These are design references, not systems to copy wholesale:
 - [Ragdoll Roadkill](https://www.roblox.com/games/140217428224273/RAGDOLL-ROADKILL) — asymmetric driver-versus-runner round structure.
 - [Real Car Damage](https://www.roblox.com/games/111625764635472/Real-Car-Damage) — crash deformation and physical vehicle damage.
 - [Car Suspension Test](https://www.roblox.com/games/7237211637/Car-Suspension-Test) — suspension behavior and driving feel.
+- [A-Chassis (open-source)](https://github.com/lisphm/A-Chassis) — reference for wheel alignment, center-of-gravity tuning, suspension geometry, steering, and braking. We are borrowing principles rather than importing its seat/car-specific architecture.
 
 Roblox implementation references:
 - [HingeConstraint](https://create.roblox.com/docs/reference/engine/classes/HingeConstraint) — powered wheel axles and steering pivots.
