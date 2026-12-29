@@ -139,14 +139,14 @@ class LobbyAndVehicleFoundationTests(unittest.TestCase):
         factory = read_source(SERVER / "VehicleFactory.lua")
         physics = read_source(SERVER / "VehiclePhysics.lua")
         self.assertNotIn("Instance.new(\"VehicleSeat\")", factory)
-        self.assertIn("DriveVehicle", factory)
+        self.assertIn("DriveVehicle", read_source(SERVER / "main.server.lua"))
         self.assertIn("SuspensionFL", factory)
         self.assertIn("SuspensionFR", factory)
         self.assertIn("SuspensionRL", factory)
         self.assertIn("SuspensionRR", factory)
         self.assertIn("GetAttribute(\"DriveThrottle\")", physics)
         self.assertIn("GetAttribute(\"DriveSteer\")", physics)
-        self.assertIn("suspensionPoints", physics)
+        self.assertIn("SuspensionForce", physics)
 
     def test_driver_is_not_sat_in_vehicle_seat_before_ragdoll(self):
         main = read_source(SERVER / "main.server.lua")
