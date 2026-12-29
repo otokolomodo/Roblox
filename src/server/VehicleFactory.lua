@@ -112,6 +112,29 @@ function VehicleFactory.create(player, spawnCFrame, config)
 
     addVehicleBody(model, chassis, config)
 
+    if config.DisplayName ~= "Wheelchair" then
+        local wheelRadius = config.DisplayName == "Gaming Chair" and 0.62 or 1.05
+        local wheelWidth = config.DisplayName == "Shopping Cart" and 0.28 or 0.55
+        local halfWheelX = config.ChassisSize.X * 0.48
+        local halfWheelZ = config.ChassisSize.Z * 0.34
+        for _, x in ipairs({-halfWheelX, halfWheelX}) do
+            for _, z in ipairs({-halfWheelZ, halfWheelZ}) do
+                makeVisualPart(
+                    model, chassis, "RoadWheel",
+                    Vector3.new(wheelWidth, wheelRadius * 2, wheelRadius * 2),
+                    Vector3.new(x, -config.ChassisSize.Y / 2 - 0.2, z),
+                    Color3.fromRGB(24, 25, 29), Enum.Material.Rubber, Enum.PartType.Cylinder
+                )
+                makeVisualPart(
+                    model, chassis, "WheelHub",
+                    Vector3.new(wheelWidth * 1.08, wheelRadius * 0.75, wheelRadius * 0.75),
+                    Vector3.new(x * 1.01, -config.ChassisSize.Y / 2 - 0.2, z),
+                    Color3.fromRGB(130, 140, 150), Enum.Material.Metal, Enum.PartType.Cylinder
+                )
+            end
+        end
+    end
+
     local halfWidth = config.ChassisSize.X * 0.38
     local halfLength = config.ChassisSize.Z * 0.36
     local suspensionPoints = {
