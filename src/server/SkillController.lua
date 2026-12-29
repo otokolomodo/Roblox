@@ -46,8 +46,10 @@ local function useWaterSpill(player, chassis)
         local velocity = root.AssemblyLinearVelocity
         local direction = Vector3.new(velocity.X, 0, velocity.Z)
         if direction.Magnitude < 1 then
-            direction = root.CFrame.LookVector
+            local look = root.CFrame.LookVector
+            direction = Vector3.new(look.X, 0, look.Z)
         end
+        if direction.Magnitude < 0.1 then direction = Vector3.new(0, 0, -1) end
         root:ApplyImpulse(direction.Unit * root.AssemblyMass * 8)
     end)
 
