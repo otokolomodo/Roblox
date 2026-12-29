@@ -31,3 +31,5 @@ Test welded foot colliders against real server floor collisions and limb impulse
 Foot proxies now replace thin foot colliders instead of disabling collisions across all body segments.
 
 Fix static contract signature for foot collider helper.
+
+Retry foot proxy without NoCollisionConstraint.
