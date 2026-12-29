@@ -118,6 +118,8 @@ class SkillAndMatchTests(unittest.TestCase):
         self.assertIn("maxSpeed *= 1.35", physics)
         self.assertIn('vehicleModel:GetAttribute("SlipperyUntil")', physics)
         self.assertIn("local lateralGrip = slippery and 0.12", physics)
+        self.assertIn("local planarVelocity = Vector3.new(velocity.X, 0, velocity.Z)", physics)
+        self.assertIn("local lateralVelocity = planarVelocity - forward * forwardSpeed", physics)
         controls = read_source(CLIENT / "VehicleControls.client.lua")
         self.assertIn("for key in pairs(held) do held[key] = false end", controls)
         self.assertIn('makeButton("reverse", "REV"', controls)
