@@ -58,14 +58,14 @@ function RagdollController.EnableRagdoll(character)
             socket.Attachment1 = attachment1
             -- Use loose, joint-specific ranges so the body collapses naturally
             -- instead of behaving like a stiff Roblox avatar with short hinges.
-            local jointName = joint.Name
+            local jointName = joint.Name:gsub("%s+", "")
             socket.LimitsEnabled = true
             socket.TwistLimitsEnabled = true
             if jointName == "Neck" then
                 socket.UpperAngle = 55
                 socket.TwistLowerAngle = -55
                 socket.TwistUpperAngle = 55
-            elseif jointName == "Waist" or jointName == "Root" then
+            elseif jointName == "Waist" or jointName == "Root" or jointName == "RootJoint" then
                 socket.UpperAngle = 65
                 socket.TwistLowerAngle = -60
                 socket.TwistUpperAngle = 60
