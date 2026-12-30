@@ -51,9 +51,9 @@ local function makeUprightBalance(pelvis)
     balance.Mode = Enum.OrientationAlignmentMode.OneAttachment
     balance.Attachment0 = attachment
     balance.RigidityEnabled = false
-    balance.Responsiveness = 5
-    balance.MaxTorque = 18000
-    balance.MaxAngularVelocity = 8
+    balance.Responsiveness = 20
+    balance.MaxTorque = 100000
+    balance.MaxAngularVelocity = 20
     balance.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
     balance.Parent = pelvis
     return balance, attachment
