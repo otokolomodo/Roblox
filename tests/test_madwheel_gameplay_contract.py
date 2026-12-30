@@ -53,6 +53,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('MW_ActiveFootStepGuide', active)
         self.assertIn('FireServer("jump")', client)
 
+    def test_ragdoll_jump_uses_foot_grounding_and_impulses_all_body_assemblies(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('footGrounded(state, state.leftFoot)', active)
+        self.assertIn('footGrounded(state, state.rightFoot)', active)
+        self.assertIn('for _, part in ipairs(character:GetDescendants()) do', active)
+        self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 18, 0))', active)
+        self.assertIn('seenAssemblies[assembly] = true', active)
+
     def test_drive_and_jump_are_distributed_across_physical_assemblies(self):
         server = (SERVER / "main.server.lua").read_text()
         active = (SERVER / "ActiveRagdollController.lua").read_text()
