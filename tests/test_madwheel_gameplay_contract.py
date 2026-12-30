@@ -29,7 +29,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('UserInputService.TouchEnded:Connect(endTouch)', client)
         self.assertIn('inLeftControlArea', client)
         self.assertIn('TOUCH_RADIUS = 76', client)
-        self.assertIn('TouchGui.Enabled = false', client)
+        self.assertIn('touchGui.Enabled = false', client)
         self.assertIn('Workspace.CurrentCamera', client)
         self.assertIn('inputEvent:FireServer("move", getWorldMoveVector())', client)
         self.assertNotIn('humanoid.MoveDirection', client)
