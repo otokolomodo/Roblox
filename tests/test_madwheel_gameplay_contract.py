@@ -24,12 +24,16 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_ragdoll_uses_live_player_module_controls_not_disabled_humanoid_movedirection(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('WaitForChild("PlayerModule")', client)
-        self.assertIn('playerModule:GetControls()', client)
-        self.assertIn('controls:GetMoveVector()', client)
+        self.assertIn('UserInputService.TouchStarted:Connect(beginTouch)', client)
+        self.assertIn('UserInputService.TouchMoved:Connect(updateTouch)', client)
+        self.assertIn('UserInputService.TouchEnded:Connect(endTouch)', client)
+        self.assertIn('inLeftControlArea', client)
+        self.assertIn('TOUCH_RADIUS = 76', client)
+        self.assertIn('TouchGui.Enabled = false', client)
         self.assertIn('Workspace.CurrentCamera', client)
         self.assertIn('inputEvent:FireServer("move", getWorldMoveVector())', client)
         self.assertNotIn('humanoid.MoveDirection', client)
+        self.assertNotIn('controls:GetMoveVector()', client)
 
     def test_ragdoll_has_server_physical_drive_and_jump(self):
         server = (SERVER / "main.server.lua").read_text()
