@@ -57,7 +57,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         server = (SERVER / "main.server.lua").read_text()
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('state.pelvis', active)
-        self.assertIn('driveForces = driveForces', active)
+        self.assertIn('driveForces = {{body = pelvis, attachment = attachment, force = drive}}', active)
         self.assertNotIn('MW_ActiveBodyDrive', active)
         self.assertIn('drive.Force = force', active)
         self.assertIn('guide.Position = Vector3.new', active)
