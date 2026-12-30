@@ -59,7 +59,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('state.pelvis', active)
         self.assertIn('driveForces = {{body = pelvis, attachment = attachment, force = drive, scale = 1}}', active)
         self.assertNotIn('MW_ActiveBodyDrive', active)
-        self.assertIn('drive.Force = force', active)
+        self.assertIn('driveEntry.force.Force = force', active)
         self.assertIn('addLegDrive(character:FindFirstChild("LeftUpperLeg")', active)
         self.assertIn('MW_ActiveLegDrive', active)
         self.assertIn('guide.Position = Vector3.new', active)
