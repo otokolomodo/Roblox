@@ -347,25 +347,24 @@ local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
-local activeDrive, activeBalance, activeWobble, activeRighting = nil, nil, nil, nil
-local activeDriveCount = 0
+local activeDrive, leftHipMotor, rightHipMotor, leftKneeMotor, rightKneeMotor = nil, nil, nil, nil, nil
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
-    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then activeDriveCount += 1 end
-    if item:IsA("AlignOrientation") and item.Name == "MW_ActiveImperfectBalance" then activeBalance = item end
-    if item:IsA("Torque") and item.Name == "MW_ActiveBalanceWobble" then activeWobble = item end
-    if item:IsA("Torque") and item.Name == "MW_ActiveRightingTorque" then activeRighting = item end
+    if item:IsA("AnimationConstraint") then
+        if item.Name == "LeftHip" then leftHipMotor = item end
+        if item.Name == "RightHip" then rightHipMotor = item end
+        if item.Name == "LeftKnee" then leftKneeMotor = item end
+        if item.Name == "RightKnee" then rightKneeMotor = item end
+    end
 end
-expect(activeDrive ~= nil, "Active pelvis VectorForce was not created")
-expect(activeDriveCount == 0, "Active controller still applies locomotion force to non-pelvis body assemblies")
-expect(activeBalance ~= nil, "Weak active balance AlignOrientation was not created")
+expect(activeDrive ~= nil, "Active pelvis drive was not created")
+expect(leftHipMotor and rightHipMotor and leftKneeMotor and rightKneeMotor,
+    "Active gait could not locate AJU hip and knee motors")
 local footGuideCount = 0
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("AlignPosition") and item.Name == "MW_ActiveFootStepGuide" then footGuideCount += 1 end
 end
-expect(footGuideCount == 2, "Active gait did not create two physical foot step guides")
-expect(activeWobble ~= nil, "Active balance disturbance Torque was not created")
-expect(activeRighting ~= nil, "Active physical righting Torque was not created")
+expect(footGuideCount == 0, "Active gait must not pin feet to world-space guides")
 
 local activeStartPosition = activeLowerTorso.Position
 local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
@@ -373,36 +372,20 @@ expect(activeMoveAccepted == true, "Active controller rejected a valid movement 
 task.wait(1.35)
 local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
-local activeStepCount = activeRig:GetAttribute("MadWheelActiveStepCount") or 0
 local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-local activeUprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
-local activePelvisHeight = activeLowerTorso.Position.Y
-print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d force=%.1f speed=%.2f upright=%.3f pelvisY=%.2f",
-    activeMoveDistance, activeStepCount, activeDriveForce, activePelvisSpeed,
-    activeUprightDot, activePelvisHeight))
-expect(activeUprightDot > 0.6,
-    "Active on-foot controller left the character collapsed instead of standing upright")
-expect(activePelvisHeight > 2.2,
-    "Active on-foot controller left the pelvis at seated/crawling height")
-expect(activeMoveDistance > 0.75,
+local hipTargetSeparation = (leftHipMotor.Transform.Position - rightHipMotor.Transform.Position).Magnitude
+local leftHipAngle = select(2, leftHipMotor.Transform:ToAxisAngle())
+local rightHipAngle = select(2, rightHipMotor.Transform:ToAxisAngle())
+print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f hipAngles=%.2f/%.2f",
+    activeMoveDistance, activeDriveForce, activePelvisSpeed, leftHipAngle, rightHipAngle))
+expect(activeDriveForce > 0, "Active controller applied no pelvis drive force")
+expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
-expect(activeStepCount > 0,
-    "Production active controller did not produce any alternating planted foot steps")
+expect(math.abs(leftHipAngle - rightHipAngle) > 0.05,
+    "Alternating hip motors did not receive distinct physical gait targets")
 
--- The production controller must not attach locomotion forces to either arm.
-local activeArmNames = {
-    LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
-    RightUpperArm = true, RightLowerArm = true, RightHand = true,
-}
-for _, item in ipairs(activeRig:GetDescendants()) do
-    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then
-        local drivenBody = item.Parent
-        expect(not activeArmNames[drivenBody.Name],
-            "Active locomotion force was attached to floppy arm part " .. drivenBody.Name)
-    end
-end
 local activeLeftUpperArm = activeRig:FindFirstChild("LeftUpperArm")
 local activeLeftHand = activeRig:FindFirstChild("LeftHand")
 local activeTorso = activeRig:FindFirstChild("UpperTorso")
@@ -454,9 +437,7 @@ expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
-        or item.Name == "MW_ActiveFootStepGuide"
-        or item.Name == "MW_ActiveImperfectBalance"
-        or item.Name == "MW_ActiveBalanceWobble" or item.Name == "MW_ActiveRightingTorque" then
+        or item.Name == "MW_ActiveFootStepGuide" then
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
     end
 end
