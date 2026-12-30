@@ -433,7 +433,7 @@ local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
 expect(uprightDot > 0.8,
     "Active ragdoll failed to hold its torso in a near-upright standing orientation")
-expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 180,
+expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 400,
     "Grounded physical foot drives are not configured as the locomotion force source")
 local leftFootDrive = activeRig:FindFirstChild("MW_LeftFootGroundPush", true)
 local rightFootDrive = activeRig:FindFirstChild("MW_RightFootGroundPush", true)
@@ -452,7 +452,7 @@ local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
 print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d speed=%.2f",
     activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePelvisSpeed))
-expect(activeLegForce  >= 180, "Grounded feet are not configured to supply locomotion force")
+expect(activeLegForce  >= 400, "Grounded feet are not configured to supply locomotion force")
 expect(activeFootDriveForce > 0, "No foot-ground traction force was applied during movement")
 expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
 expect(activeMoveDistance > 0.2,
@@ -524,7 +524,7 @@ local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
     activeMoveDistance, activeLegForce, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
-expect(activeLegForce  >= 180, "Active controller applied no physical foot force")
+expect(activeLegForce  >= 400, "Active controller applied no physical foot force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
