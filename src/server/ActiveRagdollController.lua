@@ -8,10 +8,10 @@ local ActiveRagdollController = {}
 local activeStates = {}
 
 local WALK_SPEED = 5.8
-local DRIVE_RESPONSE = 12.0
-local MAX_DRIVE_FORCE = 18000
-local BALANCE_RESPONSIVENESS = 4.2
-local BALANCE_MAX_TORQUE = 16000
+local DRIVE_RESPONSE = 22.0
+local MAX_DRIVE_FORCE = 42000
+local BALANCE_RESPONSIVENESS = 8
+local BALANCE_MAX_TORQUE = 45000
 local STANDING_HEIGHT = 2.75
 local FOOT_RESPONSIVENESS = 5.5
 local FOOT_MAX_FORCE = 2400
@@ -274,9 +274,9 @@ function ActiveRagdollController.Start(character)
         -- Continuous low-amplitude disturbance prevents a rigid, robotic stance.
         -- AlignOrientation resists it imperfectly, so the torso sways and can tip.
         wobble.Torque = Vector3.new(
-            math.sin(state.elapsed * 2.1) * 420,
-            math.sin(state.elapsed * 1.3) * 100,
-            math.cos(state.elapsed * 1.8) * 520
+            math.sin(state.elapsed * 2.1) * 160,
+            math.sin(state.elapsed * 1.3) * 40,
+            math.cos(state.elapsed * 1.8) * 180
         )
 
         -- A separate physical righting torque activates only after a major tip.
@@ -284,10 +284,10 @@ function ActiveRagdollController.Start(character)
         -- again once the pelvis is closer to upright.
         local up = pelvis.CFrame.UpVector
         local uprightDot = up:Dot(Vector3.yAxis)
-        if uprightDot < 0.35 then
+        if uprightDot < 0.72 then
             local correctionAxis = up:Cross(Vector3.yAxis)
-            righting.Torque = correctionAxis * 22000
-                - pelvis.AssemblyAngularVelocity * 2000
+            righting.Torque = correctionAxis * 50000
+                - pelvis.AssemblyAngularVelocity * 3500
         else
             righting.Torque = Vector3.zero
         end
