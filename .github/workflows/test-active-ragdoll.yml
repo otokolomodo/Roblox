@@ -5,6 +5,9 @@ on:
     branches: [feature/madwheel-release-candidate]
     paths:
       - src/server/ActiveRagdollController.lua
+      - src/server/RagdollController.lua
+      - src/server/AvatarRagdollFactory.lua
+      - src/server/main.server.lua
       - tests/luau/physics_test_bridge.server.lua
       - tests/luau/ragdoll_physics_test.server.lua
       - tests/test_madwheel_gameplay_contract.py

@@ -284,6 +284,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
         self.assertIn("local WALK_SPEED = 4.0", active)
 
+    def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
+        workflow = (ROOT / ".github/workflows/test-active-ragdoll.yml").read_text()
+        for path in (
+            "src/server/RagdollController.lua",
+            "src/server/AvatarRagdollFactory.lua",
+            "src/server/main.server.lua",
+            "src/server/ActiveRagdollController.lua",
+        ):
+            self.assertIn(f"      - {path}", workflow)
+
     def test_automated_validation_workflows_never_publish(self):
         workflows = ROOT / ".github/workflows"
         for name in ("publish-private-test.yml", "test-active-ragdoll.yml"):
