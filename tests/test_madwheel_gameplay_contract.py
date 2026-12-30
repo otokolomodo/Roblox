@@ -49,7 +49,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ApplyImpulse', active)
         self.assertIn('local WALK_SPEED = 4.0', active)
         self.assertIn('local DRIVE_RESPONSE = 8.0', active)
-        self.assertIn('local MAX_DRIVE_FORCE = 9000', active)
+        self.assertIn('local MAX_DRIVE_FORCE = 2500', active)
         self.assertNotIn('MW_ActiveFootStepGuide', active)
         self.assertIn('FireServer("jump")', client)
 
@@ -63,8 +63,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('addLegDrive(', active)
         self.assertIn('MW_ActiveLegDrive', active)
         self.assertIn('state.gaitPhase', active)
-        self.assertIn('leftLegForce.Force', active)
-        self.assertIn('rightLegForce.Force', active)
+        self.assertIn('leftLeg.force.Force', active)
+        self.assertIn('rightLeg.force.Force', active)
         self.assertNotIn('root:ApplyImpulse', active)
         self.assertNotIn('Attachment0 = root', active)
 
@@ -276,9 +276,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("MW_ActiveImperfectBalance", active)
         self.assertIn("MW_ActiveLegDrive", active)
         self.assertIn("MAX_LEG_ACCELERATION", active)
-        self.assertIn("MW_RagdollFootCollider", ragdoll) if False else self.assertNotIn("MW_RagdollFootCollider", ragdoll)
+        self.assertNotIn("MW_RagdollFootCollider", ragdoll)
         self.assertNotIn("addFootCollider(character, foot)", ragdoll)
-        self.assertIn("local MAX_DRIVE_FORCE = 9000", active)
+        self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
         self.assertIn("local WALK_SPEED = 4.0", active)
 
 if __name__ == "__main__":
