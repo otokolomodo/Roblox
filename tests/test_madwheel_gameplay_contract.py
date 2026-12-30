@@ -267,5 +267,17 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('socket.UpperAngle = limits.upper', active)
         self.assertIn('state.righting:Destroy()', active)
 
+    def test_active_ragdoll_avoids_joint_stretch_and_foot_platform_snagging(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertNotIn("MW_ActiveFootStepGuide", active)
+        self.assertNotIn("MW_ActiveStandingHeight", active)
+        self.assertNotIn("MW_ActiveImperfectBalance", active)
+        self.assertNotIn("MW_ActiveLegDrive", active)
+        self.assertNotIn("MW_RagdollFootCollider", ragdoll)
+        self.assertNotIn("addFootCollider(character, foot)", ragdoll)
+        self.assertIn("local MAX_DRIVE_FORCE = 9000", active)
+        self.assertIn("local WALK_SPEED = 4.0", active)
+
 if __name__ == "__main__":
     unittest.main()
