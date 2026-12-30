@@ -291,28 +291,6 @@ function ActiveRagdollController.Start(character)
             righting.Torque = Vector3.zero
         end
 
-        if direction.Magnitude > 0.2 then
-            state.stepTimer += dt
-            if state.stepTimer >= STEP_INTERVAL then
-                state.stepTimer -= STEP_INTERVAL
-                local foot = state.nextLeft and leftFoot or rightFoot
-                state.nextLeft = not state.nextLeft
-                if foot and foot:IsA("BasePart") and foot.Parent then
-                    local params = RaycastParams.new()
-                    params.FilterType = Enum.RaycastFilterType.Exclude
-                    params.FilterDescendantsInstances = {character}
-                    local hit = Workspace:Raycast(foot.Position, Vector3.new(0, -3.2, 0), params)
-                    if hit then
-                        state.stepCount += 1
-                        character:SetAttribute("MadWheelActiveStepCount", state.stepCount)
-                        local mass = foot.AssemblyMass
-                        foot:ApplyImpulse((direction * 5.0 + Vector3.new(0, 1.2, 0)) * mass)
-                    end
-                end
-            end
-        else
-            state.stepTimer = 0
-        end
     end)
 
     return true
