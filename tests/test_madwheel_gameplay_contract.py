@@ -64,7 +64,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.planted = true", active)
         self.assertNotIn("controller.drive.Force", active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
-        self.assertIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
+        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * foot.part.AssemblyMass', active)
+        self.assertNotIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
         self.assertIn("gaitPhase", active)
@@ -371,6 +372,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('TORSO_SWAY_TORQUE = 9000', active)
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
+
+    def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))", active)
+        self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
+        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * foot.part.AssemblyMass', active)
+        self.assertNotIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
 
     def test_jump_uses_coyote_grounding_and_rejected_taps_do_not_consume_cooldown(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
