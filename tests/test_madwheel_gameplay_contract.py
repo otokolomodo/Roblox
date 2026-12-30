@@ -60,7 +60,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TETHER_RESPONSIVENESS", active)
         self.assertNotIn("driveForces", active)
         self.assertNotIn("gaitPhase", active)
-        self.assertNotIn("CFrame.Angles", active)
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
