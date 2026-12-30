@@ -522,6 +522,9 @@ end
 print(string.format("[PHYSICS TEST] Idle leg drive force: %.2f", idleLegForce))
 expect(idleLegForce < 0.01,
     "Active ragdoll kept applying leg drive after movement input returned to zero")
+print(string.format("[PHYSICS TEST] Active rig after idle: parent=%s health=%.1f mode=%s",
+    tostring(activeRig.Parent ~= nil), activeHumanoid.Health,
+    tostring(activeRig:GetAttribute("MadWheelRagdollMode"))))
 
 local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
 print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
