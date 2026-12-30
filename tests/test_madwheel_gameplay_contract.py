@@ -181,6 +181,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('jointPart0 = attachment0.Parent', source)
         self.assertIn('jointPart1 = attachment1.Parent', source)
 
+    # R15 foot meshes are too thin for stable floor contact after full physical separation.
     def test_ragdoll_uses_rounded_low_profile_foot_contact_colliders(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('function addFootContactCollider(character, foot)', source)
