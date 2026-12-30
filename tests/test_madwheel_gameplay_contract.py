@@ -135,7 +135,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('MadWheelCollidableBodyPartCount', ragdoll)
         self.assertLess(
-            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Physics)'),
+            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)'),
             ragdoll.index('character:SetAttribute("MadWheelRagdoll", true)')
         )
 
@@ -198,7 +198,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_ragdoll_uses_aju_state_without_platform_stand_or_state_machine_override(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertNotIn('humanoid.PlatformStand = true', source)
         self.assertNotIn('humanoid.EvaluateStateMachine = false', source)
