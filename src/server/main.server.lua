@@ -55,15 +55,32 @@ arenaFloor.Shape = Enum.PartType.Cylinder
 arenaFloor.Size = Vector3.new(ARENA_THICKNESS, ARENA_RADIUS * 2, ARENA_RADIUS * 2)
 arenaFloor.CFrame = CFrame.new(0, -ARENA_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
 arenaFloor.Anchored = true
-arenaFloor.CanCollide = true
-arenaFloor.CollisionGroup = "Default"
+arenaFloor.CanCollide = false
 arenaFloor.CanTouch = false
-arenaFloor.CanQuery = true
+arenaFloor.CanQuery = false
 arenaFloor.TopSurface = Enum.SurfaceType.Smooth
 arenaFloor.BottomSurface = Enum.SurfaceType.Smooth
 arenaFloor.Color = Color3.fromRGB(55, 59, 68)
 arenaFloor.Material = Enum.Material.Concrete
 arenaFloor.Parent = arena
+
+-- R15 ragdoll limbs tunnel through Roblox's cylinder collider. Keep the round
+-- cylinder as the visible arena, and use a flat hidden deck for stable contact.
+-- The radial boundary check below preserves the circular playable footprint.
+local arenaCollisionFloor = Instance.new("Part")
+arenaCollisionFloor.Name = "ArenaCollisionFloor"
+arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)
+arenaCollisionFloor.CFrame = CFrame.new(0, -ARENA_THICKNESS / 2, 0)
+arenaCollisionFloor.Anchored = true
+arenaCollisionFloor.Transparency = 1
+arenaCollisionFloor.CastShadow = false
+arenaCollisionFloor.CanCollide = true
+arenaCollisionFloor.CollisionGroup = "Default"
+arenaCollisionFloor.CanTouch = false
+arenaCollisionFloor.CanQuery = true
+arenaCollisionFloor.TopSurface = Enum.SurfaceType.Smooth
+arenaCollisionFloor.BottomSurface = Enum.SurfaceType.Smooth
+arenaCollisionFloor.Parent = arena
 
 -- Explicit spawn marker; non-collidable so it cannot snag ragdoll feet.
 local spawnPoint = Instance.new("SpawnLocation")
@@ -111,8 +128,8 @@ local function spawnRagdoll(player, character)
     groundParams.FilterType = Enum.RaycastFilterType.Exclude
     groundParams.FilterDescendantsInstances = {character}
     local groundHit = Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)
-    if not groundHit or groundHit.Instance ~= arenaFloor then
-        warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaFloor.")
+    if not groundHit or groundHit.Instance ~= arenaCollisionFloor then
+        warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaCollisionFloor.")
         return
     end
 
@@ -159,6 +176,26 @@ loadAvatarRagdollCharacter = function(player)
     print(string.format("[MadWheel] Replaced default spawn with player avatar ragdoll model: %s (%d)",
         player.Name, player.UserId))
 end
+
+-- The hidden collision deck is square for reliable ragdoll contacts; enforce
+-- the real circular arena boundary in gameplay so its corners are never playable.
+RunService.Heartbeat:Connect(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        local character = player.Character
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+        local body = character and (
+            character:FindFirstChild("LowerTorso")
+            or character:FindFirstChild("Torso")
+            or character:FindFirstChild("HumanoidRootPart")
+        )
+        if humanoid and humanoid.Health > 0 and body then
+            local radialDistance = Vector3.new(body.Position.X, 0, body.Position.Z).Magnitude
+            if radialDistance >= ARENA_RADIUS - 1.5 or body.Position.Y < -8 then
+                humanoid.Health = 0
+            end
+        end
+    end
+end)
 
 local function onPlayerAdded(player)
     player.CharacterAdded:Connect(function(character)
