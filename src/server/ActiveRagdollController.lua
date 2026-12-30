@@ -44,39 +44,6 @@ function ActiveRagdollController.Start(character)
     drive.Force = Vector3.zero
     drive.Parent = pelvis
 
-    -- Every ragdoll segment is a separate physics assembly. Distribute a
-    -- mass-proportional drive across the body so the pelvis is not trying to
-    -- drag all limbs through BallSocket friction by itself.
-    local driveForces = {{body = pelvis, attachment = attachment, force = drive}}
-    local seenAssemblies = {[pelvis.AssemblyRootPart or pelvis] = true}
-    for _, body in ipairs(character:GetDescendants()) do
-        if body:IsA("BasePart") and body ~= pelvis
-            and body.Name ~= "HumanoidRootPart"
-            and body.Name ~= "MW_RagdollFootCollider"
-            and not body:FindFirstAncestorOfClass("Accessory")
-            and not body.Anchored then
-            local assembly = body.AssemblyRootPart or body
-            if not seenAssemblies[assembly] then
-                seenAssemblies[assembly] = true
-                local bodyAttachment = Instance.new("Attachment")
-                bodyAttachment.Name = "MW_ActiveDriveAttachment"
-                bodyAttachment.Parent = assembly
-                local bodyDrive = Instance.new("VectorForce")
-                bodyDrive.Name = "MW_ActiveBodyDrive"
-                bodyDrive.Attachment0 = bodyAttachment
-                bodyDrive.RelativeTo = Enum.ActuatorRelativeTo.World
-                bodyDrive.ApplyAtCenterOfMass = true
-                bodyDrive.Force = Vector3.zero
-                bodyDrive.Parent = assembly
-                table.insert(driveForces, {
-                    body = assembly,
-                    attachment = bodyAttachment,
-                    force = bodyDrive,
-                })
-            end
-        end
-    end
-
     local alignAttachment = Instance.new("Attachment")
     alignAttachment.Name = "MW_ActiveUprightAttachment"
     alignAttachment.Parent = pelvis
@@ -105,7 +72,6 @@ function ActiveRagdollController.Start(character)
         character = character,
         pelvis = pelvis,
         drive = drive,
-        driveForces = driveForces,
         attachment = attachment,
         align = align,
         alignAttachment = alignAttachment,
@@ -141,17 +107,15 @@ function ActiveRagdollController.Start(character)
 
         -- A weak PD-like horizontal drive moves the pelvis. The limbs remain
         -- articulated and collide independently; no upright animation is played.
+        local velocity = pelvis.AssemblyLinearVelocity
+        local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
         local targetVelocity = direction * WALK_SPEED
-        for _, driveEntry in ipairs(state.driveForces) do
-            local velocity = driveEntry.body.AssemblyLinearVelocity
-            local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
-            local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
-            local force = Vector3.new(acceleration.X, 0, acceleration.Z) * driveEntry.body.AssemblyMass
-            if force.Magnitude > MAX_DRIVE_FORCE then
-                force = force.Unit * MAX_DRIVE_FORCE
-            end
-            driveEntry.force.Force = force
+        local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * pelvis.AssemblyMass
+        if force.Magnitude > MAX_DRIVE_FORCE then
+            force = force.Unit * MAX_DRIVE_FORCE
         end
+        drive.Force = force
 
         -- Continuous low-amplitude disturbance prevents a rigid, robotic stance.
         -- AlignOrientation resists it imperfectly, so the torso sways and can tip.
@@ -222,12 +186,7 @@ function ActiveRagdollController.Stop(character, nextMode)
         activeStates[character] = nil
         if state.connection then state.connection:Disconnect() end
         if state.align then state.align:Destroy() end
-        for _, driveEntry in ipairs(state.driveForces or {}) do
-            if driveEntry.force then driveEntry.force:Destroy() end
-            if driveEntry.attachment and driveEntry.attachment ~= state.attachment then
-                driveEntry.attachment:Destroy()
-            end
-        end
+        if state.drive then state.drive:Destroy() end
         if state.wobble then state.wobble:Destroy() end
         if state.alignAttachment then state.alignAttachment:Destroy() end
         if state.attachment then state.attachment:Destroy() end
