@@ -15,12 +15,12 @@ local MAX_DRIVE_FORCE = 2500
 local STRIDE_LENGTH = 3.2
 local MAX_LEG_ACCELERATION = 7
 local MAX_LEG_LIFT_ACCELERATION = 3.2
-local HIP_SWING_ANGLE = math.rad(30)
-local KNEE_FLEX_ANGLE = math.rad(48)
+local HIP_SWING_ANGLE = math.rad(20)
+local KNEE_FLEX_ANGLE = math.rad(32)
 local ANKLE_CORRECTION_ANGLE = math.rad(12)
-local JOINT_ANGULAR_STRENGTH = 22
-local BALANCE_STRENGTH = 15
-local JOINT_MAX_TORQUE = 1150
+local JOINT_ANGULAR_STRENGTH = 8
+local BALANCE_STRENGTH = 5
+local JOINT_MAX_TORQUE = 550
 local FOOT_PROBE_LENGTH = 1.25
 local MIN_STEP_SPEED = 0.65
 local ACTIVE_JOINT_NAMES = {"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}
@@ -51,12 +51,30 @@ local function makeUprightBalance(pelvis)
     balance.Mode = Enum.OrientationAlignmentMode.OneAttachment
     balance.Attachment0 = attachment
     balance.RigidityEnabled = false
-    balance.Responsiveness = 20
-    balance.MaxTorque = 100000
-    balance.MaxAngularVelocity = 20
+    balance.Responsiveness = 8
+    balance.MaxTorque = 40000
+    balance.MaxAngularVelocity = 10
     balance.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
     balance.Parent = pelvis
     return balance, attachment
+end
+
+local function makeHeadDamping(head, torso)
+    if not head or not torso then return nil, nil end
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "MW_ActiveHeadDampingAttachment"
+    attachment.Parent = head
+    local damping = Instance.new("AlignOrientation")
+    damping.Name = "MW_ActiveHeadDamping"
+    damping.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    damping.Attachment0 = attachment
+    damping.RigidityEnabled = false
+    damping.Responsiveness = 2.5
+    damping.MaxTorque = 1800
+    damping.MaxAngularVelocity = 6
+    damping.CFrame = torso.CFrame.Rotation
+    damping.Parent = head
+    return damping, attachment
 end
 
 local function addLegDrive(character, side)
@@ -83,7 +101,7 @@ local function setJointTarget(joint, transform, strength)
     joint.IsKinematic = false
     joint.Transform = transform
     joint.AngularStrength = strength
-    joint.AngularDamping = 5
+    joint.AngularDamping = 8
     joint.MaxTorque = JOINT_MAX_TORQUE
     joint.MaxForce = 0
 end
@@ -190,6 +208,9 @@ function ActiveRagdollController.Start(character)
     local leftLeg = addLegDrive(character, "Left")
     local rightLeg = addLegDrive(character, "Right")
     local balance, balanceAttachment = makeUprightBalance(pelvis)
+    local head = character:FindFirstChild("Head")
+    local torso = character:FindFirstChild("UpperTorso") or pelvis
+    local headDamping, headDampingAttachment = makeHeadDamping(head, torso)
     local joints = indexActiveJoints(character)
     for _, jointName in ipairs(ACTIVE_JOINT_NAMES) do
         local joint = joints[jointName]
@@ -212,6 +233,10 @@ function ActiveRagdollController.Start(character)
         rightLeg = rightLeg,
         balance = balance,
         balanceAttachment = balanceAttachment,
+        headDamping = headDamping,
+        headDampingAttachment = headDampingAttachment,
+        head = head,
+        torso = torso,
         joints = joints,
         leftFoot = character:FindFirstChild("LeftFoot"),
         rightFoot = character:FindFirstChild("RightFoot"),
@@ -255,6 +280,9 @@ function ActiveRagdollController.Start(character)
             or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
         if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
         state.balance.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
+        if state.headDamping and state.head and state.head.Parent and state.torso and state.torso.Parent then
+            state.headDamping.CFrame = state.torso.CFrame.Rotation
+        end
 
         -- Keep a low-gain standing leg pose at rest; gait advances while moving.
         updateLegDrive(state, dt)
@@ -346,6 +374,8 @@ function ActiveRagdollController.Stop(character, nextMode)
         destroyLegDrive(state.rightLeg)
         if state.balance then state.balance:Destroy() end
         if state.balanceAttachment then state.balanceAttachment:Destroy() end
+        if state.headDamping then state.headDamping:Destroy() end
+        if state.headDampingAttachment then state.headDampingAttachment:Destroy() end
         for jointName, joint in pairs(state.joints) do
             joint.Transform = CFrame.identity
             joint.MaxTorque = 0
