@@ -192,5 +192,36 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("Enum.HumanoidRigType.R15", factory)
         self.assertIn("MadWheelRagdollModel", factory)
 
+
+    def test_on_foot_uses_a_separate_active_physics_controller(self):
+        server = (SERVER / "main.server.lua").read_text()
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('require(script.Parent:WaitForChild("ActiveRagdollController"))', server)
+        self.assertIn('ActiveRagdollController.Start(character)', server)
+        self.assertIn('ActiveRagdollController.SetMoveDirection', server)
+        self.assertIn('ActiveRagdollController.Jump', server)
+        self.assertIn('MadWheelRagdollMode', active)
+        self.assertIn('Enum.ActuatorType', active) if 'Enum.ActuatorType' in active else self.assertIn('AlignOrientation', active)
+        self.assertIn('Torque', active)
+        self.assertIn('ApplyImpulse', active)
+        self.assertIn('Responsiveness', active)
+        self.assertIn('function ActiveRagdollController.Stop', active)
+
+    def test_active_ragdoll_is_physical_and_does_not_restore_default_humanoid_animations(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('AlignOrientation', active)
+        self.assertIn('VectorForce', active)
+        self.assertIn('ApplyImpulse', active)
+        self.assertIn('humanoid.PlatformStand', active) if 'humanoid.PlatformStand' in active else self.assertIn('MadWheelRagdollMode', active)
+        self.assertNotIn('LoadAnimation', active)
+        self.assertNotIn('Humanoid:Move', active)
+
+    def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('function ActiveRagdollController.Stop', active)
+        self.assertIn('MadWheelRagdollMode', active)
+        self.assertIn('align:Destroy()', active)
+        self.assertIn('drive:Destroy()', active)
+
 if __name__ == "__main__":
     unittest.main()
