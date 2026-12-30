@@ -195,6 +195,16 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
 
+local initialCollisionFlags = {}
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") then
+        initialCollisionFlags[item] = item.CanCollide
+        if item ~= root then
+            print(string.format("[PHYSICS TEST] PRE-RAGDOLL COLLISION %s=%s", item.Name, tostring(item.CanCollide)))
+        end
+    end
+end
+
 local activated = ragdollBridge:Invoke("ragdoll", rig)
 expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
@@ -208,6 +218,14 @@ expect(humanoid.EvaluateStateMachine == false,
 expect(humanoid.PlatformStand == false,
     "AJU ragdoll must not use PlatformStand")
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
+expect(humanoid.EvaluateStateMachine == true,
+    "AJU ragdoll must retain the built-in Humanoid state machine")
+expect(humanoid.PlatformStand == false,
+    "AJU ragdoll must not use PlatformStand")
+for part, canCollide in pairs(initialCollisionFlags) do
+    expect(part.CanCollide == canCollide,
+        "AJU ragdoll must preserve Roblox's built-in body collision setting for " .. part.Name)
+end
 
 local activeSockets, physicalParts, footColliderCount = 0, 0, 0
 for _, item in ipairs(rig:GetDescendants()) do
