@@ -82,6 +82,7 @@ function RagdollController.EnableRagdoll(character)
         -- AJU owns the BallSocket/NoCollision graph. Preserve it exactly.
         for _, socket in ipairs(physicalSockets) do
             if socket.Attachment0 and socket.Attachment1 and socket.Enabled then
+                socket.MaxFrictionTorque = 0
                 physicalJointCount += 1
             end
         end
