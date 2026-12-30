@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local WALK_SPEED = 4.0
-local DRIVE_RESPONSE = 5.0
+local WALK_SPEED = 10.0
+local DRIVE_RESPONSE = 12.0
 local MAX_DRIVE_FORCE = 2500
 -- Locomotion is feedback-driven: step cadence follows actual commanded speed,
 -- each foot is probed against the world, and the torso counter-rotates against
@@ -23,6 +23,7 @@ local BALANCE_STRENGTH = 15
 local JOINT_MAX_TORQUE = 1150
 local FOOT_PROBE_LENGTH = 1.25
 local MIN_STEP_SPEED = 0.65
+local ACTIVE_JOINT_NAMES = {"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}
 
 local function makeForce(part, name)
     if not part or not part:IsA("BasePart") then return nil, nil end
@@ -149,20 +150,48 @@ function ActiveRagdollController.Start(character)
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not pelvis or not pelvis:IsA("BasePart") or not humanoid then return false end
 
-    local drive, attachment = makeForce(pelvis, "MW_ActivePelvisDrive")
-    if not drive then return false end
+    -- Drive every independent AJU body assembly. A pelvis-only force cannot
+    -- reliably move a fully floppy 15-part ragdoll across floor contact friction.
+    local driveForces = {}
+    local seenAssemblies = {}
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") and part.CanCollide
+            and not part:FindFirstAncestorOfClass("Accessory") then
+            local assembly = part.AssemblyRootPart or part
+            if not seenAssemblies[assembly] then
+                seenAssemblies[assembly] = true
+                local force, attachment = makeForce(assembly, "MW_ActiveBodyDrive")
+                if force then
+                    table.insert(driveForces, {part = assembly, force = force, attachment = attachment})
+                end
+            end
+        end
+    end
+    if #driveForces == 0 then return false end
+
     local leftLeg = addLegDrive(character, "Left")
     local rightLeg = addLegDrive(character, "Right")
+    local joints = indexActiveJoints(character)
+    for _, jointName in ipairs(ACTIVE_JOINT_NAMES) do
+        local joint = joints[jointName]
+        if joint then
+            joint.Enabled = true
+            joint.IsKinematic = false
+            joint.MaxForce = 0
+            joint.MaxTorque = JOINT_MAX_TORQUE
+            joint.AngularStrength = JOINT_ANGULAR_STRENGTH
+            joint.AngularDamping = 5
+        end
+    end
 
     local state = {
         character = character,
         pelvis = pelvis,
         humanoid = humanoid,
-        attachment = attachment,
-        drive = drive,
+        driveForces = driveForces,
         leftLeg = leftLeg,
         rightLeg = rightLeg,
-        joints = indexActiveJoints(character),
+        joints = joints,
         leftFoot = character:FindFirstChild("LeftFoot"),
         rightFoot = character:FindFirstChild("RightFoot"),
         direction = Vector3.zero,
@@ -184,11 +213,19 @@ function ActiveRagdollController.Start(character)
         local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
         local targetVelocity = state.direction * WALK_SPEED
         local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
-        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * pelvis.AssemblyMass
-        if force.Magnitude > MAX_DRIVE_FORCE then
-            force = force.Unit * MAX_DRIVE_FORCE
+        local totalMass = 0
+        for _, driveItem in ipairs(state.driveForces) do
+            totalMass += driveItem.part.AssemblyMass
         end
-        drive.Force = force
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * totalMass
+        if force.Magnitude > MAX_DRIVE_FORCE then
+            acceleration *= MAX_DRIVE_FORCE / force.Magnitude
+            force = Vector3.new(acceleration.X, 0, acceleration.Z) * totalMass
+        end
+        for _, driveItem in ipairs(state.driveForces) do
+            driveItem.force.Force = Vector3.new(acceleration.X, 0, acceleration.Z)
+                * driveItem.part.AssemblyMass
+        end
 
         if state.direction.Magnitude > 0.08 then
             updateLegDrive(state, dt)
@@ -277,14 +314,19 @@ function ActiveRagdollController.Stop(character, nextMode)
     if state then
         activeStates[character] = nil
         if state.connection then state.connection:Disconnect() end
-        if state.drive then state.drive:Destroy() end
-        if state.attachment then state.attachment:Destroy() end
+        for _, driveItem in ipairs(state.driveForces or {}) do
+            if driveItem.force then driveItem.force:Destroy() end
+            if driveItem.attachment then driveItem.attachment:Destroy() end
+        end
         destroyLegDrive(state.leftLeg)
         destroyLegDrive(state.rightLeg)
-        for _, joint in pairs(state.joints) do
+        for jointName, joint in pairs(state.joints) do
             joint.Transform = CFrame.identity
             joint.MaxTorque = 0
             joint.AngularStrength = 0
+            if table.find(ACTIVE_JOINT_NAMES, jointName) then
+                joint.Enabled = false
+            end
         end
     end
     if character and character.Parent and character:GetAttribute("MadWheelRagdoll") then
