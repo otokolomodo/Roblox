@@ -19,32 +19,51 @@ local touchOrigin = nil
 local touchVector = Vector2.zero
 local keysDown = {}
 
--- The stock Roblox thumbstick is intentionally hidden. Movement is read from
--- raw touch input below, so it does not depend on Humanoid/PlayerModule state.
-local function hideDefaultTouchControls()
-    local function hideThumbstick(object)
-        if object:IsA("GuiObject")
-            and (object.Name == "DynamicThumbstickFrame"
-                or object.Name == "ThumbstickFrame"
-                or object.Name == "Thumbstick") then
-            object.Visible = false
-        end
-    end
-
+-- Disable the complete stock TouchGui so Roblox cannot leave a visible
+-- thumbstick/DRIVE action on screen. Movement still uses raw invisible touch;
+-- jump is rendered by our own small button below.
+local function hideStockTouchGui()
     local touchGui = playerGui:FindFirstChild("TouchGui")
     if touchGui then
-        for _, object in ipairs(touchGui:GetDescendants()) do
-            hideThumbstick(object)
-        end
-        touchGui.DescendantAdded:Connect(hideThumbstick)
+        touchGui.Enabled = false
     end
 end
-hideDefaultTouchControls()
+hideStockTouchGui()
 playerGui.ChildAdded:Connect(function(child)
     if child.Name == "TouchGui" then
-        task.defer(hideDefaultTouchControls)
+        child.Enabled = false
     end
 end)
+
+local jumpGui = Instance.new("ScreenGui")
+jumpGui.Name = "MadWheelTouchControls"
+jumpGui.ResetOnSpawn = false
+jumpGui.DisplayOrder = 20
+jumpGui.IgnoreGuiInset = true
+jumpGui.Parent = playerGui
+
+local jumpButton = Instance.new("TextButton")
+jumpButton.Name = "JumpButton"
+jumpButton.AnchorPoint = Vector2.new(1, 1)
+jumpButton.Position = UDim2.new(1, -28, 1, -112)
+jumpButton.Size = UDim2.fromOffset(72, 72)
+jumpButton.BackgroundColor3 = Color3.fromRGB(28, 34, 43)
+jumpButton.BackgroundTransparency = 0.18
+jumpButton.BorderSizePixel = 0
+jumpButton.Text = "JUMP"
+jumpButton.TextColor3 = Color3.fromRGB(245, 248, 252)
+jumpButton.TextSize = 14
+jumpButton.Font = Enum.Font.GothamBold
+jumpButton.AutoButtonColor = true
+jumpButton.Parent = jumpGui
+local jumpCorner = Instance.new("UICorner")
+jumpCorner.CornerRadius = UDim.new(1, 0)
+jumpCorner.Parent = jumpButton
+local jumpStroke = Instance.new("UIStroke")
+jumpStroke.Color = Color3.fromRGB(145, 165, 185)
+jumpStroke.Transparency = 0.35
+jumpStroke.Thickness = 1.5
+jumpStroke.Parent = jumpButton
 
 local function configureCharacter(character)
     local humanoid = character:WaitForChild("Humanoid", 10)
@@ -167,6 +186,15 @@ local function onJumpAction(_, inputState)
     return Enum.ContextActionResult.Sink
 end
 
-ContextActionService:BindAction("MadWheelJump", onJumpAction, true, Enum.KeyCode.Space)
-ContextActionService:SetTitle("MadWheelJump", "JUMP")
-ContextActionService:SetPosition("MadWheelJump", UDim2.new(1, -105, 1, -175))
+local function requestJump()
+    local character = player.Character
+    if character and character:GetAttribute("MadWheelRagdoll") then
+        inputEvent:FireServer("jump")
+    end
+end
+
+jumpButton.Activated:Connect(requestJump)
+ContextActionService:BindAction("MadWheelJump", function(_, inputState)
+    if inputState == Enum.UserInputState.Begin then requestJump() end
+    return Enum.ContextActionResult.Sink
+end, false, Enum.KeyCode.Space)
