@@ -20,14 +20,18 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.42
-local STEP_DURATION = 0.30
-local STEP_LENGTH = 1.55
-local STEP_LIFT = 0.72
+local STEP_INTERVAL = 0.52
+local STEP_DURATION = 0.40
+local STEP_LENGTH = 2.15
+local STEP_LIFT = 1.05
 local FOOT_SERVO_FORCE = 18000
 local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 5.5
-local FOOT_SERVO_RESPONSE = 30
+local FOOT_SERVO_RESPONSE = 38
+local HEAD_DAMPING_RESPONSIVENESS = 3.5
+local HEAD_DAMPING_TORQUE = 2600
+local TORSO_UPRIGHT_RESPONSIVENESS = 6
+local TORSO_UPRIGHT_TORQUE = 18000
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -177,6 +181,22 @@ local function updateFootSteps(state, now)
     end
 end
 
+local function createSoftBodyStabilizer(part, name, responsiveness, torque)
+    if not part or not part:IsA("BasePart") then return nil end
+    local attachment = makeAttachment(part, name .. "Attachment")
+    local align = Instance.new("AlignOrientation")
+    align.Name = name
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.Attachment0 = attachment
+    align.RigidityEnabled = false
+    align.Responsiveness = responsiveness
+    align.MaxTorque = torque
+    align.MaxAngularVelocity = 7
+    align.CFrame = CFrame.identity
+    align.Parent = part
+    return {part = part, attachment = attachment, align = align}
+end
+
 local function createPelvisController(character, pelvis)
     local capsule = Instance.new("Part")
     capsule.Name = "MW_HalfSwordPelvisController"
@@ -282,12 +302,21 @@ function ActiveRagdollController.Start(character)
     local controller = createPelvisController(character, pelvis)
     local initialFacing = Vector3.new(
         controller.capsule.CFrame.LookVector.X, 0, controller.capsule.CFrame.LookVector.Z)
+    local upperTorso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+    local head = character:FindFirstChild("Head")
+    local torsoStabilizer = createSoftBodyStabilizer(
+        upperTorso, "MW_SoftTorsoUpright", TORSO_UPRIGHT_RESPONSIVENESS, TORSO_UPRIGHT_TORQUE)
+    local headDamping = createSoftBodyStabilizer(
+        head, "MW_SoftHeadDamping", HEAD_DAMPING_RESPONSIVENESS, HEAD_DAMPING_TORQUE)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local state = {
         character = character,
         pelvis = pelvis,
         humanoid = humanoid,
         controller = controller,
+        torsoStabilizer = torsoStabilizer,
+        headDamping = headDamping,
+        facing = initialFacing.Unit,
         direction = Vector3.zero,
         feet = {
             createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
@@ -362,18 +391,18 @@ function ActiveRagdollController.Start(character)
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
-        local facing = state.direction.Magnitude > 0.08
-            and state.direction.Unit
-            or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
-        if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
-        local right = facing.Unit:Cross(Vector3.yAxis).Unit
-        local leanPitch = math.clamp(-horizontal:Dot(facing.Unit) * 0.025, -0.16, 0.16)
-        local leanRoll = math.clamp(horizontal:Dot(right) * 0.025, -0.16, 0.16)
-        local gaitSway = state.direction.Magnitude > 0.08
-            and math.sin(os.clock() * (math.pi * 2 / STEP_INTERVAL)) * math.rad(2.5)
-            or 0
-        local headingFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
-        controller.heading.CFrame = headingFrame * CFrame.Angles(leanPitch, 0, leanRoll + gaitSway)
+        -- Keep the torso facing its original heading. Input direction controls
+        -- foot placement, so pulling the stick down produces backward steps.
+        local facing = state.facing
+        local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
+        -- Remove velocity-driven forward pitch, which progressively folded the torso.
+        controller.heading.CFrame = headingFrame
+        if state.torsoStabilizer then
+            state.torsoStabilizer.align.CFrame = headingFrame
+        end
+        if state.headDamping then
+            state.headDamping.align.CFrame = headingFrame
+        end
 
         -- Active hip/knee orientation motors straighten the physical legs in
         -- stance and flex them only while the corresponding foot is swinging.
@@ -394,7 +423,11 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelLeftFootGroundY", state.feet[1].groundY or -999)
         character:SetAttribute("MadWheelRightFootGroundY", state.feet[2].groundY or -999)
         character:SetAttribute("MadWheelPlantedFeet", (state.feet[1].planted and 1 or 0) + (state.feet[2].planted and 1 or 0))
-        character:SetAttribute("MadWheelTorsoLean", math.sqrt(leanPitch * leanPitch + leanRoll * leanRoll))
+        local torsoLean = upperTorso and math.deg(math.acos(math.clamp(
+            upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1))) or 0
+        character:SetAttribute("MadWheelTorsoLean", math.rad(torsoLean))
+        character:SetAttribute("MadWheelTorsoForwardLeanDegrees", torsoLean)
+        character:SetAttribute("MadWheelHeadAngularSpeed", head and head.AssemblyAngularVelocity.Magnitude or 0)
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
     end)
 
@@ -448,6 +481,12 @@ function ActiveRagdollController.Stop(character, nextMode)
             for _, leg in ipairs(state.legs or {}) do
                 if leg.align then leg.align:Destroy() end
                 if leg.attachment then leg.attachment:Destroy() end
+            end
+            for _, stabilizer in ipairs({state.torsoStabilizer, state.headDamping}) do
+                if stabilizer then
+                    stabilizer.align:Destroy()
+                    stabilizer.attachment:Destroy()
+                end
             end
             if controller.orientation then controller.orientation:Destroy() end
             if controller.heading then controller.heading:Destroy() end
