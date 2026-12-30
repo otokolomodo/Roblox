@@ -87,6 +87,8 @@ local function beginFootStep(state, footState, now)
     if not hit then return false end
     footState.start = start
     footState.finish = hit.Position + Vector3.new(0, footState.part.Size.Y * 0.5, 0)
+    footState.groundName = hit.Instance.Name
+    footState.groundY = hit.Position.Y
     footState.started = now
     footState.stepping = true
     footState.planted = false
@@ -278,6 +280,8 @@ function ActiveRagdollController.Start(character)
         foot.initialPlanting = true
         foot.plantStarted = os.clock()
         foot.finish = plantedPosition
+        foot.groundName = hit and hit.Instance.Name or "no-ground-hit"
+        foot.groundY = hit and hit.Position.Y or -999
         foot.drive.Force = Vector3.zero
     end
     activeStates[character] = state
@@ -333,6 +337,10 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelFootDriveForce", appliedFootForce)
         character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
+        character:SetAttribute("MadWheelLeftFootGroundName", state.feet[1].groundName or "none")
+        character:SetAttribute("MadWheelRightFootGroundName", state.feet[2].groundName or "none")
+        character:SetAttribute("MadWheelLeftFootGroundY", state.feet[1].groundY or -999)
+        character:SetAttribute("MadWheelRightFootGroundY", state.feet[2].groundY or -999)
         character:SetAttribute("MadWheelPlantedFeet", (state.feet[1].planted and 1 or 0) + (state.feet[2].planted and 1 or 0))
         character:SetAttribute("MadWheelTorsoLean", math.sqrt(leanPitch * leanPitch + leanRoll * leanRoll))
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
