@@ -54,7 +54,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         jump = active.split("function ActiveRagdollController.Jump", 1)[1].split("function ActiveRagdollController.Stop", 1)[0]
         self.assertIn("isFootGrounded(character, foot.part)", jump)
         self.assertIn("controller:ApplyImpulse", jump)
-        self.assertIn("if not grounded then return false end", jump)
+        self.assertIn("if not grounded and now - (state.lastGroundedAt or 0) > 0.14 then return false end", jump)
         self.assertIn("foot.align.Enabled = false", jump)
         self.assertIn("foot.landingPending = false", jump)
     def test_active_locomotion_force_is_applied_through_physical_feet(self):
