@@ -41,7 +41,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('VectorForce', active)
         self.assertIn('ApplyImpulse', active)
         self.assertIn('local WALK_SPEED = 7.5', active)
-        self.assertIn('DRIVE_RESPONSE = 18.0', active)
+        self.assertIn('local DRIVE_RESPONSE = 30.0', active)
         self.assertIn('FireServer("jump")', client)
 
     def test_drive_and_jump_are_distributed_across_physical_assemblies(self):
