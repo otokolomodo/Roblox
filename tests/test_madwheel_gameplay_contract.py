@@ -47,7 +47,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ActiveRagdollController.Jump', server)
         self.assertIn('VectorForce', active)
         self.assertIn('ApplyImpulse', active)
-        self.assertIn('local WALK_SPEED = 4.0', active)
+        self.assertIn('local WALK_SPEED = 10.0', active)
         self.assertIn('local DRIVE_RESPONSE = 5.0', active)
         self.assertIn('local MAX_DRIVE_FORCE = 2500', active)
         self.assertNotIn('MW_ActiveFootStepGuide', active)
@@ -223,6 +223,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertNotIn('humanoid.PlatformStand = true', source)
         self.assertIn('humanoid.EvaluateStateMachine = false', source)
+        self.assertIn('humanoid.RequiresNeck = false', source)
 
     def test_spawn_enters_a_physical_tumble_instead_of_remaining_in_standing_pose(self):
         server = (SERVER / "main.server.lua").read_text()
@@ -304,7 +305,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MAX_LEG_ACCELERATION", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
         self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
-        self.assertIn("local WALK_SPEED = 4.0", active)
+        self.assertIn("local WALK_SPEED = 10.0", active)
 
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
         workflow = (ROOT / ".github/workflows/test-active-ragdoll.yml").read_text()
