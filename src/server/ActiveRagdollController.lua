@@ -349,6 +349,8 @@ function ActiveRagdollController.Start(character)
                 leg.attachment:Destroy()
             end
         end
+        if torsoStabilizer then torsoStabilizer.align:Destroy(); torsoStabilizer.attachment:Destroy() end
+        if headDamping then headDamping.align:Destroy(); headDamping.attachment:Destroy() end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
@@ -415,7 +417,10 @@ function ActiveRagdollController.Start(character)
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
             local angle = leg.segment == "Upper" and math.rad(24) or math.rad(58)
             local flexMultiplier = leg.segment == "Lower" and 1.65 or 1
-            leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle * flexMultiplier, 0, 0)
+            local travelSign = state.direction.Magnitude > 0.08
+                and (state.direction:Dot(facing) >= 0 and 1 or -1) or 1
+            leg.align.CFrame = headingFrame * CFrame.Angles(
+                -swing * angle * flexMultiplier * travelSign, 0, 0)
         end
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
