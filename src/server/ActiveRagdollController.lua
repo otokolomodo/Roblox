@@ -83,9 +83,11 @@ function ActiveRagdollController.Start(character)
         stepTimer = 0,
         nextLeft = true,
         elapsed = 0,
+        stepCount = 0,
     }
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
+    character:SetAttribute("MadWheelActiveStepCount", 0)
     humanoid.PlatformStand = true
     humanoid.EvaluateStateMachine = false
     humanoid.AutoRotate = false
@@ -135,6 +137,8 @@ function ActiveRagdollController.Start(character)
                     params.FilterDescendantsInstances = {character}
                     local hit = Workspace:Raycast(foot.Position, Vector3.new(0, -3.2, 0), params)
                     if hit then
+                        state.stepCount += 1
+                        character:SetAttribute("MadWheelActiveStepCount", state.stepCount)
                         local mass = foot.AssemblyMass
                         foot:ApplyImpulse((direction * 1.15 + Vector3.new(0, 0.38, 0)) * mass)
                     end
