@@ -300,8 +300,8 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_active_controller_uses_ground_traced_alternating_physical_foot_steps(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('MW_LeftFootStepServo', active)
-        self.assertIn('MW_RightFootStepServo', active)
+        self.assertIn('"MW_" .. side .. "FootStepServo"', active)
+        self.assertIn('"MW_" .. side .. "FootStepAttachment"', active)
         self.assertIn('function beginFootStep', active)
         self.assertIn('function updateFootSteps', active)
         self.assertIn('workspace:Raycast(point + Vector3.new(0, 3, 0)', active)
