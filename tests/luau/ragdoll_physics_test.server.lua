@@ -320,7 +320,7 @@ expect(collapseAngularSpeed > 0.5, "Spawn-collapse impulse did not put the ragdo
 -- Exercise the actual production active-on-foot controller in Roblox Engine.
 -- Reposition and settle the ragdoll over the test floor before starting the
 -- controller so ground probes and alternating foot impulses are measurable.
-rig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
+rig:PivotTo(CFrame.new(0, 8, 35))
 for _, bodyPart in ipairs(rig:GetDescendants()) do
     if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
         bodyPart.AssemblyLinearVelocity = Vector3.zero
@@ -333,26 +333,6 @@ local activeStarted = ragdollBridge:Invoke("activeStart", rig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(rig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
-local recoveryStartDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
-task.wait(1.5)
-local recoveryEndDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
-print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
-    recoveryStartDot, recoveryEndDot))
-expect(recoveryEndDot > recoveryStartDot + 0.08,
-    "Active balance controller did not improve torso upright alignment after a deliberate tip")
-
--- Reset the test rig to a neutral starting pose so locomotion is measured
--- independently from the deliberate recovery disturbance above.
-ragdollBridge:Invoke("activeMove", rig, Vector3.zero)
-rig:PivotTo(CFrame.new(0, 8, 35))
-for _, bodyPart in ipairs(rig:GetDescendants()) do
-    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
-        bodyPart.AssemblyLinearVelocity = Vector3.zero
-        bodyPart.AssemblyAngularVelocity = Vector3.zero
-    end
-end
-task.wait(0.8)
-
 local activeDrive, activeBalance, activeWobble = nil, nil, nil
 local activeDriveCount = 0
 for _, item in ipairs(rig:GetDescendants()) do
@@ -384,6 +364,25 @@ local activeJumpAccepted = ragdollBridge:Invoke("activeJump", rig)
 print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
 expect(activeJumpAccepted == true,
     "Production active controller rejected jump despite a grounded foot probe")
+
+-- Deliberately tip the active rig after the locomotion test and verify that
+-- the weak physical balance controller makes a measurable recovery attempt.
+ragdollBridge:Invoke("activeMove", rig, Vector3.zero)
+rig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
+for _, bodyPart in ipairs(rig:GetDescendants()) do
+    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
+        bodyPart.AssemblyLinearVelocity = Vector3.zero
+        bodyPart.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+task.wait(0.15)
+local recoveryStartDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+task.wait(1.5)
+local recoveryEndDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
+    recoveryStartDot, recoveryEndDot))
+expect(recoveryEndDot > recoveryStartDot + 0.08,
+    "Active balance controller did not improve torso upright alignment after a deliberate tip")
 
 local activeStopped = ragdollBridge:Invoke("activeStop", rig, "passive")
 expect(activeStopped == true, "Active controller did not stop cleanly")
