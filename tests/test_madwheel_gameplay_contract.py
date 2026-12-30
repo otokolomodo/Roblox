@@ -372,5 +372,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
+    def test_jump_uses_coyote_grounding_and_rejected_taps_do_not_consume_cooldown(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn("lastGroundedAt = os.clock()", active)
+        self.assertIn("now - (state.lastGroundedAt or 0) > 0.14", active)
+        self.assertIn("isGrounded(character, state.controller.capsule)", active)
+        self.assertIn("controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 46, 0))", active)
+        self.assertIn("if now - (jumpTimes[player] or 0) < 0.18 then return end", server)
+        self.assertIn("if ActiveRagdollController.Jump(character) then", server)
+        self.assertNotIn("jumpTimes[player] = now\n        ActiveRagdollController.Jump(character)", server)
+
 if __name__ == "__main__":
     unittest.main()
