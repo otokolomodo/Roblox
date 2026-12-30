@@ -68,9 +68,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
-        self.assertIn("gaitPhase", active)
         self.assertIn("MW_SoftTorsoSway", active)
-        self.assertIn("TORSO_SWAY_TORQUE = 9000", active)
+        self.assertIn("TORSO_SPRING_STIFFNESS = 2200", active)
+        self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.055", active)
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
@@ -300,8 +300,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertNotIn('Instance.new("AnimationConstraint")', active)
         self.assertNotIn('Instance.new("BallSocketConstraint")', active)
-        self.assertIn("gaitPhase", active)
         self.assertIn("MW_SoftTorsoSway", active)
+        self.assertIn("Instance.new(\"VectorTorque\")", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
     def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
