@@ -20,18 +20,18 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.52
-local STEP_DURATION = 0.40
-local STEP_LENGTH = 2.15
-local STEP_LIFT = 1.05
-local FOOT_SERVO_FORCE = 18000
+local STEP_INTERVAL = 0.58
+local STEP_DURATION = 0.48
+local STEP_LENGTH = 2.4
+local STEP_LIFT = 1.5
+local FOOT_SERVO_FORCE = 30000
 local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 5.5
-local FOOT_SERVO_RESPONSE = 38
+local FOOT_SERVO_RESPONSE = 48
 local HEAD_DAMPING_RESPONSIVENESS = 4.5
 local HEAD_DAMPING_TORQUE = 4200
-local TORSO_UPRIGHT_RESPONSIVENESS = 6
-local TORSO_UPRIGHT_TORQUE = 18000
+local TORSO_UPRIGHT_RESPONSIVENESS = 8
+local TORSO_UPRIGHT_TORQUE = 28000
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -60,7 +60,7 @@ local function createFootActuator(character, foot, side)
     align.RigidityEnabled = false
     align.Responsiveness = FOOT_SERVO_RESPONSE
     align.MaxForce = FOOT_SERVO_FORCE
-    align.MaxVelocity = 30
+    align.MaxVelocity = 48
     align.Enabled = false
     align.Parent = foot
 
