@@ -170,8 +170,8 @@ function ActiveRagdollController.Start(character)
     }
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
-    humanoid.PlatformStand = true
-    humanoid.EvaluateStateMachine = false
+    -- Keep the AJU Ragdoll state and Humanoid state machine active; locomotion
+    -- is applied through physical forces and joint targets, not PlatformStand.
     humanoid.AutoRotate = false
 
     state.connection = RunService.Heartbeat:Connect(function(dt)
@@ -193,8 +193,8 @@ function ActiveRagdollController.Start(character)
         if state.direction.Magnitude > 0.08 then
             updateLegDrive(state, dt)
         else
-            if leftLeg then leftLeg.force.Force = Vector3.zero end
-            if rightLeg then rightLeg.force.Force = Vector3.zero end
+            if state.leftLeg then state.leftLeg.force.Force = Vector3.zero end
+            if state.rightLeg then state.rightLeg.force.Force = Vector3.zero end
             for _, joint in pairs(state.joints) do
                 joint.Transform = CFrame.identity
                 joint.MaxTorque = 0
