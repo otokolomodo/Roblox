@@ -22,15 +22,27 @@ local keysDown = {}
 -- The stock Roblox thumbstick is intentionally hidden. Movement is read from
 -- raw touch input below, so it does not depend on Humanoid/PlayerModule state.
 local function hideDefaultTouchControls()
+    local function hideThumbstick(object)
+        if object:IsA("GuiObject")
+            and (object.Name == "DynamicThumbstickFrame"
+                or object.Name == "ThumbstickFrame"
+                or object.Name == "Thumbstick") then
+            object.Visible = false
+        end
+    end
+
     local touchGui = playerGui:FindFirstChild("TouchGui")
-    if touchGui and touchGui:IsA("ScreenGui") then
-        touchGui.Enabled = false
+    if touchGui then
+        for _, object in ipairs(touchGui:GetDescendants()) do
+            hideThumbstick(object)
+        end
+        touchGui.DescendantAdded:Connect(hideThumbstick)
     end
 end
 hideDefaultTouchControls()
 playerGui.ChildAdded:Connect(function(child)
-    if child.Name == "TouchGui" and child:IsA("ScreenGui") then
-        child.Enabled = false
+    if child.Name == "TouchGui" then
+        task.defer(hideDefaultTouchControls)
     end
 end)
 
