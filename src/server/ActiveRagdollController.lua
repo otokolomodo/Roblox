@@ -76,7 +76,7 @@ local function updateFootSteps(state, now)
 
     -- The stance foot stays servo-planted at its world-space landing point.
     -- The opposite foot swings forward; locomotion force is transmitted through
-    -- the physical leg chain and floor contact, not a hidden pelvis VectorForce.
+    -- the physical leg chain and floor contact, not a hidden pelvis drive force.
     for _, foot in ipairs(state.feet) do
         if foot.stepping then
             local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
@@ -109,7 +109,7 @@ local function createPelvisController(character, pelvis)
     local capsule = Instance.new("Part")
     capsule.Name = "MW_HalfSwordPelvisController"
     capsule.Shape = Enum.PartType.Cylinder
-    capsule.Size = Vector3.new(2.4, 0.9, 0.9)
+    capsule.Size = Vector3.new(0.9, 2.4, 0.9)
     capsule.Transparency = 1
     capsule.CastShadow = false
     capsule.CanCollide = true
@@ -119,10 +119,10 @@ local function createPelvisController(character, pelvis)
     capsule.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.65, 0.02, 1, 1)
     capsule.Massless = false
     capsule.Anchored = false
-    capsule.CFrame = pelvis.CFrame * CFrame.Angles(0, 0, math.rad(90))
+    capsule.CFrame = pelvis.CFrame
     capsule.Parent = character
 
-    local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment", CFrame.Angles(0, 0, math.rad(-90)))
+    local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
     local pelvisAttachment = makeAttachment(pelvis, "MW_PelvisTetherAttachment")
 
     -- The capsule is the sole stable ground-contact body. Suppress collisions
