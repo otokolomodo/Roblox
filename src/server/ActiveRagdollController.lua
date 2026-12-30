@@ -55,7 +55,8 @@ function ActiveRagdollController.Start(character)
     -- limits so Stop() can restore the fully passive mounted ragdoll.
     local socketLimits = {}
     local function pairHas(a, b, first, second)
-        return (a == first and b == second) or (a == second and b == first)
+        return a and b and ((a.Name == first and b.Name == second)
+            or (a.Name == second and b.Name == first))
     end
     for _, socket in ipairs(character:GetDescendants()) do
         if socket:IsA("BallSocketConstraint") and socket.Attachment0 and socket.Attachment1 then
