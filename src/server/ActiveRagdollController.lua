@@ -149,7 +149,7 @@ local function updateFootSteps(state, now)
                 foot.landingPending = false
                 if state.direction.Magnitude > 0.08 then
                     local root = state.controller.capsule
-                    local velocity = Vector3.new(state.pelvis.AssemblyLinearVelocity.X, 0, state.pelvis.AssemblyLinearVelocity.Z)
+                    local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
