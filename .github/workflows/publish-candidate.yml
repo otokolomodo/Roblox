@@ -1,0 +1,54 @@
+name: Publish MadWheel candidate to Roblox
+
+on:
+  push:
+    branches:
+      - feature/madwheel-release-candidate
+    paths:
+      - release/publish-candidate.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madwheel-published-place
+  cancel-in-progress: false
+
+jobs:
+  publish-place:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Rojo
+        uses: notthebestdev/setup-rojo@v1
+        with:
+          version: "v7.8.1"
+      - name: Build Roblox place file
+        run: |
+          mkdir -p build
+          rojo build default.project.json --output build/roblox-game.rbxlx
+          test -s build/roblox-game.rbxlx
+      - name: Publish place version
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API}" ]; then
+            echo "::error::Missing repository Actions secret ROBLOX_API"
+            exit 1
+          fi
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Published" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@build/roblox-game.rbxlx")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Roblox publish request failed with HTTP $status"
+            exit 1
+          fi
+          echo "Roblox accepted the published place version."
