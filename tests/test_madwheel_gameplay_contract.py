@@ -230,10 +230,8 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        for part in ("LeftUpperArm", "LeftLowerArm", "LeftHand",
-                     "RightUpperArm", "RightLowerArm", "RightHand",
-                     "Left Arm", "Right Arm"):
-            self.assertIn('body.Name ~= "' + part + '"', active)
+        self.assertNotIn('MW_ActiveBodyDrive', active)
+        self.assertIn('driveForces = {{body = pelvis, attachment = attachment, force = drive}}', active)
         self.assertIn('state.facing:Lerp(direction.Unit, turnAlpha)', active)
         self.assertIn('local turnAlpha = math.clamp(dt * 2.4, 0, 1)', active)
 
