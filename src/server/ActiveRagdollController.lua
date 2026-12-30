@@ -11,8 +11,8 @@ local DRIVE_RESPONSE = 18
 local MAX_DRIVE_FORCE = 6500
 local TETHER_RESPONSIVENESS = 5
 local TETHER_MAX_FORCE = 18000
-local UPRIGHT_RESPONSIVENESS = 4
-local UPRIGHT_MAX_TORQUE = 26000
+local UPRIGHT_RESPONSIVENESS = 8
+local UPRIGHT_MAX_TORQUE = 65000
 
 local function makeAttachment(parent, name, cframe)
     local attachment = Instance.new("Attachment")
@@ -84,9 +84,9 @@ local function createPelvisController(character, pelvis)
     heading.Mode = Enum.OrientationAlignmentMode.OneAttachment
     heading.Attachment0 = controllerAttachment
     heading.RigidityEnabled = false
-    heading.Responsiveness = 7
-    heading.MaxTorque = 32000
-    heading.MaxAngularVelocity = 9
+    heading.Responsiveness = 14
+    heading.MaxTorque = 90000
+    heading.MaxAngularVelocity = 14
     heading.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
     heading.Parent = capsule
 
