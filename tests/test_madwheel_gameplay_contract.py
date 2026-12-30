@@ -335,8 +335,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_" .. side .. segment .. "Pose', active)
         self.assertIn('Enum.OrientationAlignmentMode.OneAttachment', active)
         self.assertIn('leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle, 0, 0)', active)
-        self.assertIn('LEG_THRUST_FORCE', active)
-        self.assertIn('MW_" .. side .. "UpperHipDrive', active)
+        self.assertIn('STEP_IMPULSE_SPEED', active)
+        self.assertIn('state.stepImpulseCount += 1', active)
         self.assertIn('createLegPoseActuator(character:FindFirstChild("LeftUpperLeg")', active)
         self.assertIn('createLegPoseActuator(character:FindFirstChild("RightLowerLeg")', active)
 
