@@ -417,31 +417,36 @@ expect(pelvisOrientation and pelvisOrientation:IsA("AlignOrientation"),
     "Active controller did not create the pelvis orientation motor")
 expect(controllerCapsule and controllerCapsule:IsA("BasePart") and controllerCapsule.CanCollide,
     "Active controller capsule is missing or cannot contact the arena floor")
+expect(controllerCapsule.Size == Vector3.new(2.4, 0.9, 0.9),
+    "Pelvis controller cylinder dimensions are not aligned for vertical support")
+expect(controllerCapsule.CFrame.RightVector:Dot(Vector3.yAxis) > 0.8,
+    "Pelvis controller cylinder axis is not vertical")
 expect(pelvisOrientation.Attachment0.Parent == activeLowerTorso,
     "Pelvis orientation motor is not attached to the physical pelvis")
+expect(controllerCapsule:FindFirstChild("MW_PelvisControllerDrive") == nil,
+    "Hidden pelvis VectorForce still drives horizontal sliding")
 local headDamping = activeRig:FindFirstChild("MW_ActiveHeadDamping", true)
 expect(headDamping == nil,
     "Head must remain a passive floppy AJU joint, not be stabilized by an orientation actuator")
 task.wait(1.2)
 local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
-expect(uprightDot > 0.45,
-    "Active ragdoll failed to recover its torso toward an upright standing orientation")
-local activeDrive = controllerCapsule:FindFirstChild("MW_PelvisControllerDrive")
-expect(activeDrive and activeDrive:IsA("VectorForce"),
-    "Active controller drive is not attached to the pelvis controller")
+expect(uprightDot > 0.8,
+    "Active ragdoll failed to hold its torso in a near-upright standing orientation")
+expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 6000,
+    "Physical foot servos are not configured as the locomotion force source")
 local activeStartPosition = activeLowerTorso.Position
 local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
 expect(activeMoveAccepted == true, "Active controller rejected a valid movement direction")
 task.wait(1.35)
 local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
-local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
+local activeLegForce = activeRig:GetAttribute("MadWheelLegPropulsionForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-print(string.format("[PHYSICS TEST] Active pelvis-controller drive: distance=%.2f force=%.1f speed=%.2f",
-    activeMoveDistance, activeDriveForce, activePelvisSpeed))
-expect(activeDriveForce > 0, "Active controller applied no pelvis-controller drive force")
+print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f legForce=%.1f speed=%.2f",
+    activeMoveDistance, activeLegForce, activePelvisSpeed))
+expect(activeLegForce >= 6000, "Physical foot servos are not supplying the locomotion force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
@@ -453,12 +458,11 @@ expect(activeHumanoid.RequiresNeck == false,
 expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
     "Active controller rejected neutral movement input")
 task.wait(0.12)
-local brakingVelocity = Vector3.new(controllerCapsule.AssemblyLinearVelocity.X, 0,
-    controllerCapsule.AssemblyLinearVelocity.Z)
-local brakingForce = Vector3.new(activeDrive.Force.X, 0, activeDrive.Force.Z)
-expect(brakingVelocity.Magnitude < 0.35 or brakingForce:Dot(brakingVelocity) <= 0,
-    "Active controller accelerated the capsule after movement input returned to zero")
+local stepCountAtNeutral = activeRig:GetAttribute("MadWheelFootStepCount") or 0
 task.wait(0.5)
+local stepCountAfterNeutral = activeRig:GetAttribute("MadWheelFootStepCount") or 0
+expect(stepCountAfterNeutral - stepCountAtNeutral <= 1,
+    "Foot gait kept starting repeated steps after movement input returned to zero")
 local activeGroundParams = RaycastParams.new()
 activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
 activeGroundParams.FilterDescendantsInstances = {activeRig}
@@ -491,7 +495,7 @@ expect(activeMoveAccepted == true, "Active controller rejected a valid movement 
 task.wait(1.35)
 local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
-local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
+local activeLegForce = activeRig:GetAttribute("MadWheelLegPropulsionForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
 local leftFoot = activeRig:FindFirstChild("LeftFoot")
@@ -512,7 +516,7 @@ local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
     activeMoveDistance, activeDriveForce, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
-expect(activeDriveForce > 0, "Active controller applied no distributed body drive force")
+expect(activeLegForce >= 6000, "Active controller applied no physical foot force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
