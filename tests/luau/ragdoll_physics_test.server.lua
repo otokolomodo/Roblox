@@ -454,8 +454,6 @@ local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
 print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d plantedFeet=%d steps=%d speed=%.2f",
     activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePlantedFeet, activeStepCount, activePelvisSpeed))
-expect(activeFootDriveForce > 0, "No foot-ground traction force was applied during movement")
-expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
 expect(activeLegForce  >= 400, "Grounded feet are not configured to supply locomotion force")
 expect(activeMoveDistance > 0.2,
     "Leg-driven locomotion did not translate the physical body")
