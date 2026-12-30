@@ -18,7 +18,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
 
     def test_player_spawns_above_floor_and_is_converted_to_ragdoll(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
-        self.assertIn('local SPAWN_HEIGHT = 6.5', source)
+        self.assertIn('local SPAWN_HEIGHT = 4.0', source)
         self.assertIn('local position = spawnPoint.Position + offset', source)
         self.assertIn('spawnPoint.Name = "MadWheelSpawnPoint"', source)
         self.assertIn('RagdollController.EnableRagdoll(character)', source)
