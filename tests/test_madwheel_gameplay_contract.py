@@ -363,7 +363,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('leanPitch = math.clamp', active)
         self.assertIn('MW_SoftTorsoUpright', active)
         self.assertIn('MW_SoftHeadDamping', active)
-        self.assertIn('HEAD_DAMPING_TORQUE = 4200', active)
+        self.assertIn('HEAD_DAMPING_TORQUE = 6500', active)
         self.assertIn('STEP_LENGTH = 2.25', active)
         self.assertIn('STEP_LIFT = 1.2', active)
 
