@@ -340,6 +340,19 @@ print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f ->
     recoveryStartDot, recoveryEndDot))
 expect(recoveryEndDot > recoveryStartDot + 0.08,
     "Active balance controller did not improve torso upright alignment after a deliberate tip")
+
+-- Reset the test rig to a neutral starting pose so locomotion is measured
+-- independently from the deliberate recovery disturbance above.
+ragdollBridge:Invoke("activeMove", rig, Vector3.zero)
+rig:PivotTo(CFrame.new(0, 8, 35))
+for _, bodyPart in ipairs(rig:GetDescendants()) do
+    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
+        bodyPart.AssemblyLinearVelocity = Vector3.zero
+        bodyPart.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+task.wait(0.8)
+
 local activeDrive, activeBalance, activeWobble = nil, nil, nil
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
