@@ -368,6 +368,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('state.direction:Dot(facing) >= 0 and 1 or -1', active)
         self.assertNotIn('leanPitch = math.clamp', active)
         self.assertIn('MW_SoftTorsoSway', active)
+        self.assertIn('local pitchSway = -travelSign * 0.035 * movingSway', active)
         self.assertNotIn('MW_SoftHeadDamping', active)
         self.assertIn('TORSO_SWAY_TORQUE = 9000', active)
         self.assertIn('STEP_LENGTH = 2.55', active)
