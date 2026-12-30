@@ -11,8 +11,8 @@ local DRIVE_RESPONSE = 18
 local MAX_DRIVE_FORCE = 6500
 local TETHER_RESPONSIVENESS = 5
 local TETHER_MAX_FORCE = 18000
-local UPRIGHT_RESPONSIVENESS = 8
-local UPRIGHT_MAX_TORQUE = 65000
+local UPRIGHT_RESPONSIVENESS = 6
+local UPRIGHT_MAX_TORQUE = 42000
 
 local function makeAttachment(parent, name, cframe)
     local attachment = Instance.new("Attachment")
@@ -170,9 +170,9 @@ local function createPelvisController(character, pelvis)
     heading.Mode = Enum.OrientationAlignmentMode.OneAttachment
     heading.Attachment0 = controllerAttachment
     heading.RigidityEnabled = false
-    heading.Responsiveness = 14
-    heading.MaxTorque = 90000
-    heading.MaxAngularVelocity = 14
+    heading.Responsiveness = 9
+    heading.MaxTorque = 62000
+    heading.MaxAngularVelocity = 11
     heading.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
     heading.Parent = capsule
 
@@ -264,9 +264,17 @@ function ActiveRagdollController.Start(character)
             and state.direction.Unit
             or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
         if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
-        controller.heading.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
+        local localVelocity = root.CFrame:VectorToObjectSpace(horizontal)
+        local leanPitch = math.clamp(-localVelocity.Z * 0.018, -0.12, 0.12)
+        local leanRoll = math.clamp(localVelocity.X * 0.022, -0.14, 0.14)
+        local gaitSway = state.direction.Magnitude > 0.08
+            and math.sin(os.clock() * (math.pi * 2 / STEP_INTERVAL)) * math.rad(2.5)
+            or 0
+        local headingFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
+        controller.heading.CFrame = headingFrame * CFrame.Angles(leanPitch, 0, leanRoll + gaitSway)
 
         character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
+        character:SetAttribute("MadWheelTorsoLean", math.sqrt(leanPitch * leanPitch + leanRoll * leanRoll))
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
     end)
 
