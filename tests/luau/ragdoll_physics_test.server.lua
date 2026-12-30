@@ -153,17 +153,7 @@ expect(arenaProbeBottom > -0.5,
     "A normal collidable part fell through the production ArenaFloor")
 arenaProbe:Destroy()
 
--- Diagnostic control: test the same ragdoll against a plain anchored block.
--- If this passes while the cylinder fails, the arena collision geometry is the cause.
-productionFloor.CanCollide = false
-local ragdollBlockFloor = Instance.new("Part")
-ragdollBlockFloor.Name = "RagdollBlockFloorDiagnostic"
-ragdollBlockFloor.Anchored = true
-ragdollBlockFloor.Size = Vector3.new(200, 4, 200)
-ragdollBlockFloor.Position = Vector3.new(0, -2, 0)
-ragdollBlockFloor.CanCollide = true
-ragdollBlockFloor.CollisionGroup = "Default"
-ragdollBlockFloor.Parent = Workspace
+-- Use the real production ArenaFloor for the full ragdoll physics test.
 
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
@@ -347,9 +337,9 @@ end
 print(string.format("[PHYSICS TEST] Lowest body point after natural landing: %.2f", minY))
 expect(minY > -0.5, "Ragdoll did not settle on the production arena floor after normal spawn")
 
-local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.3, -8))
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(6, 0.5, 0))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-6, 0.5, 0))
+local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 10, -4))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(8, 0.5, 0))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-8, 0.5, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
 local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 10, 0))
 
