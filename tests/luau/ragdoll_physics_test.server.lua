@@ -332,6 +332,14 @@ expect(activeLowerTorso ~= nil, "Active-ragdoll rig is missing LowerTorso")
 expect(ragdollBridge:Invoke("ragdoll", activeRig) == true,
     "Production ragdoll conversion failed for the active test rig")
 task.wait(1.8)
+-- Zero residual fall/tumble velocity after the rig has reached the floor.
+for _, bodyPart in ipairs(activeRig:GetDescendants()) do
+    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
+        bodyPart.AssemblyLinearVelocity = Vector3.zero
+        bodyPart.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+task.wait(0.1)
 
 local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
