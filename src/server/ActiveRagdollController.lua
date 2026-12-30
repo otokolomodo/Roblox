@@ -26,7 +26,7 @@ local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 18000
 local STEP_IMPULSE_SPEED = 0.9
-local WALK_SPEED_LIMIT = 6
+local WALK_SPEED_LIMIT = 5.5
 local FOOT_SERVO_RESPONSE = 30
 
 local function createLegPoseActuator(part, side, segment)
@@ -137,7 +137,7 @@ local function updateFootSteps(state, now)
                 state.stepCount += 1
                 if state.direction.Magnitude > 0.08 then
                     local root = state.controller.capsule
-                    local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
+                    local velocity = Vector3.new(state.pelvis.AssemblyLinearVelocity.X, 0, state.pelvis.AssemblyLinearVelocity.Z)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
@@ -423,7 +423,7 @@ function ActiveRagdollController.Jump(character)
     if not grounded then return false end
 
     local controller = state.controller.capsule
-    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 38, 0))
+    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 65, 0))
     return true
 end
 
