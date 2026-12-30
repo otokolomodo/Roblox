@@ -25,7 +25,7 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 6000
-local FOOT_PUSH_FORCE = 110
+local FOOT_PUSH_FORCE = 180
 local FOOT_SERVO_RESPONSE = 22
 
 local function createFootActuator(character, foot, side)
@@ -102,11 +102,17 @@ local function updateFootSteps(state, now)
             foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
             if alpha >= 1 then
                 foot.align.Position = foot.finish
+                foot.align.Enabled = false
                 foot.stepping = false
                 foot.planted = true
                 foot.lastLanding = now
                 state.stepCount += 1
             end
+        elseif foot.initialPlanting and now - foot.plantStarted >= 0.22 then
+            -- Release the foot to real floor contact after the initial stand-up
+            -- placement. A world-locked servo here cancels ground-reaction force.
+            foot.align.Enabled = false
+            foot.initialPlanting = false
         end
     end
 
@@ -259,11 +265,13 @@ function ActiveRagdollController.Start(character)
         local plantedPosition = hit
             and (hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5, 0))
             or foot.part.Position
-        foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.2, 0, 1, 1)
+        foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.6, 0, 1, 1)
         foot.align.Position = plantedPosition
         foot.align.Enabled = true
         foot.planted = true
         foot.stepping = false
+        foot.initialPlanting = true
+        foot.plantStarted = os.clock()
         foot.finish = plantedPosition
         foot.drive.Force = Vector3.zero
     end
