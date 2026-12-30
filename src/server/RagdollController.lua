@@ -247,10 +247,8 @@ function RagdollController.EnableRagdoll(character)
             pcall(function() object:SetNetworkOwner(nil) end)
         end
     end
-    humanoid.PlatformStand = true
-    humanoid.EvaluateStateMachine = false
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
-    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+    humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
 
     -- Humanoid/AJU setup can reapply default non-colliding limb flags during
     -- the same spawn step. Reassert world collision after the physics state
