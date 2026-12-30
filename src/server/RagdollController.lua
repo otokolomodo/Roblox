@@ -200,6 +200,9 @@ function RagdollController.EnableRagdoll(character)
 
     humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
+    -- Disable the Humanoid controller only after the ragdoll transition.
+    -- Physical movement is driven by the ragdoll body and ActiveRagdollController.
+    humanoid.EvaluateStateMachine = false
 
     if #animationJoints > 0 then
         for _, object in ipairs(character:GetDescendants()) do
