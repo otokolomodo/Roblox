@@ -99,6 +99,13 @@ function ActiveRagdollController.Start(character)
     wobble.Torque = Vector3.zero
     wobble.Parent = pelvis
 
+    local righting = Instance.new("Torque")
+    righting.Name = "MW_ActiveRightingTorque"
+    righting.Attachment0 = attachment
+    righting.RelativeTo = Enum.ActuatorRelativeTo.World
+    righting.Torque = Vector3.zero
+    righting.Parent = pelvis
+
     local leftFoot = character:FindFirstChild("LeftFoot") or character:FindFirstChild("Left Leg")
     local rightFoot = character:FindFirstChild("RightFoot") or character:FindFirstChild("Right Leg")
     local state = {
@@ -110,6 +117,7 @@ function ActiveRagdollController.Start(character)
         align = align,
         alignAttachment = alignAttachment,
         wobble = wobble,
+        righting = righting,
         leftFoot = leftFoot,
         rightFoot = rightFoot,
         direction = Vector3.zero,
@@ -175,6 +183,19 @@ function ActiveRagdollController.Start(character)
             math.sin(state.elapsed * 1.3) * 100,
             math.cos(state.elapsed * 1.8) * 520
         )
+
+        -- A separate physical righting torque activates only after a major tip.
+        -- Angular damping avoids an uncontrolled spin; the torque goes quiet
+        -- again once the pelvis is closer to upright.
+        local up = pelvis.CFrame.UpVector
+        local uprightDot = up:Dot(Vector3.yAxis)
+        if uprightDot < 0.6 then
+            local correctionAxis = up:Cross(Vector3.yAxis)
+            righting.Torque = correctionAxis * 32000
+                - pelvis.AssemblyAngularVelocity * 2600
+        else
+            righting.Torque = Vector3.zero
+        end
 
         if direction.Magnitude > 0.2 then
             state.stepTimer += dt
@@ -244,6 +265,7 @@ function ActiveRagdollController.Stop(character, nextMode)
             end
         end
         if state.wobble then state.wobble:Destroy() end
+        if state.righting then state.righting:Destroy() end
         if state.alignAttachment then state.alignAttachment:Destroy() end
         if state.attachment then state.attachment:Destroy() end
     end
