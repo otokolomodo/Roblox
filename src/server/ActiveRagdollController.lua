@@ -13,8 +13,8 @@ local MAX_DRIVE_FORCE = 18000
 local BALANCE_RESPONSIVENESS = 4.2
 local BALANCE_MAX_TORQUE = 16000
 local STANDING_HEIGHT = 2.75
-local FOOT_RESPONSIVENESS = 9
-local FOOT_MAX_FORCE = 8500
+local FOOT_RESPONSIVENESS = 5.5
+local FOOT_MAX_FORCE = 2400
 local GAIT_CYCLES_PER_SECOND = 1.65
 
 local function flatUnit(vector)
@@ -116,9 +116,9 @@ function ActiveRagdollController.Start(character)
     heightHold.Attachment0 = heightAttachment
     heightHold.ApplyAtCenterOfMass = true
     heightHold.RigidityEnabled = false
-    heightHold.Responsiveness = 2.8
-    heightHold.MaxVelocity = 7
-    heightHold.MaxForce = 35000
+    heightHold.Responsiveness = 8
+    heightHold.MaxVelocity = 12
+    heightHold.MaxForce = 180000
     heightHold.Position = pelvis.Position + Vector3.new(0, STANDING_HEIGHT, 0)
     heightHold.Parent = pelvis
 
@@ -250,7 +250,8 @@ function ActiveRagdollController.Start(character)
                     localZ = 0.58 - 1.16 * progress
                 end
                 local sideOffset = right * (0.43 * side)
-                local groundY = ground.Position.Y + foot.Size.Y * 0.5 + lift
+                local footHalfHeight = math.max(foot.Size.X, foot.Size.Y, foot.Size.Z) * 0.5
+                local groundY = ground.Position.Y + footHalfHeight + lift
                 guide.Position = Vector3.new(pelvis.Position.X, groundY, pelvis.Position.Z)
                     + sideOffset + state.facing * localZ
                 guide.MaxForce = FOOT_MAX_FORCE
