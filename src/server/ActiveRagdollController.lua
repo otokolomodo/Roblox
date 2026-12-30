@@ -110,6 +110,8 @@ local function beginFootStep(state, footState, now)
     footState.started = now
     footState.stepAlpha = 0
     footState.stepping = true
+    footState.initialPlanting = false
+    footState.landingPending = false
     footState.planted = false
     footState.align.Enabled = true
     return true
@@ -129,31 +131,36 @@ local function updateFootSteps(state, now)
             foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
             if alpha >= 1 then
                 foot.align.Position = foot.finish
-                foot.align.Enabled = false
+                foot.align.Enabled = true
                 foot.stepping = false
                 foot.stepAlpha = 0
                 foot.planted = true
+                foot.initialPlanting = true
+                foot.landingPending = true
+                foot.plantStarted = now
                 foot.lastLanding = now
                 state.stepCount += 1
+            end
+        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
+            -- Release only after the sole physically contacts the collidable deck.
+            foot.align.Enabled = false
+            foot.initialPlanting = false
+            if foot.landingPending then
+                foot.landingPending = false
                 if state.direction.Magnitude > 0.08 then
                     local root = state.controller.capsule
                     local velocity = Vector3.new(state.pelvis.AssemblyLinearVelocity.X, 0, state.pelvis.AssemblyLinearVelocity.Z)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
-                        -- The body receives propulsion only on a completed foot
-                        -- plant, not continuously from joystick direction.
+                        -- Propulsion is emitted only when the swinging sole
+                        -- actually reaches the floor, never from joystick input alone.
                         root:ApplyImpulse(state.direction.Unit * state.totalMass
                             * STEP_IMPULSE_SPEED * speedScale)
                         state.stepImpulseCount += 1
                     end
                 end
             end
-        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
-            -- Release the foot only after the sole reaches the collidable floor.
-            -- A world-locked servo before contact can cancel ground-reaction force.
-            foot.align.Enabled = false
-            foot.initialPlanting = false
         end
     end
 
