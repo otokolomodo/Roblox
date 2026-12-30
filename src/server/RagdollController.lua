@@ -124,16 +124,7 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
-    -- Create the foot proxies before finalizing collision flags. Humanoid rig
-    -- setup may otherwise reapply its default limb collision flags afterwards.
-    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
-        local foot = character:FindFirstChild(footName)
-        if foot and foot:IsA("BasePart") then
-            addFootCollider(character, foot)
-        end
-    end
-
-    local collidableBodyPartCount = 0
+    -- Original avatar limbs are the only collidable body parts; no welded foot proxies.\n\n    local collidableBodyPartCount = 0
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             object.CollisionGroup = "Default"
