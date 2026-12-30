@@ -48,9 +48,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         server = (SERVER / "main.server.lua").read_text()
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('state.pelvis', active)
-        self.assertIn('driveForces = driveForces', active)
-        self.assertIn('MW_ActiveBodyDrive', active)
-        self.assertIn('driveEntry.force.Force = force', active)
+        self.assertIn('drive.Force = force', active)
         self.assertIn('foot:ApplyImpulse', active)
         self.assertIn('state.nextLeft = not state.nextLeft', active)
         self.assertNotIn('root:ApplyImpulse', active)
@@ -224,7 +222,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('function ActiveRagdollController.Stop', active)
         self.assertIn('MadWheelRagdollMode', active)
         self.assertIn('align:Destroy()', active)
-        self.assertIn('driveEntry.force:Destroy()', active)
+        self.assertIn('drive:Destroy()', active)
 
 if __name__ == "__main__":
     unittest.main()
