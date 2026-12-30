@@ -164,8 +164,10 @@ local function updateFootSteps(state, now)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
-                        -- Propulsion is emitted only after the sole contacts the floor.
-                        root:ApplyImpulse(state.direction.Unit * state.totalMass
+                        -- Push the stance foot backward against the floor. Ground
+                        -- friction transfers the reaction through the articulated leg;
+                        -- never accelerate the pelvis directly (that caused foot drag).
+                        foot.part:ApplyImpulse(-state.direction.Unit * foot.part.AssemblyMass
                             * STEP_IMPULSE_SPEED * speedScale)
                         state.stepImpulseCount += 1
                     end
@@ -387,7 +389,7 @@ function ActiveRagdollController.Start(character)
     character:SetAttribute("MadWheelRagdollMode", "active")
     humanoid.AutoRotate = false
 
-    state.connection = RunService.Heartbeat:Connect(function()
+    state.connection = RunService.Heartbeat:Connect(function(deltaTime)
         if not character.Parent or humanoid.Health <= 0 or not pelvis.Parent
             or not controller.capsule.Parent then
             ActiveRagdollController.Stop(character)
@@ -396,6 +398,11 @@ function ActiveRagdollController.Start(character)
 
         local now = os.clock()
         local root = controller.capsule
+        -- Keep the head physically loose, but dissipate accumulated spin so
+        -- small collisions do not become rapid, self-sustaining wobble.
+        if head and head.Parent then
+            head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))
+        end
         updateFootSteps(state, now)
         local groundedFootCount = 0
         for _, foot in ipairs(state.feet) do
