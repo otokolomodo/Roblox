@@ -379,6 +379,29 @@ expect(activeMoveDistance > 0.75,
 expect(activeStepCount > 0,
     "Production active controller did not produce any grounded alternating foot impulses")
 
+-- The production controller must not attach locomotion forces to either arm.
+local activeArmNames = {
+    LeftUpperArm = true, LeftLowerArm = true, LeftHand = true,
+    RightUpperArm = true, RightLowerArm = true, RightHand = true,
+}
+for _, item in ipairs(activeRig:GetDescendants()) do
+    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then
+        local drivenBody = item.Parent
+        expect(not activeArmNames[drivenBody.Name],
+            "Active locomotion force was attached to floppy arm part " .. drivenBody.Name)
+    end
+end
+local activeLeftUpperArm = activeRig:FindFirstChild("LeftUpperArm")
+local activeLeftHand = activeRig:FindFirstChild("LeftHand")
+local activeTorso = activeRig:FindFirstChild("UpperTorso")
+expect(activeLeftUpperArm and activeLeftHand and activeTorso,
+    "Active rig is missing passive-arm test parts")
+local passiveArmResponse = measureLimbResponse(
+    activeTorso, activeLeftUpperArm, activeLeftHand, Vector3.new(0, 0.8, -70))
+print(string.format("[PHYSICS TEST] Active-mode passive arm response: %.2f degrees", passiveArmResponse))
+expect(passiveArmResponse > 5,
+    "Arm failed to swing independently while active locomotion was running")
+
 local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
 print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
 expect(activeJumpAccepted == true,
