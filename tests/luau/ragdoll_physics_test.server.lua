@@ -317,24 +317,28 @@ local collapseAngularSpeed = lowerTorso.AssemblyAngularVelocity.Magnitude
 print(string.format("[PHYSICS TEST] Spawn collapse angular speed: %.3f", collapseAngularSpeed))
 expect(collapseAngularSpeed > 0.5, "Spawn-collapse impulse did not put the ragdoll into visible angular motion")
 
--- Exercise the actual production active-on-foot controller in Roblox Engine.
--- Reposition and settle the ragdoll over the test floor before starting the
--- controller so ground probes and alternating foot impulses are measurable.
-rig:PivotTo(CFrame.new(0, 8, 35))
-for _, bodyPart in ipairs(rig:GetDescendants()) do
-    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
-        bodyPart.AssemblyLinearVelocity = Vector3.zero
-        bodyPart.AssemblyAngularVelocity = Vector3.zero
-    end
-end
+-- Exercise the production active-on-foot controller on a fresh AJU rig.
+-- This isolates active locomotion from the earlier impulse/articulation probes.
+local activeDescription = Instance.new("HumanoidDescription")
+local activeRig = Players:CreateHumanoidModelFromDescriptionAsync(
+    activeDescription, Enum.HumanoidRigType.R15)
+activeDescription:Destroy()
+expect(activeRig ~= nil, "Roblox Engine failed to generate an active-ragdoll test rig")
+activeRig.Name = "MadWheelActivePhysicsTestRig"
+activeRig.Parent = Workspace
+activeRig:PivotTo(CFrame.new(0, 8, 35))
+local activeLowerTorso = activeRig:FindFirstChild("LowerTorso")
+expect(activeLowerTorso ~= nil, "Active-ragdoll rig is missing LowerTorso")
+expect(ragdollBridge:Invoke("ragdoll", activeRig) == true,
+    "Production ragdoll conversion failed for the active test rig")
 task.wait(1.8)
 
-local activeStarted = ragdollBridge:Invoke("activeStart", rig)
+local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
-expect(rig:GetAttribute("MadWheelRagdollMode") == "active",
+expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
 local activeDrive, activeBalance, activeWobble = nil, nil, nil
-for _, item in ipairs(rig:GetDescendants()) do
+for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
     if item:IsA("AlignOrientation") and item.Name == "MW_ActiveImperfectBalance" then activeBalance = item end
     if item:IsA("Torque") and item.Name == "MW_ActiveBalanceWobble" then activeWobble = item end
@@ -343,13 +347,13 @@ expect(activeDrive ~= nil, "Active pelvis VectorForce was not created")
 expect(activeBalance ~= nil, "Weak active balance AlignOrientation was not created")
 expect(activeWobble ~= nil, "Active balance disturbance Torque was not created")
 
-local activeStartPosition = lowerTorso.Position
-local activeMoveAccepted = ragdollBridge:Invoke("activeMove", rig, Vector3.new(1, 0, 0))
+local activeStartPosition = activeLowerTorso.Position
+local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
 expect(activeMoveAccepted == true, "Active controller rejected a valid movement direction")
 task.wait(1.35)
-local activeMoveDistance = (Vector3.new(lowerTorso.Position.X, 0, lowerTorso.Position.Z)
+local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
-local activeStepCount = rig:GetAttribute("MadWheelActiveStepCount") or 0
+local activeStepCount = activeRig:GetAttribute("MadWheelActiveStepCount") or 0
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d",
     activeMoveDistance, activeStepCount))
 expect(activeMoveDistance > 0.75,
@@ -357,44 +361,46 @@ expect(activeMoveDistance > 0.75,
 expect(activeStepCount > 0,
     "Production active controller did not produce any grounded alternating foot impulses")
 
-local activeJumpAccepted = ragdollBridge:Invoke("activeJump", rig)
+local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
 print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
 expect(activeJumpAccepted == true,
     "Production active controller rejected jump despite a grounded foot probe")
 
--- Deliberately tip the active rig after the locomotion test and verify that
--- the weak physical balance controller makes a measurable recovery attempt.
-ragdollBridge:Invoke("activeMove", rig, Vector3.zero)
-rig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
-for _, bodyPart in ipairs(rig:GetDescendants()) do
+-- Deliberately tip the active rig after locomotion and verify a measurable
+-- physical balance-recovery attempt without restoring Humanoid animation.
+ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero)
+activeRig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
+for _, bodyPart in ipairs(activeRig:GetDescendants()) do
     if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
         bodyPart.AssemblyLinearVelocity = Vector3.zero
         bodyPart.AssemblyAngularVelocity = Vector3.zero
     end
 end
 task.wait(0.15)
-local recoveryStartDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+local recoveryStartDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 task.wait(1.5)
-local recoveryEndDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+local recoveryEndDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
     recoveryStartDot, recoveryEndDot))
 expect(recoveryEndDot > recoveryStartDot + 0.08,
     "Active balance controller did not improve torso upright alignment after a deliberate tip")
 
-local activeStopped = ragdollBridge:Invoke("activeStop", rig, "passive")
+local activeStopped = ragdollBridge:Invoke("activeStop", activeRig, "passive")
 expect(activeStopped == true, "Active controller did not stop cleanly")
-expect(rig:GetAttribute("MadWheelRagdollMode") == "passive",
+expect(activeRig:GetAttribute("MadWheelRagdollMode") == "passive",
     "Stopping active control did not restore passive mode")
-expect(rig:GetAttribute("MadWheelRagdoll") == true,
+expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
-for _, item in ipairs(rig:GetDescendants()) do
-    if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveImperfectBalance"
+for _, item in ipairs(activeRig:GetDescendants()) do
+    if item.Name == "MW_ActivePelvisDrive"
+        or item.Name == "MW_ActiveImperfectBalance"
         or item.Name == "MW_ActiveBalanceWobble" then
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
     end
 end
 print(string.format("[PHYSICS TEST] Active ragdoll lifecycle passed: distance=%.2f steps=%d jump=%s",
     activeMoveDistance, activeStepCount, tostring(activeJumpAccepted)))
+activeRig:Destroy()
 
 print(string.format("[PHYSICS TEST PASS] AJU=%d Motor6D=%d activeSockets=%d collidableParts=%d arm=%.2f leg=%.2f head=%.2f",
     animationCount, motorCount, activeSockets, physicalParts, armResponse, legResponse, headResponse))
