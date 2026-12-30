@@ -25,7 +25,7 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 6000
-local FOOT_PUSH_FORCE = 42
+local FOOT_PUSH_FORCE = 110
 local FOOT_SERVO_RESPONSE = 22
 
 local function createFootActuator(character, foot, side)
@@ -281,15 +281,19 @@ function ActiveRagdollController.Start(character)
         local root = controller.capsule
         updateFootSteps(state, os.clock())
         local moving = state.direction.Magnitude > 0.08
+        local groundedFootCount = 0
+        local appliedFootForce = 0
         for _, foot in ipairs(state.feet) do
-            if moving and foot.planted and not foot.stepping
-                and isFootGrounded(character, foot.part) then
+            local grounded = isFootGrounded(character, foot.part)
+            if grounded then groundedFootCount += 1 end
+            if moving and foot.planted and not foot.stepping and grounded then
                 -- Push the planted foot backward into the floor. Ground friction
                 -- reacts forward through the leg joints and propels the pelvis.
                 foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE * state.direction.Magnitude
             else
                 foot.drive.Force = Vector3.zero
             end
+            appliedFootForce += foot.drive.Force.Magnitude
         end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
@@ -309,6 +313,8 @@ function ActiveRagdollController.Start(character)
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
         character:SetAttribute("MadWheelLegPropulsionForce", FOOT_PUSH_FORCE)
+        character:SetAttribute("MadWheelFootDriveForce", appliedFootForce)
+        character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
         character:SetAttribute("MadWheelPlantedFeet", (state.feet[1].planted and 1 or 0) + (state.feet[2].planted and 1 or 0))
         character:SetAttribute("MadWheelTorsoLean", math.sqrt(leanPitch * leanPitch + leanRoll * leanRoll))
