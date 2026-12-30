@@ -6,12 +6,12 @@ Target experience:
 
 ## Release state
 
-- **Current published version:** Roblox Version 31, published successfully in [publish run #52591628320](https://github.com/otokolomodo/Roblox/actions/runs/52591628320).
+- **Current published version:** Roblox Version 34, published successfully in [publish run #52596899050](https://github.com/otokolomodo/Roblox/actions/runs/52596899050).
 - **Active source:** [PR #5](https://github.com/otokolomodo/Roblox/pull/5), branch `feature/madwheel-release-candidate`.
-- **Current tested candidate:** per-player avatar ragdoll model factory + physical ragdoll conversion + spawn-collapse impulse, source commit `82db876da6bec56f4c1803ffcbd72852a8430d52`.
-- **Roblox saved test version:** Version 33, created as `Saved` (not published) and exercised on a real `TEAM_TEST` GameServer in [physics run #52596159032](https://github.com/otokolomodo/Roblox/actions/runs/52596159032).
-- **Build and structural tests:** Rojo build succeeded in [run #52596146599](https://github.com/otokolomodo/Roblox/actions/runs/52596146599); 28 structural tests passed.
-- The current candidate is **not published**. Roblox Version 31 remains live pending the next release decision.
+- **Current tested candidate:** per-player avatar ragdoll + passive full-floppy baseline + active on-foot physics controller, source commit `90e2359e5efc9c6f4accfec39ef25454b6eb22a9`.
+- **Roblox saved test version:** Version 42, created as `Saved` (not published) and exercised on a real `TEAM_TEST` GameServer in [active ragdoll run #52680147943](https://github.com/otokolomodo/Roblox/actions/runs/52680147943).
+- **Build and structural tests:** Rojo build and structural tests passed in [run #52680147967](https://github.com/otokolomodo/Roblox/actions/runs/52680147967). The Roblox Engine physics test also passed, including active movement, grounded step impulses, jump acceptance, recovery attempt, and actuator cleanup.
+- The current candidate is **not published**. Roblox Version 34 remains live pending manual Android gameplay review and a separate publish approval.
 
 
 ## Current active scope — ragdoll-only vertical slice
@@ -23,11 +23,32 @@ The active work is deliberately limited to the physical ragdoll arena. The older
 - A deterministic per-player spawn-collapse impulse applies linear and angular momentum to the pelvis so the avatar does not simply remain in its upright idle pose.
 - Legacy Motor6D rigs receive BallSocketConstraints with loose anatomical limits.
 - Body parts are unanchored, collidable, non-massless except the non-colliding HumanoidRootPart, and server-owned. Two welded, massless foot contact proxies supplement the thin R15 foot colliders.
-- Movement force and jump impulse are distributed across the unique physical body assemblies, not only the torso or massless HumanoidRootPart. `DRIVE_RESPONSE = 12` is tuned to overcome measured floor friction.
+- The passive ragdoll baseline remains physically articulated and server-owned. The separate active on-foot controller uses distributed body-assembly drive and alternating grounded foot impulses; its tuning and Roblox Engine evidence are documented in the Active on-foot ragdoll checkpoint above.
 - Mobile jump uses an explicit ContextActionService touch button because Humanoid jump is disabled.
 - Spawn checks that a downward raycast actually hits ArenaFloor. Ragdoll readiness is signalled only after physical joints, collisions, and Physics state are configured.
 - Ragdoll activation occurs on the first physics frame after spawn.
 - Live GameServer verification (unpublished version 33): the production avatar factory successfully generated an R15 model from a real Roblox user HumanoidDescription (test UserId 1; AJU=15). Ragdoll test metrics: AJU=15, Motor6D=0, active BallSocket=17, collidable body parts=15; impulse response arm=39.95°, leg=7.43°, head=71.37°; lowest collidable point=-0.156 studs; distributed drive displacement=7.28 studs/0.8s; jump rise=0.63 studs/0.25s; spawn-collapse angular speed=7.221 rad/s. This proves server-side avatar-model creation, physical articulation, floor contact, translation, jump response, and initial tumble. It does not prove live Android thumbstick/camera behavior, player Character assignment in a connected client, multiplayer replication, natural walking gait, or Half Sword parity.
+
+## Active on-foot ragdoll checkpoint
+
+The Version 34 passive full-floppy ragdoll remains the mounted/vehicle baseline. A separate active controller now starts for on-foot ragdolls:
+
+- Keeps the existing BallSocket physical articulation; it does not restore Motor6D animation or call `Humanoid:Move()`.
+- Drives the physical body assemblies with mass-proportional VectorForces from player movement input.
+- Uses alternating grounded foot impulses to add physical step response.
+- Uses a weak AlignOrientation and low-amplitude disturbance torque for imperfect balance and sway.
+- Adds a bounded righting torque only after a severe loss of posture; it becomes inactive near upright so the body is not locked into a rigid stance.
+- Jump is a grounded pelvis impulse. `Stop(character, "passive")` removes active actuators while retaining the ragdoll joints, ready for the future vehicle-mount transition.
+
+Roblox Engine verification on unpublished Saved version 42 ([run #52680147943](https://github.com/otokolomodo/Roblox/actions/runs/52680147943)):
+- Active horizontal movement: 2.32 studs over 1.35 seconds.
+- Grounded alternating foot impulses: 3 recorded steps.
+- Active jump request: accepted while grounded.
+- Recovery posture metric: upright dot improved from 0.174 to 0.854 after a deliberate tip.
+- Stop/cleanup: active actuators removed; ragdoll mode returned to passive without removing the physical ragdoll.
+- The same run passed the existing R15 physical-ragdoll assertions: AJU=15, Motor6D=0, active BallSocket=17, collidable body parts=15.
+
+This is Roblox Engine server-side evidence on generated R15 test rigs. It does **not** prove connected-player client input, Android thumbstick/camera behavior, multiplayer replication, or final Half Sword feel. Version 34 is still live; no new version has been published.
 
 ## Deferred gameplay plan (not current active slice)
 
@@ -83,8 +104,8 @@ Roblox implementation references:
 ## Verification boundary
 
 - Structural tests and Rojo build pass, and a Roblox `TEAM_TEST` GameServer has executed the ragdoll test with real physics steps on unpublished Saved version 30.
-- Verified server-side: independent AJU limb articulation under impulses, foot/floor contact, horizontal drive across all body assemblies, and jump impulse response.
-- Not yet verified: actual Android thumbstick-to-server input, camera tracking, touch jump button behavior, multiplayer replication, or a natural active-ragdoll walking gait. No claim of Half Sword parity is made.
+- Verified server-side: independent AJU limb articulation under impulses, foot/floor contact, horizontal drive across all body assemblies, passive jump response, active on-foot movement, grounded alternating foot impulses, active jump acceptance, measurable balance recovery, and active-to-passive cleanup.
+- Not yet verified: actual Android thumbstick-to-server input, camera tracking, touch jump button behavior, connected-player Character assignment, multiplayer replication, or final Half Sword feel. No claim of Half Sword parity is made.
 - Android live testing of the current candidate is still needed before a publish decision.
 - The current Save Place workflow is manual-only and saves as `versionType=Saved`; publishing is not automated and requires separate explicit approval.
 
