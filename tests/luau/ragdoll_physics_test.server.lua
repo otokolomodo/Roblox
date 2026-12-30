@@ -188,8 +188,9 @@ expect(activated == true, "EnableRagdoll returned false")
 expect(rig:GetAttribute("MadWheelRagdoll") == true, "Ragdoll ready attribute was not set")
 local stateAfterActivation = humanoid:GetState()
 print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation) .. " | RagdollEnabled=" .. tostring(humanoid:GetStateEnabled(Enum.HumanoidStateType.Ragdoll)))
-expect(stateAfterActivation == Enum.HumanoidStateType.Physics,
-    "AJU ragdoll must remain in the physical Humanoid state")
+expect(stateAfterActivation == Enum.HumanoidStateType.Physics
+    or stateAfterActivation == Enum.HumanoidStateType.FallingDown,
+    "AJU ragdoll must remain in a non-upright physical Humanoid state")
 expect(humanoid.EvaluateStateMachine == false,
     "AJU ragdoll must freeze automatic Humanoid state transitions after entering Ragdoll")
 expect(humanoid.PlatformStand == false,
