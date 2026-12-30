@@ -463,14 +463,19 @@ expect(activeMoveDistance > 0.2,
 local measuredForwardLean = activeRig:GetAttribute("MadWheelTorsoForwardLeanDegrees") or 999
 local measuredFootLift = activeRig:GetAttribute("MadWheelMaxObservedFootLift") or 0
 local measuredHeadSpeed = activeRig:GetAttribute("MadWheelHeadAngularSpeed") or 999
-print(string.format("[PHYSICS TEST] Posture and gait: forwardLean=%.1fdeg maxFootLift=%.2f headAngularSpeed=%.2f",
-    measuredForwardLean, measuredFootLift, measuredHeadSpeed))
+local measuredTorsoSway = activeRig:GetAttribute("MadWheelTorsoSwayPeakDegrees") or 0
+print(string.format("[PHYSICS TEST] Posture and gait: forwardLean=%.1fdeg maxFootLift=%.2f torsoSwayPeak=%.1fdeg headAngularSpeed=%.2f",
+    measuredForwardLean, measuredFootLift, measuredTorsoSway, measuredHeadSpeed))
+expect(measuredTorsoSway > 3,
+    "Torso did not show measurable dynamic sway during active gait")
 expect(math.abs(measuredForwardLean) < 45,
     "Upper torso is folding too far forward during sustained movement")
 expect(measuredFootLift > 0.35,
     "Swinging foot never achieved visible clearance above the floor")
-expect(activeRig:FindFirstChild("MW_SoftHeadDamping", true) ~= nil,
-    "Soft head damping actuator was not created")
+expect(activeRig:FindFirstChild("MW_SoftHeadDamping", true) == nil,
+    "Head must remain fully passive instead of being orientation-stabilized")
+expect(activeRig:FindFirstChild("MW_SoftTorsoSway", true) ~= nil,
+    "Compliant torso sway actuator was not created")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
 expect(activeHumanoid and activeHumanoid.Health > 0,
     "Active ragdoll Humanoid died during movement; neck/rig state was lost")
