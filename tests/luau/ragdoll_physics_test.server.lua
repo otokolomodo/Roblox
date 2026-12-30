@@ -524,10 +524,16 @@ print(string.format("[PHYSICS TEST] Active rig after idle: parent=%s health=%.1f
     tostring(activeRig.Parent ~= nil), activeHumanoid.Health,
     tostring(activeRig:GetAttribute("MadWheelRagdollMode"))))
 
+local jumpStartY = activeLowerTorso.Position.Y
 local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
 print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
 expect(activeJumpAccepted == true,
-    "Production active controller rejected jump despite a grounded foot probe")
+    "Production active controller rejected jump despite grounded body contact")
+task.wait(0.25)
+local activeJumpRise = activeLowerTorso.Position.Y - jumpStartY
+print(string.format("[PHYSICS TEST] Active jump rise: %.2f studs", activeJumpRise))
+expect(activeJumpRise > 0.5,
+    "Production active jump accepted input but did not lift the physical ragdoll")
 
 local activeLeftUpperArm = activeRig:FindFirstChild("LeftUpperArm")
 local activeLeftHand = activeRig:FindFirstChild("LeftHand")
