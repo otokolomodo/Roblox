@@ -192,6 +192,11 @@ function ActiveRagdollController.Stop(character, nextMode)
         if state.attachment then state.attachment:Destroy() end
         destroyLegDrive(state.leftLeg)
         destroyLegDrive(state.rightLeg)
+        for _, joint in pairs(state.joints) do
+            joint.Transform = CFrame.identity
+            joint.MaxTorque = 0
+            joint.AngularStrength = 0
+        end
     end
     if character and character.Parent and character:GetAttribute("MadWheelRagdoll") then
         character:SetAttribute("MadWheelRagdollMode", nextMode or "passive")
