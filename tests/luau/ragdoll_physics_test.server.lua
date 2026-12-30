@@ -27,6 +27,13 @@ local function measureLimbResponse(referencePart, movingPart, impulsePart, impul
     return relativeAngleDegrees(referencePart, movingPart, before)
 end
 
+local function measureAngularResponse(referencePart, movingPart, axis, magnitude)
+    local before = referencePart.CFrame:ToObjectSpace(movingPart.CFrame)
+    movingPart:ApplyAngularImpulse(axis.Unit * movingPart.AssemblyMass * magnitude)
+    task.wait(0.65)
+    return relativeAngleDegrees(referencePart, movingPart, before)
+end
+
 local ragdollBridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(ragdollBridge ~= nil, "Unsandboxed production ragdoll bridge missing from test place")
 
@@ -337,7 +344,11 @@ end
 print(string.format("[PHYSICS TEST] Lowest body point after natural landing: %.2f", minY))
 expect(minY > -0.5, "Ragdoll did not settle on the production arena floor after normal spawn")
 
-local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 10, -4))
+local leftShoulderSocket = rig:FindFirstChild("LeftShoulderBallSocket", true)
+expect(leftShoulderSocket and leftShoulderSocket.Attachment0,
+    "Left shoulder physical socket is missing")
+local shoulderAxis = leftShoulderSocket.Attachment0.WorldCFrame.RightVector
+local armResponse = measureAngularResponse(torso, leftUpperArm, shoulderAxis, 18)
 local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(0, 16, 0))
 local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(0, 0, 16))
 local legResponse = math.max(kneeResponse, ankleResponse)
