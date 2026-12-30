@@ -12,6 +12,7 @@ on:
       - tests/luau/physics_test_bridge.server.lua
       - tests/luau/ragdoll_physics_test.server.lua
       - tests/test_madwheel_gameplay_contract.py
+      - tests/test_madwheel_structure.py
       - physics-test.project.json
       - .github/workflows/test-active-ragdoll.yml
   workflow_dispatch:
