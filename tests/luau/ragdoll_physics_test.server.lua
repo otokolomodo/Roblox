@@ -338,12 +338,15 @@ expect(activeStarted == true, "Production active-ragdoll controller refused a va
 expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
 local activeDrive, activeBalance, activeWobble = nil, nil, nil
+local activeDriveCount = 0
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
+    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then activeDriveCount += 1 end
     if item:IsA("AlignOrientation") and item.Name == "MW_ActiveImperfectBalance" then activeBalance = item end
     if item:IsA("Torque") and item.Name == "MW_ActiveBalanceWobble" then activeWobble = item end
 end
 expect(activeDrive ~= nil, "Active pelvis VectorForce was not created")
+expect(activeDriveCount >= 5, "Active controller did not distribute locomotion across physical body assemblies")
 expect(activeBalance ~= nil, "Weak active balance AlignOrientation was not created")
 expect(activeWobble ~= nil, "Active balance disturbance Torque was not created")
 
@@ -395,7 +398,7 @@ expect(activeRig:GetAttribute("MadWheelRagdollMode") == "passive",
 expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
 for _, item in ipairs(activeRig:GetDescendants()) do
-    if item.Name == "MW_ActivePelvisDrive"
+    if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
         or item.Name == "MW_ActiveImperfectBalance"
         or item.Name == "MW_ActiveBalanceWobble" then
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
