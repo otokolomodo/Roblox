@@ -68,30 +68,29 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('root:ApplyImpulse', active)
         self.assertNotIn('Attachment0 = root', active)
 
-    def test_server_owns_every_physical_body_part(self):
+    def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('object:SetNetworkOwner(nil)', ragdoll)
-        self.assertNotIn('root:SetNetworkOwner(nil)', ragdoll)
+        self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
 
-    def test_aju_ragdoll_has_a_physical_socket_for_every_animation_joint(self):
+    def test_aju_ragdoll_preserves_the_builtin_socket_graph(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('joint.Attachment0', source)
-        self.assertIn('joint.Attachment1', source)
-        self.assertIn('Instance.new("BallSocketConstraint")', source)
-        self.assertIn('socket.Attachment0 = attachment0', source)
-        self.assertIn('socket.Attachment1 = attachment1', source)
+        self.assertIn('local physicalSockets = {}', source)
+        self.assertIn('if physicalJointCount == 0 then', source)
         self.assertIn('MadWheelPhysicalJointCount', source)
+        aju = source.split('if #animationJoints > 0 then', 1)[1].split('else', 1)[0]
+        self.assertNotIn('Instance.new("BallSocketConstraint")', aju)
+        self.assertNotIn('socket.Enabled = true', aju)
 
-    def test_aju_ragdoll_refuses_to_disable_animation_without_physical_joint(self):
+    def test_aju_ragdoll_requires_builtin_physical_joints_before_releasing_animation(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('if physicalJointCount == 0 and #motors == 0 then', source)
+        self.assertIn('if physicalJointCount == 0 then', source)
         self.assertIn('return false', source)
         self.assertIn('joint.IsKinematic = false', source)
 
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.AutoRotate = false', source)
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertIn('animate.Disabled = true', source)
         self.assertIn('track:Stop(0)', source)
@@ -102,7 +101,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('object.Anchored = false', source)
         self.assertIn('object.CanCollide = object ~= root', source)
         self.assertIn('object.Massless = object == root', source)
-        self.assertIn('object:SetNetworkOwner(nil)', source)
+        self.assertIn('root:SetNetworkOwner(nil)', source)
 
     def test_r6_and_r15_joints_have_loose_limits(self):
         source = (SERVER / "RagdollController.lua").read_text()
@@ -157,7 +156,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxForce = 0', source)
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertNotIn('joint.Enabled = false', source)
-        self.assertIn('socket.Enabled = true', source)
+        self.assertNotIn('socket.Enabled = true', source)
 
     def test_mobile_jump_has_an_explicit_touch_action_when_humanoid_jump_is_disabled(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
@@ -176,22 +175,15 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_aju_socket_matching_uses_body_part_pairs_not_attachment_identity(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('socket.Attachment0.Parent', source)
-        self.assertIn('socket.Attachment1.Parent', source)
-        self.assertIn('jointPart0 = attachment0.Parent', source)
-        self.assertIn('jointPart1 = attachment1.Parent', source)
+        aju = source.split('if #animationJoints > 0 then', 1)[1].split('else', 1)[0]
+        self.assertNotIn('jointPart0', aju)
+        self.assertNotIn('jointPart1', aju)
 
-    # R15 foot meshes are too thin for stable floor contact after full physical separation.
-    def test_ragdoll_uses_rounded_low_profile_foot_contact_colliders(self):
+    def test_aju_ragdoll_does_not_add_custom_foot_collision_parts(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('function addFootContactCollider(character, foot)', source)
-        self.assertIn('collider.Shape = Enum.PartType.Ball', source)
-        self.assertIn('collider.Size = Vector3.new(1.05, 0.42, 1.05)', source)
-        self.assertIn('collider.CanCollide = true', source)
-        self.assertIn('collider.CanTouch = false', source)
-        self.assertIn('collider.Massless = true', source)
-        self.assertIn('Instance.new("WeldConstraint")', source)
-        self.assertIn('MadWheelFootContactColliderCount', source)
+        self.assertNotIn('MW_RagdollFootCollider', source)
+        self.assertNotIn('function addFootContactCollider', source)
+        self.assertNotIn('Instance.new("WeldConstraint")', source)
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
@@ -204,12 +196,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertNotIn('joint.Enabled = false', source)
 
-    def test_ragdoll_uses_aju_state_without_platform_stand(self):
+    def test_ragdoll_uses_aju_state_without_platform_stand_or_state_machine_override(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertNotIn('humanoid.PlatformStand = true', source)
-        self.assertIn('humanoid.EvaluateStateMachine = false', source)
+        self.assertNotIn('humanoid.EvaluateStateMachine = false', source)
 
     def test_spawn_enters_a_physical_tumble_instead_of_remaining_in_standing_pose(self):
         server = (SERVER / "main.server.lua").read_text()
@@ -286,8 +278,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("MW_ActiveImperfectBalance", active)
         self.assertIn("MW_ActiveLegDrive", active)
         self.assertIn("MAX_LEG_ACCELERATION", active)
-        self.assertIn("MW_RagdollFootCollider", ragdoll)
-        self.assertIn("collider.Shape = Enum.PartType.Ball", ragdoll)
+        self.assertNotIn("MW_RagdollFootCollider", ragdoll)
         self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
         self.assertIn("local WALK_SPEED = 4.0", active)
 
