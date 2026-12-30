@@ -219,6 +219,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('LoadAnimation', active)
         self.assertNotIn('Humanoid:Move', active)
 
+    def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        for part in ("LeftUpperArm", "LeftLowerArm", "LeftHand",
+                     "RightUpperArm", "RightLowerArm", "RightHand",
+                     "Left Arm", "Right Arm"):
+            self.assertIn('body.Name ~= "' + part + '"', active)
+        self.assertIn('state.facing:Lerp(direction.Unit, turnAlpha)', active)
+        self.assertIn('local turnAlpha = math.clamp(dt * 2.4, 0, 1)', active)
+
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('function ActiveRagdollController.Stop', active)
