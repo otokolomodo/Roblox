@@ -25,6 +25,7 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 6000
+local FOOT_PUSH_FORCE = 42
 local FOOT_SERVO_RESPONSE = 22
 
 local function createFootActuator(character, foot, side)
@@ -41,7 +42,16 @@ local function createFootActuator(character, foot, side)
     align.MaxVelocity = 18
     align.Enabled = false
     align.Parent = foot
-    return {part = foot, attachment = attachment, align = align, side = side}
+
+    local drive = Instance.new("VectorForce")
+    drive.Name = "MW_" .. side .. "FootGroundPush"
+    drive.Attachment0 = attachment
+    drive.RelativeTo = Enum.ActuatorRelativeTo.World
+    drive.ApplyAtCenterOfMass = true
+    drive.Force = Vector3.zero
+    drive.Parent = foot
+
+    return {part = foot, attachment = attachment, align = align, drive = drive, side = side}
 end
 
 local function findGround(character, point)
@@ -49,6 +59,14 @@ local function findGround(character, point)
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
     return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), params)
+end
+
+local function isFootGrounded(character, foot)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+    local depth = foot.Size.Y * 0.5 + 0.35
+    return workspace:Raycast(foot.Position + Vector3.new(0, 0.12, 0), Vector3.new(0, -depth, 0), params) ~= nil
 end
 
 local function beginFootStep(state, footState, now)
@@ -121,7 +139,9 @@ local function createPelvisController(character, pelvis)
     capsule.Anchored = false
     local initialFacing = Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
-    capsule.CFrame = CFrame.lookAt(pelvis.Position, pelvis.Position + initialFacing.Unit, Vector3.yAxis)
+    local ground = findGround(character, pelvis.Position)
+    local controllerPosition = ground and (ground.Position + Vector3.new(0, 2.65, 0)) or pelvis.Position
+    capsule.CFrame = CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)
     capsule.Parent = character
 
     local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
@@ -222,18 +242,27 @@ function ActiveRagdollController.Start(character)
     }
     if not state.feet[1] or not state.feet[2] then
         for _, foot in ipairs(state.feet) do
-            if foot then foot.align:Destroy(); foot.attachment:Destroy() end
+            if foot then foot.drive:Destroy(); foot.align:Destroy(); foot.attachment:Destroy() end
         end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
     end
+    local initialRight = initialFacing.Unit:Cross(Vector3.yAxis).Unit
     for _, foot in ipairs(state.feet) do
-        foot.align.Position = foot.part.Position
+        local side = foot.side == "Left" and -1 or 1
+        local stancePoint = controller.capsule.Position + initialFacing.Unit * 0.2 + initialRight * side * 0.42
+        local hit = findGround(character, stancePoint)
+        local plantedPosition = hit
+            and (hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5, 0))
+            or foot.part.Position
+        foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.2, 0, 1, 1)
+        foot.align.Position = plantedPosition
         foot.align.Enabled = true
         foot.planted = true
         foot.stepping = false
-        foot.finish = foot.part.Position
+        foot.finish = plantedPosition
+        foot.drive.Force = Vector3.zero
     end
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
@@ -248,6 +277,17 @@ function ActiveRagdollController.Start(character)
 
         local root = controller.capsule
         updateFootSteps(state, os.clock())
+        local moving = state.direction.Magnitude > 0.08
+        for _, foot in ipairs(state.feet) do
+            if moving and foot.planted and not foot.stepping
+                and isFootGrounded(character, foot.part) then
+                -- Push the planted foot backward into the floor. Ground friction
+                -- reacts forward through the leg joints and propels the pelvis.
+                foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE * state.direction.Magnitude
+            else
+                foot.drive.Force = Vector3.zero
+            end
+        end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
@@ -265,7 +305,7 @@ function ActiveRagdollController.Start(character)
         controller.heading.CFrame = headingFrame * CFrame.Angles(leanPitch, 0, leanRoll + gaitSway)
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
-        character:SetAttribute("MadWheelLegPropulsionForce", FOOT_SERVO_FORCE)
+        character:SetAttribute("MadWheelLegPropulsionForce", FOOT_PUSH_FORCE)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
         character:SetAttribute("MadWheelPlantedFeet", (state.feet[1].planted and 1 or 0) + (state.feet[2].planted and 1 or 0))
         character:SetAttribute("MadWheelTorsoLean", math.sqrt(leanPitch * leanPitch + leanRoll * leanRoll))
@@ -316,6 +356,7 @@ function ActiveRagdollController.Stop(character, nextMode)
         local controller = state.controller
         if controller then
             for _, foot in ipairs(state.feet or {}) do
+                if foot.drive then foot.drive:Destroy() end
                 if foot.align then foot.align:Destroy() end
                 if foot.attachment then foot.attachment:Destroy() end
             end
