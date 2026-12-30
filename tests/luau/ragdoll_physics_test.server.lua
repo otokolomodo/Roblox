@@ -349,8 +349,14 @@ expect(leftShoulderSocket and leftShoulderSocket.Attachment0,
     "Left shoulder physical socket is missing")
 local shoulderAxis = leftShoulderSocket.Attachment0.WorldCFrame.RightVector
 local armResponse = measureAngularResponse(torso, leftUpperArm, shoulderAxis, 18)
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(0, 16, 0))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(0, 0, 16))
+local rightKneeSocket = rig:FindFirstChild("RightKneeBallSocket", true)
+local rightAnkleSocket = rig:FindFirstChild("RightAnkleBallSocket", true)
+expect(rightKneeSocket and rightKneeSocket.Attachment0, "Right knee physical socket is missing")
+expect(rightAnkleSocket and rightAnkleSocket.Attachment0, "Right ankle physical socket is missing")
+local kneeAxis = rightKneeSocket.Attachment0.WorldCFrame.RightVector
+local ankleAxis = rightAnkleSocket.Attachment0.WorldCFrame.RightVector
+local kneeResponse = measureAngularResponse(rightUpperLeg, rightLowerLeg, kneeAxis, 30)
+local ankleResponse = measureAngularResponse(rightLowerLeg, rightFoot, ankleAxis, 30)
 local legResponse = math.max(kneeResponse, ankleResponse)
 local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 10, 0))
 
