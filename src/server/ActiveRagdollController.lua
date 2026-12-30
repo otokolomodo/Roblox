@@ -59,23 +59,6 @@ local function makeUprightBalance(pelvis)
     return balance, attachment
 end
 
-local function makeHeadDamping(head, torso)
-    if not head or not torso then return nil, nil end
-    local attachment = Instance.new("Attachment")
-    attachment.Name = "MW_ActiveHeadDampingAttachment"
-    attachment.Parent = head
-    local damping = Instance.new("AlignOrientation")
-    damping.Name = "MW_ActiveHeadDamping"
-    damping.Mode = Enum.OrientationAlignmentMode.OneAttachment
-    damping.Attachment0 = attachment
-    damping.RigidityEnabled = false
-    damping.Responsiveness = 2.5
-    damping.MaxTorque = 1800
-    damping.MaxAngularVelocity = 6
-    damping.CFrame = torso.CFrame.Rotation
-    damping.Parent = head
-    return damping, attachment
-end
 
 local function addLegDrive(character, side)
     local part = character:FindFirstChild(side .. "UpperLeg")
@@ -156,11 +139,15 @@ local function updateLegDrive(state, dt)
     setJointTarget(rightAnkle, ankleTarget, JOINT_ANGULAR_STRENGTH * 0.5)
 
     -- A weak waist counter-torque damps body pitch/roll without freezing it.
+    -- The waist must participate in the gait: alternating hip drive creates
+    -- counter-rotation through the pelvis instead of leaving the torso static.
+    local gaitCounterSway = math.sin(state.gaitPhase) * math.rad(9)
+    local gaitSideSway = math.cos(state.gaitPhase) * math.rad(5)
     setJointTarget(state.joints.Waist,
         CFrame.Angles(
-            math.clamp(-pitchError * 0.35, -math.rad(12), math.rad(12)),
+            math.clamp(-pitchError * 0.35 + gaitCounterSway, -math.rad(16), math.rad(16)),
             0,
-            math.clamp(-rollError * 0.35, -math.rad(12), math.rad(12))),
+            math.clamp(-rollError * 0.35 + gaitSideSway, -math.rad(14), math.rad(14))),
         BALANCE_STRENGTH)
 
     if state.leftLeg and state.leftLeg.part.Parent then
@@ -208,13 +195,22 @@ function ActiveRagdollController.Start(character)
     local leftLeg = addLegDrive(character, "Left")
     local rightLeg = addLegDrive(character, "Right")
     local balance, balanceAttachment = makeUprightBalance(pelvis)
-    local head = character:FindFirstChild("Head")
-    local torso = character:FindFirstChild("UpperTorso") or pelvis
-    local headDamping, headDampingAttachment = makeHeadDamping(head, torso)
     local joints = indexActiveJoints(character)
+    -- AJU supplies both an AnimationConstraint actuator and a passive
+    -- BallSocketConstraint for each joint. They must never solve the same
+    -- joint simultaneously: competing constraints suppress visible articulation.
+    local activeSockets = {}
+    for _, jointName in ipairs(ACTIVE_JOINT_NAMES) do
+        local socket = character:FindFirstChild(jointName .. "BallSocket", true)
+        if socket and socket:IsA("BallSocketConstraint") then
+            activeSockets[jointName] = socket
+        end
+    end
     for _, jointName in ipairs(ACTIVE_JOINT_NAMES) do
         local joint = joints[jointName]
         if joint then
+            local socket = activeSockets[jointName]
+            if socket then socket.Enabled = false end
             joint.Enabled = true
             joint.IsKinematic = false
             joint.MaxForce = 0
@@ -233,10 +229,7 @@ function ActiveRagdollController.Start(character)
         rightLeg = rightLeg,
         balance = balance,
         balanceAttachment = balanceAttachment,
-        headDamping = headDamping,
-        headDampingAttachment = headDampingAttachment,
-        head = head,
-        torso = torso,
+        activeSockets = activeSockets,
         joints = joints,
         leftFoot = character:FindFirstChild("LeftFoot"),
         rightFoot = character:FindFirstChild("RightFoot"),
@@ -280,10 +273,6 @@ function ActiveRagdollController.Start(character)
             or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
         if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
         state.balance.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
-        if state.headDamping and state.head and state.head.Parent and state.torso and state.torso.Parent then
-            state.headDamping.CFrame = state.torso.CFrame.Rotation
-        end
-
         -- Keep a low-gain standing leg pose at rest; gait advances while moving.
         updateLegDrive(state, dt)
         if state.direction.Magnitude <= 0.08 then
@@ -374,14 +363,14 @@ function ActiveRagdollController.Stop(character, nextMode)
         destroyLegDrive(state.rightLeg)
         if state.balance then state.balance:Destroy() end
         if state.balanceAttachment then state.balanceAttachment:Destroy() end
-        if state.headDamping then state.headDamping:Destroy() end
-        if state.headDampingAttachment then state.headDampingAttachment:Destroy() end
         for jointName, joint in pairs(state.joints) do
             joint.Transform = CFrame.identity
             joint.MaxTorque = 0
             joint.AngularStrength = 0
             if table.find(ACTIVE_JOINT_NAMES, jointName) then
                 joint.Enabled = false
+                local socket = state.activeSockets and state.activeSockets[jointName]
+                if socket and socket.Parent then socket.Enabled = true end
             end
         end
     end
