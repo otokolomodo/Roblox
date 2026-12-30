@@ -34,10 +34,9 @@ local function createPelvisController(character, pelvis)
     capsule.CanQuery = false
     capsule.CollisionGroup = "Default"
     capsule.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.65, 0.02, 1, 1)
-    capsule.CFrame = pelvis.CFrame * CFrame.Angles(0, 0, math.rad(90))
     capsule.Massless = false
     capsule.Anchored = false
-    capsule.CFrame = pelvis.CFrame
+    capsule.CFrame = pelvis.CFrame * CFrame.Angles(0, 0, math.rad(90))
     capsule.Parent = character
 
     local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
@@ -80,6 +79,17 @@ local function createPelvisController(character, pelvis)
     orientation.MaxAngularVelocity = 7
     orientation.Parent = pelvis
 
+    local heading = Instance.new("AlignOrientation")
+    heading.Name = "MW_ControllerHeading"
+    heading.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    heading.Attachment0 = controllerAttachment
+    heading.RigidityEnabled = false
+    heading.Responsiveness = 7
+    heading.MaxTorque = 32000
+    heading.MaxAngularVelocity = 9
+    heading.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
+    heading.Parent = capsule
+
     local drive = Instance.new("VectorForce")
     drive.Name = "MW_PelvisControllerDrive"
     drive.Attachment0 = controllerAttachment
@@ -93,6 +103,7 @@ local function createPelvisController(character, pelvis)
         attachment = controllerAttachment,
         tether = tether,
         orientation = orientation,
+        heading = heading,
         drive = drive,
         noCollision = noCollision,
     }
@@ -152,7 +163,7 @@ function ActiveRagdollController.Start(character)
             and state.direction.Unit
             or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
         if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
-        controller.orientation.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
+        controller.heading.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
 
         character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
@@ -203,6 +214,7 @@ function ActiveRagdollController.Stop(character, nextMode)
         if controller then
             if controller.drive then controller.drive:Destroy() end
             if controller.orientation then controller.orientation:Destroy() end
+            if controller.heading then controller.heading:Destroy() end
             if controller.tether then controller.tether:Destroy() end
             if controller.attachment then controller.attachment:Destroy() end
             for _, pair in ipairs(controller.noCollision or {}) do
