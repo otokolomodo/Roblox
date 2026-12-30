@@ -9,6 +9,7 @@ local ARENA_RADIUS = 100
 local ARENA_THICKNESS = 4
 local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
+local SPAWN_HEIGHT = 6.5
 local RESPAWN_DELAY = 4
 
 Players.CharacterAutoLoads = false
@@ -56,13 +57,28 @@ arenaFloor.CFrame = CFrame.new(0, -ARENA_THICKNESS / 2, 0) * CFrame.Angles(0, 0,
 arenaFloor.Anchored = true
 arenaFloor.CanCollide = true
 arenaFloor.CollisionGroup = "Default"
-arenaFloor.CanTouch = true
+arenaFloor.CanTouch = false
 arenaFloor.CanQuery = true
 arenaFloor.TopSurface = Enum.SurfaceType.Smooth
 arenaFloor.BottomSurface = Enum.SurfaceType.Smooth
 arenaFloor.Color = Color3.fromRGB(55, 59, 68)
 arenaFloor.Material = Enum.Material.Concrete
 arenaFloor.Parent = arena
+
+-- Explicit spawn marker; non-collidable so it cannot snag ragdoll feet.
+local spawnPoint = Instance.new("SpawnLocation")
+spawnPoint.Name = "MadWheelSpawnPoint"
+spawnPoint.Size = Vector3.new(8, 1, 8)
+spawnPoint.CFrame = CFrame.new(0, 0.5, 0)
+spawnPoint.Anchored = true
+spawnPoint.Transparency = 1
+spawnPoint.CanCollide = false
+spawnPoint.CanTouch = false
+spawnPoint.CanQuery = false
+spawnPoint.Neutral = true
+spawnPoint.Enabled = false
+spawnPoint.Duration = 0
+spawnPoint.Parent = arena
 
 Lighting.ClockTime = 15
 Lighting.Brightness = 2
@@ -72,7 +88,8 @@ Lighting.OutdoorAmbient = Color3.fromRGB(125, 130, 145)
 local spawnCFrames = {}
 for index = 1, SPAWN_COUNT do
     local angle = (index - 1) * (2 * math.pi / SPAWN_COUNT)
-    local position = Vector3.new(math.cos(angle) * SPAWN_RADIUS, 8, math.sin(angle) * SPAWN_RADIUS)
+    local offset = Vector3.new(math.cos(angle) * SPAWN_RADIUS, SPAWN_HEIGHT, math.sin(angle) * SPAWN_RADIUS)
+    local position = spawnPoint.Position + offset
     table.insert(spawnCFrames, CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
 end
 
@@ -156,4 +173,4 @@ Players.PlayerRemoving:Connect(function(player)
     if player.Character then ActiveRagdollController.Stop(player.Character) end
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
-print("[MadWheel] Arena + passive floppy ragdoll base + active on-foot physics controller ready.")
+print("[MadWheel] Arena + explicit spawn point + active on-foot physics controller ready.")
