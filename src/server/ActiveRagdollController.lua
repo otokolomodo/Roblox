@@ -56,19 +56,30 @@ local function createFootActuator(character, foot, side)
     return {part = foot, attachment = attachment, align = align, drive = drive, side = side}
 end
 
-local function findGround(character, point)
+local function makeGroundParams(character)
     local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {character}
     params.RespectCanCollide = true
+    local arena = workspace:FindFirstChild("GeneratedArena")
+    local floor = arena and arena:FindFirstChild("ArenaCollisionFloor")
+    if floor and floor:IsA("BasePart") then
+        -- MadWheel's current arena is a single flat collision deck. Trace only
+        -- that deck so spawn markers and other queryable helper parts are ignored.
+        params.FilterType = Enum.RaycastFilterType.Include
+        params.FilterDescendantsInstances = {floor}
+    else
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {character}
+    end
+    return params
+end
+
+local function findGround(character, point)
+    local params = makeGroundParams(character)
     return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), params)
 end
 
 local function isFootGrounded(character, foot)
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {character}
-    params.RespectCanCollide = true
+    local params = makeGroundParams(character)
     local soleOrigin = foot.Position - Vector3.new(0, foot.Size.Y * 0.5, 0)
         + Vector3.new(0, 0.12, 0)
     return workspace:Raycast(soleOrigin, Vector3.new(0, -0.25, 0), params) ~= nil
