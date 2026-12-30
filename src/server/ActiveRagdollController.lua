@@ -431,7 +431,7 @@ function ActiveRagdollController.Start(character)
             local currentPitch = select(1, relative:ToOrientation())
             local accelerationAlongFacing = horizontalAcceleration:Dot(facing)
             local targetPitch = math.clamp(
-                -accelerationAlongFacing * TORSO_ACCEL_LEAN_SCALE,
+                accelerationAlongFacing * TORSO_ACCEL_LEAN_SCALE,
                 -TORSO_MAX_LEAN, TORSO_MAX_LEAN)
             local springError = targetPitch - currentPitch
             local pitchAngularVelocity = upperTorso.AssemblyAngularVelocity:Dot(facing:Cross(Vector3.yAxis).Unit)
