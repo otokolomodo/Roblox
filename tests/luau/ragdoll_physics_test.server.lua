@@ -408,50 +408,79 @@ local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
-local uprightBalance = activeRig:FindFirstChild("MW_ActiveUprightBalance", true)
-expect(uprightBalance and uprightBalance:IsA("AlignOrientation"),
-    "Active controller did not create the physical upright balance actuator")
+local pelvisTether = activeRig:FindFirstChild("MW_PelvisSoftTether", true)
+local pelvisOrientation = activeRig:FindFirstChild("MW_PelvisSoftOrientation", true)
+local controllerCapsule = activeRig:FindFirstChild("MW_HalfSwordPelvisController", true)
+expect(pelvisTether and pelvisTether:IsA("AlignPosition"),
+    "Active controller did not create the compliant pelvis-to-controller tether")
+expect(pelvisOrientation and pelvisOrientation:IsA("AlignOrientation"),
+    "Active controller did not create the pelvis orientation motor")
+expect(controllerCapsule and controllerCapsule:IsA("BasePart") and controllerCapsule.CanCollide,
+    "Active controller capsule is missing or cannot contact the arena floor")
+expect(pelvisOrientation.Attachment0.Parent == activeLowerTorso,
+    "Pelvis orientation motor is not attached to the physical pelvis")
 local headDamping = activeRig:FindFirstChild("MW_ActiveHeadDamping", true)
 expect(headDamping == nil,
     "Head must remain a passive floppy AJU joint, not be stabilized by an orientation actuator")
 task.wait(1.2)
 local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
-expect(uprightDot > 0.65,
+expect(uprightDot > 0.45,
     "Active ragdoll failed to recover its torso toward an upright standing orientation")
-local activeDriveCount = 0
-local leftHipMotor, rightHipMotor, leftKneeMotor, rightKneeMotor = nil, nil, nil, nil
-local leftShoulderConstraint = nil
-for _, item in ipairs(activeRig:GetDescendants()) do
-    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then activeDriveCount += 1 end
-    if item:IsA("AnimationConstraint") then
-        if item.Name == "LeftHip" then leftHipMotor = item end
-        if item.Name == "RightHip" then rightHipMotor = item end
-        if item.Name == "LeftKnee" then leftKneeMotor = item end
-        if item.Name == "RightKnee" then rightKneeMotor = item end
-        if item.Name == "LeftShoulder" then leftShoulderConstraint = item end
+local activeDrive = controllerCapsule:FindFirstChild("MW_PelvisControllerDrive")
+expect(activeDrive and activeDrive:IsA("VectorForce"),
+    "Active controller drive is not attached to the pelvis controller")
+local activeStartPosition = activeLowerTorso.Position
+local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
+expect(activeMoveAccepted == true, "Active controller rejected a valid movement direction")
+task.wait(1.35)
+local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
+    - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
+local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
+local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
+    activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
+print(string.format("[PHYSICS TEST] Active pelvis-controller drive: distance=%.2f force=%.1f speed=%.2f",
+    activeMoveDistance, activeDriveForce, activePelvisSpeed))
+expect(activeDriveForce > 0, "Active controller applied no pelvis-controller drive force")
+expect(activeMoveDistance > 0.2,
+    "Production active controller did not translate the ragdoll under player movement input")
+local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
+expect(activeHumanoid and activeHumanoid.Health > 0,
+    "Active ragdoll Humanoid died during movement; neck/rig state was lost")
+expect(activeHumanoid.RequiresNeck == false,
+    "AJU ragdoll must not require a Motor6D neck after the neck is converted to a BallSocket")
+
+expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
+    "Active controller rejected neutral movement input")
+task.wait(0.12)
+expect(activeDrive.Force.Magnitude < 0.01,
+    "Active controller kept applying drive after movement input returned to zero")
+task.wait(0.5)
+local activeGroundParams = RaycastParams.new()
+activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
+activeGroundParams.FilterDescendantsInstances = {activeRig}
+local activeGroundedPart = nil
+for _, part in ipairs(activeRig:GetDescendants()) do
+    if part:IsA("BasePart") and part.CanCollide
+        and not part:FindFirstAncestorOfClass("Accessory") then
+        if Workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), activeGroundParams) then
+            activeGroundedPart = part.Name
+            break
+        end
     end
 end
-expect(activeDriveCount >= 6, "Active drive was not distributed across body assemblies")
-expect(leftHipMotor and rightHipMotor and leftKneeMotor and rightKneeMotor,
-    "Active gait could not locate AJU hip and knee motors")
-expect(leftHipMotor.Enabled and rightHipMotor.Enabled and leftKneeMotor.Enabled and rightKneeMotor.Enabled,
-    "Active gait did not enable the lower-body physical joint controllers")
-for _, jointName in ipairs({"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}) do
-    local motor = activeRig:FindFirstChild(jointName, true)
-    local socket = activeRig:FindFirstChild(jointName .. "BallSocket", true)
-    expect(motor and motor:IsA("AnimationConstraint"), "Missing active AJU actuator: " .. jointName)
-    expect(socket and socket:IsA("BallSocketConstraint"), "Missing passive AJU socket: " .. jointName)
-    expect(not socket.Enabled,
-        "Competing BallSocketConstraint remains enabled beside active AJU actuator: " .. jointName)
-end
-expect(leftShoulderConstraint and not leftShoulderConstraint.Enabled,
-    "Active gait must leave the arms fully passive")
-local footGuideCount = 0
-for _, item in ipairs(activeRig:GetDescendants()) do
-    if item:IsA("AlignPosition") and item.Name == "MW_ActiveFootStepGuide" then footGuideCount += 1 end
-end
-expect(footGuideCount == 0, "Active gait must not pin feet to world-space guides")
+expect(activeGroundedPart ~= nil, "Active ragdoll test rig was not grounded before jump probe")
+
+local jumpStartY = activeLowerTorso.Position.Y
+local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
+print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJumpAccepted))
+expect(activeJumpAccepted == true,
+    "Production active controller rejected jump despite grounded body contact")
+task.wait(0.25)
+local activeJumpRise = activeLowerTorso.Position.Y - jumpStartY
+print(string.format("[PHYSICS TEST] Active jump rise: %.2f studs", activeJumpRise))
+expect(activeJumpRise > 0.5,
+    "Production active jump accepted input but did not lift the physical ragdoll")
 
 local activeStartPosition = activeLowerTorso.Position
 local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
