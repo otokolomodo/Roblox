@@ -269,7 +269,11 @@ for _, item in ipairs(rig:GetDescendants()) do
         physicalParts += 1
     end
     if item:IsA("AnimationConstraint") then
-        expect(not item.Enabled, "AJU AnimationConstraint remained enabled: " .. item:GetFullName())
+        if item.Name == "Neck" then
+            expect(item.Enabled, "AJU Neck must remain enabled so Humanoid does not die")
+        else
+            expect(not item.Enabled, "AJU AnimationConstraint remained enabled: " .. item:GetFullName())
+        end
         expect(item.IsKinematic == false, "AJU AnimationConstraint remained kinematic: " .. item:GetFullName())
         expect(item.MaxForce == 0 and item.MaxTorque == 0, "AJU AnimationConstraint is not force-free: " .. item:GetFullName())
     end
@@ -497,6 +501,9 @@ print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.
 expect(activeDriveForce > 0, "Active controller applied no pelvis drive force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
+local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
+expect(activeHumanoid and activeHumanoid.Health > 0,
+    "Active ragdoll Humanoid died during movement; neck/rig state was lost")
 expect(math.abs(leftHipAngle - rightHipAngle) > 0.05,
     "Alternating hip motors did not receive distinct physical gait targets")
 
