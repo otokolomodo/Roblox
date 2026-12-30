@@ -149,13 +149,13 @@ local function updateFootSteps(state, now)
                 foot.landingPending = false
                 if state.direction.Magnitude > 0.08 then
                     local root = state.controller.capsule
-                    local velocity = Vector3.new(state.pelvis.AssemblyLinearVelocity.X, 0, state.pelvis.AssemblyLinearVelocity.Z)
+                    local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
                         -- Propulsion is emitted only when the swinging sole
                         -- actually reaches the floor, never from joystick input alone.
-                        root:ApplyImpulse(state.direction.Unit * state.totalMass
+                        root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
                             * STEP_IMPULSE_SPEED * speedScale)
                         state.stepImpulseCount += 1
                     end
@@ -303,7 +303,6 @@ function ActiveRagdollController.Start(character)
         nextStep = os.clock() + 0.15,
         stepCount = 0,
         stepImpulseCount = 0,
-        totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
         or not state.legs[1] or not state.legs[2] or not state.legs[3] or not state.legs[4] then
@@ -319,9 +318,6 @@ function ActiveRagdollController.Start(character)
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
-    end
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") then state.totalMass += part:GetMass() end
     end
     local initialRight = initialFacing.Unit:Cross(Vector3.yAxis).Unit
     for _, foot in ipairs(state.feet) do
@@ -430,7 +426,7 @@ function ActiveRagdollController.Jump(character)
     if not grounded then return false end
 
     local controller = state.controller.capsule
-    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 65, 0))
+    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 38, 0))
     return true
 end
 
