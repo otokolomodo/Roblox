@@ -1,0 +1,57 @@
+name: Publish MadWheel private gameplay test
+
+on:
+  push:
+    branches: [feature/madwheel-release-candidate]
+    paths:
+      - .github/workflows/publish-private-test.yml
+
+permissions:
+  contents: read
+
+jobs:
+  publish-private-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+      - name: Run structural tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Install Rojo
+        uses: notthebestdev/setup-rojo@v1
+        with:
+          version: "v7.8.1"
+      - name: Build Roblox place
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          rojo build default.project.json --output build/roblox-game.rbxlx
+          test -s build/roblox-game.rbxlx
+      - name: Publish candidate for private gameplay testing
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API}" ]; then
+            echo "::error::Missing repository Actions secret ROBLOX_API"
+            exit 1
+          fi
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Published" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@build/roblox-game.rbxlx")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Roblox private gameplay publish failed with HTTP $status"
+            exit 1
+          fi
+          version="$(jq -r '.versionNumber // empty' "$response_file")"
+          if [ -z "$version" ]; then
+            echo "::error::Roblox did not return a published version number"
+            exit 1
+          fi
+          echo "Published private gameplay test version: $version"
