@@ -3,6 +3,23 @@
 -- Do not rebuild their joint graph or overwrite Roblox's collision configuration.
 local RagdollController = {}
 
+local function ensureNoCollisionPair(character, part0, part1, name)
+    if not part0 or not part1 then return end
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("NoCollisionConstraint") and object.Part0 and object.Part1 then
+            if (object.Part0 == part0 and object.Part1 == part1)
+                or (object.Part0 == part1 and object.Part1 == part0) then
+                return
+            end
+        end
+    end
+    local constraint = Instance.new("NoCollisionConstraint")
+    constraint.Name = name
+    constraint.Part0 = part0
+    constraint.Part1 = part1
+    constraint.Parent = character
+end
+
 local function jointLimits(name)
     local n = name:gsub("%s+", "")
     if n == "Neck" then return 65, -80, 80 end
@@ -81,6 +98,24 @@ function RagdollController.EnableRagdoll(character)
             joint.IsKinematic = false
             joint.MaxForce = 0
             joint.MaxTorque = 0
+        end
+
+        -- The stock AJU graph omits some cross-leg pairs. Their feet and
+        -- opposite lower legs can interpenetrate and push through the arena floor.
+        local leftLegParts = {
+            character:FindFirstChild("LeftUpperLeg"),
+            character:FindFirstChild("LeftLowerLeg"),
+            character:FindFirstChild("LeftFoot"),
+        }
+        local rightLegParts = {
+            character:FindFirstChild("RightUpperLeg"),
+            character:FindFirstChild("RightLowerLeg"),
+            character:FindFirstChild("RightFoot"),
+        }
+        for _, leftPart in ipairs(leftLegParts) do
+            for _, rightPart in ipairs(rightLegParts) do
+                ensureNoCollisionPair(character, leftPart, rightPart, "MW_RagdollCrossLegNoCollision")
+            end
         end
 
         -- Enable world collision on every physical body segment. AJU's built-in
