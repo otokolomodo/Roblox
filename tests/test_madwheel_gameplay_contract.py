@@ -44,7 +44,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_PelvisSoftTether", active)
         self.assertIn("MW_PelvisSoftOrientation", active)
         self.assertIn("orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment", active)
-        self.assertIn("controller.orientation.CFrame = headingFrame", active)
+        self.assertIn("controller.orientation.CFrame = balanceFrame", active)
         self.assertIn("MW_ControllerHeading", active)
         self.assertNotIn("MW_PelvisControllerDrive", active)
         self.assertNotIn("MW_ActiveBodyDrive", active)
@@ -299,7 +299,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertNotIn('Instance.new("AnimationConstraint")', active)
         self.assertNotIn('Instance.new("BallSocketConstraint")', active)
-        self.assertNotIn("gaitPhase", active)
+        self.assertIn("gaitPhase", active)
+        self.assertIn("MW_SoftTorsoSway", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
     def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
