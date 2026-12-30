@@ -423,6 +423,22 @@ expect(activeMoveDistance > 0.2,
 expect(math.abs(leftHipAngle - rightHipAngle) > 0.05,
     "Alternating hip motors did not receive distinct physical gait targets")
 
+-- When input returns to neutral, both physical leg drives must release.
+-- This catches stale VectorForce state that would keep dragging the ragdoll.
+expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
+    "Active controller rejected neutral movement input")
+task.wait(0.12)
+local idleLegForce = 0
+for _, item in ipairs(activeRig:GetDescendants()) do
+    if item:IsA("VectorForce")
+        and (item.Name == "MW_ActiveLegDriveLeft" or item.Name == "MW_ActiveLegDriveRight") then
+        idleLegForce += item.Force.Magnitude
+    end
+end
+print(string.format("[PHYSICS TEST] Idle leg drive force: %.2f", idleLegForce))
+expect(idleLegForce < 0.01,
+    "Active ragdoll kept applying leg drive after movement input returned to zero")
+
 local activeLeftUpperArm = activeRig:FindFirstChild("LeftUpperArm")
 local activeLeftHand = activeRig:FindFirstChild("LeftHand")
 local activeTorso = activeRig:FindFirstChild("UpperTorso")
