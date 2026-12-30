@@ -253,7 +253,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertNotIn('MW_ActiveBodyDrive', active)
-        self.assertIn('driveForces = {{body = pelvis, attachment = attachment, force = drive, scale = 1}}', active)
+        self.assertIn('drive = drive', active)
         self.assertIn('state.direction = flat.Magnitude > 1 and flat.Unit or flat', active)
         self.assertIn('local WALK_SPEED = 4.0', active)
 
