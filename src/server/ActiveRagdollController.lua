@@ -257,9 +257,9 @@ local function createPelvisController(character, pelvis)
 
     local orientation = Instance.new("AlignOrientation")
     orientation.Name = "MW_PelvisSoftOrientation"
-    orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
+    orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
     orientation.Attachment0 = pelvisAttachment
-    orientation.Attachment1 = controllerAttachment
+    orientation.CFrame = capsule.CFrame.Rotation
     orientation.RigidityEnabled = false
     orientation.Responsiveness = UPRIGHT_RESPONSIVENESS
     orientation.MaxTorque = UPRIGHT_MAX_TORQUE
@@ -319,6 +319,7 @@ function ActiveRagdollController.Start(character)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     controller.heading.CFrame = initialHeadingFrame
+    controller.orientation.CFrame = initialHeadingFrame
     if torsoStabilizer then torsoStabilizer.align.CFrame = initialHeadingFrame end
     if headDamping then headDamping.align.CFrame = initialHeadingFrame end
     local state = {
@@ -412,6 +413,7 @@ function ActiveRagdollController.Start(character)
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
         -- Remove velocity-driven forward pitch, which progressively folded the torso.
         controller.heading.CFrame = headingFrame
+        controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer then
             state.torsoStabilizer.align.CFrame = headingFrame
         end
