@@ -153,6 +153,18 @@ expect(arenaProbeBottom > -0.5,
     "A normal collidable part fell through the production ArenaFloor")
 arenaProbe:Destroy()
 
+-- Diagnostic control: test the same ragdoll against a plain anchored block.
+-- If this passes while the cylinder fails, the arena collision geometry is the cause.
+productionFloor.CanCollide = false
+local ragdollBlockFloor = Instance.new("Part")
+ragdollBlockFloor.Name = "RagdollBlockFloorDiagnostic"
+ragdollBlockFloor.Anchored = true
+ragdollBlockFloor.Size = Vector3.new(200, 4, 200)
+ragdollBlockFloor.Position = Vector3.new(0, -2, 0)
+ragdollBlockFloor.CanCollide = true
+ragdollBlockFloor.CollisionGroup = "Default"
+ragdollBlockFloor.Parent = Workspace
+
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 description:Destroy()
