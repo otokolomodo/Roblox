@@ -225,6 +225,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MadWheelRagdollMode', active)
         self.assertIn('align:Destroy()', active)
         self.assertIn('driveEntry.force:Destroy()', active)
+        self.assertIn('state.righting:Destroy()', active)
 
 if __name__ == "__main__":
     unittest.main()
