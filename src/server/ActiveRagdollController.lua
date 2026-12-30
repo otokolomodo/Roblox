@@ -145,6 +145,7 @@ function ActiveRagdollController.Start(character)
         leftFoot = leftFoot,
         rightFoot = rightFoot,
         direction = Vector3.zero,
+        moveTarget = Vector3.new(pelvis.Position.X, 0, pelvis.Position.Z),
         facing = flatUnit(pelvis.CFrame.LookVector),
         stepTimer = 0,
         nextLeft = true,
@@ -177,9 +178,15 @@ function ActiveRagdollController.Start(character)
         groundParams.FilterType = Enum.RaycastFilterType.Exclude
         groundParams.FilterDescendantsInstances = {character}
         local ground = Workspace:Raycast(pelvis.Position, Vector3.new(0, -10, 0), groundParams)
+        if direction.Magnitude > 0.08 then
+            state.moveTarget += direction * WALK_SPEED * dt
+        end
         if ground then
+            -- Advance a world-space target instead of merely applying weak
+            -- forces to a pile of grounded limbs. The spring still acts on
+            -- the physical pelvis; legs and arms remain articulated.
             heightHold.Position = Vector3.new(
-                pelvis.Position.X, ground.Position.Y + STANDING_HEIGHT, pelvis.Position.Z)
+                state.moveTarget.X, ground.Position.Y + STANDING_HEIGHT, state.moveTarget.Z)
         end
 
         -- A weak PD-like horizontal drive moves the pelvis. The limbs remain
