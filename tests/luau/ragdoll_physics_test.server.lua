@@ -276,6 +276,27 @@ for _, item in ipairs(rig:GetDescendants()) do
     end
 end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
+
+local function hasNoCollisionPair(nameA, nameB)
+    for _, item in ipairs(rig:GetDescendants()) do
+        if item:IsA("NoCollisionConstraint") and item.Part0 and item.Part1 then
+            local a, b = item.Part0.Name, item.Part1.Name
+            if (a == nameA and b == nameB) or (a == nameB and b == nameA) then
+                return true
+            end
+        end
+    end
+    return false
+end
+for _, pair in ipairs({
+    {"LeftFoot", "RightFoot"},
+    {"LeftFoot", "RightLowerLeg"},
+    {"RightFoot", "LeftLowerLeg"},
+    {"LeftLowerLeg", "RightLowerLeg"},
+}) do
+    expect(hasNoCollisionPair(pair[1], pair[2]),
+        "Cross-leg self-collision must be disabled for " .. pair[1] .. " / " .. pair[2])
+end
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 0, "AJU ragdoll must not add custom foot collision parts")
 
