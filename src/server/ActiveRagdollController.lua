@@ -119,7 +119,9 @@ local function createPelvisController(character, pelvis)
     capsule.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.65, 0.02, 1, 1)
     capsule.Massless = false
     capsule.Anchored = false
-    capsule.CFrame = pelvis.CFrame
+    local initialFacing = Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
+    if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
+    capsule.CFrame = CFrame.lookAt(pelvis.Position, pelvis.Position + initialFacing.Unit, Vector3.yAxis)
     capsule.Parent = character
 
     local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
