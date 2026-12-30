@@ -30,6 +30,22 @@ local FOOT_DOWN_FORCE = 120
 local WALK_SPEED_LIMIT = 6
 local FOOT_SERVO_RESPONSE = 30
 
+local function createLegPoseActuator(part, side, segment)
+    if not part or not part:IsA("BasePart") then return nil end
+    local attachment = makeAttachment(part, "MW_" .. side .. segment .. "PoseAttachment")
+    local align = Instance.new("AlignOrientation")
+    align.Name = "MW_" .. side .. segment .. "Pose"
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.Attachment0 = attachment
+    align.RigidityEnabled = false
+    align.Responsiveness = 16
+    align.MaxTorque = 70000
+    align.MaxAngularVelocity = 20
+    align.CFrame = CFrame.identity
+    align.Parent = part
+    return {part = part, attachment = attachment, align = align, side = side, segment = segment}
+end
+
 local function createFootActuator(character, foot, side)
     if not foot or not foot:IsA("BasePart") then return nil end
     local attachment = makeAttachment(foot, "MW_" .. side .. "FootStepAttachment")
@@ -101,6 +117,7 @@ local function beginFootStep(state, footState, now)
     footState.groundName = hit.Instance.Name
     footState.groundY = hit.Position.Y
     footState.started = now
+    footState.stepAlpha = 0
     footState.stepping = true
     footState.planted = false
     footState.align.Enabled = true
@@ -116,12 +133,14 @@ local function updateFootSteps(state, now)
     for _, foot in ipairs(state.feet) do
         if foot.stepping then
             local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
+            foot.stepAlpha = alpha
             local arc = math.sin(alpha * math.pi) * STEP_LIFT
             foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
             if alpha >= 1 then
                 foot.align.Position = foot.finish
                 foot.align.Enabled = false
                 foot.stepping = false
+                foot.stepAlpha = 0
                 foot.planted = true
                 foot.lastLanding = now
                 state.stepCount += 1
@@ -263,13 +282,23 @@ function ActiveRagdollController.Start(character)
             createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
             createFootActuator(character, character:FindFirstChild("RightFoot"), "Right"),
         },
+        legs = {
+            createLegPoseActuator(character:FindFirstChild("LeftUpperLeg"), "Left", "Upper"),
+            createLegPoseActuator(character:FindFirstChild("LeftLowerLeg"), "Left", "Lower"),
+            createLegPoseActuator(character:FindFirstChild("RightUpperLeg"), "Right", "Upper"),
+            createLegPoseActuator(character:FindFirstChild("RightLowerLeg"), "Right", "Lower"),
+        },
         nextFoot = 1,
         nextStep = os.clock() + 0.15,
         stepCount = 0,
     }
-    if not state.feet[1] or not state.feet[2] then
+    if not state.feet[1] or not state.feet[2]
+        or not state.legs[1] or not state.legs[2] or not state.legs[3] or not state.legs[4] then
         for _, foot in ipairs(state.feet) do
             if foot then foot.drive:Destroy(); foot.align:Destroy(); foot.attachment:Destroy() end
+        end
+        for _, leg in ipairs(state.legs) do
+            if leg then leg.align:Destroy(); leg.attachment:Destroy() end
         end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
@@ -343,6 +372,15 @@ function ActiveRagdollController.Start(character)
         local headingFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
         controller.heading.CFrame = headingFrame * CFrame.Angles(leanPitch, 0, leanRoll + gaitSway)
 
+        -- Active hip/knee orientation motors straighten the physical legs in
+        -- stance and flex them only while the corresponding foot is swinging.
+        for _, leg in ipairs(state.legs) do
+            local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
+            local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
+            local angle = leg.segment == "Upper" and math.rad(16) or math.rad(42)
+            leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle, 0, 0)
+        end
+
         character:SetAttribute("MadWheelActiveDriveForce", 0)
         character:SetAttribute("MadWheelLegPropulsionForce", FOOT_PUSH_FORCE)
         character:SetAttribute("MadWheelFootDriveForce", appliedFootForce)
@@ -404,6 +442,10 @@ function ActiveRagdollController.Stop(character, nextMode)
                 if foot.drive then foot.drive:Destroy() end
                 if foot.align then foot.align:Destroy() end
                 if foot.attachment then foot.attachment:Destroy() end
+            end
+            for _, leg in ipairs(state.legs or {}) do
+                if leg.align then leg.align:Destroy() end
+                if leg.attachment then leg.attachment:Destroy() end
             end
             if controller.orientation then controller.orientation:Destroy() end
             if controller.heading then controller.heading:Destroy() end
