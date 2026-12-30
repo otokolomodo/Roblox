@@ -439,6 +439,12 @@ local leftFootDrive = activeRig:FindFirstChild("MW_LeftFootGroundPush", true)
 local rightFootDrive = activeRig:FindFirstChild("MW_RightFootGroundPush", true)
 expect(leftFootDrive and rightFootDrive,
     "Leg propulsion force actuators are missing from the physical feet")
+for _, actuatorName in ipairs({
+    "MW_LeftUpperPose", "MW_LeftLowerPose", "MW_RightUpperPose", "MW_RightLowerPose"
+}) do
+    expect(activeRig:FindFirstChild(actuatorName, true) ~= nil,
+        "Physical active hip/knee pose actuator is missing: " .. actuatorName)
+end
 local activeStartPosition = activeLowerTorso.Position
 local activeMoveAccepted = ragdollBridge:Invoke("activeMove", activeRig, Vector3.new(1, 0, 0))
 expect(activeMoveAccepted == true, "Active controller rejected a valid movement direction")
