@@ -248,7 +248,7 @@ local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.n
 local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(6, 0.5, 0))
 local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-6, 0.5, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
-local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 4, 0))
+local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 10, 0))
 
 print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2f deg ankle=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
     armResponse, kneeResponse, ankleResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
