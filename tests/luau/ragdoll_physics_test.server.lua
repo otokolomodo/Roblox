@@ -502,6 +502,13 @@ expect(backwardTravel > 0.25,
     "Pulling the movement input backward did not move the character backward")
 expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
     "Active controller rejected neutral input after backward movement")
+local footGroundDeadline = os.clock() + 1.5
+while (activeRig:GetAttribute("MadWheelFootGroundedCount") or 0) == 0
+    and os.clock() < footGroundDeadline do
+    task.wait(0.1)
+end
+expect((activeRig:GetAttribute("MadWheelFootGroundedCount") or 0) > 0,
+    "A foot did not return to the floor after backward walking")
 local activeGroundParams = RaycastParams.new()
 activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
 activeGroundParams.FilterDescendantsInstances = {activeRig}
