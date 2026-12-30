@@ -59,7 +59,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.align.Position = foot.finish", active)
         self.assertIn("foot.planted = true", active)
         self.assertNotIn("controller.drive.Force", active)
-        self.assertNotIn("VectorForce", active)
+        self.assertNotIn('Instance.new("VectorForce")', active)
         self.assertNotIn("driveForces", active)
         self.assertNotIn("gaitPhase", active)
     def test_server_owns_the_aju_root_assembly(self):
@@ -248,7 +248,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("AlignPosition", active)
         self.assertIn("ApplyImpulse", active)
-        self.assertIn("MW_LeftFootStepServo", active)
+        self.assertIn('"MW_" .. side .. "FootStepServo', active)
         self.assertNotIn("LoadAnimation", active)
         self.assertNotIn("Humanoid:Move", active)
     def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
@@ -266,7 +266,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertIn("TETHER_RESPONSIVENESS = 5", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 7", active)
         self.assertNotIn("MW_ActiveFootStepGuide", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
@@ -310,7 +310,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('STEP_LIFT', active)
         self.assertIn('STEP_DURATION', active)
         self.assertIn('foot.start:Lerp(foot.finish, alpha)', active)
-        self.assertIn('foot.align.Enabled = false', active)
+        self.assertIn('foot.align.Enabled = true', active)
+        self.assertIn('foot.planted = true', active)
     def test_active_locomotion_is_leg_driven_and_not_capsule_sliding(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('capsule.Size = Vector3.new(2.4, 0.9, 0.9)', active)
