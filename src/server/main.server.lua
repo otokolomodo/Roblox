@@ -10,9 +10,6 @@ local ARENA_THICKNESS = 4
 local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
 local RESPAWN_DELAY = 4
-local RAGDOLL_SPEED = 22
-local DRIVE_RESPONSE = 12
-local JUMP_IMPULSE = 42
 
 Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
@@ -102,12 +99,6 @@ local function spawnRagdoll(player, character)
         return
     end
 
-    local drivePart = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
-    if not drivePart then
-        warn("[MadWheel] No physical torso found; refusing to drive the massless HumanoidRootPart.")
-        return
-    end
-
     if RagdollController.EnableRagdoll(character) then
         RagdollController.ApplySpawnCollapse(character, player.UserId)
         if not ActiveRagdollController.Start(character) then
@@ -165,4 +156,4 @@ Players.PlayerRemoving:Connect(function(player)
     if player.Character then ActiveRagdollController.Stop(player.Character) end
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
-print("[MadWheel] Arena + AJU/legacy physics ragdoll + physical input drive ready.")
+print("[MadWheel] Arena + passive floppy ragdoll base + active on-foot physics controller ready.")
