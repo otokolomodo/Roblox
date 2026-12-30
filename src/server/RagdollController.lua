@@ -12,35 +12,6 @@ local function jointLimits(name)
     return 150, -140, 140
 end
 
-local function addFootCollider(character, foot)
-    local collider = Instance.new("Part")
-    collider.Name = "MW_RagdollFootCollider"
-    collider.Size = Vector3.new(
-        math.max(foot.Size.X * 1.15, 1.15),
-        math.max(foot.Size.Y * 1.1, 0.45),
-        math.max(foot.Size.Z * 1.15, 1.15)
-    )
-    collider.CFrame = foot.CFrame * CFrame.new(0, -0.03, 0)
-    collider.Transparency = 1
-    collider.Anchored = false
-    collider.CanCollide = true
-    collider.CanTouch = false
-    collider.CanQuery = false
-    collider.Massless = true
-    collider.CollisionGroup = "Default"
-    collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.35, 0.02, 1, 1)
-    collider.Parent = character
-
-    local weld = Instance.new("WeldConstraint")
-    weld.Name = "MW_RagdollFootColliderWeld"
-    weld.Part0 = foot
-    weld.Part1 = collider
-    weld.Parent = collider
-
-    -- Keep the original foot collider enabled; the larger proxy supplements it
-    -- so the ragdoll has a wider contact patch against the floor.
-
-end
 
 function RagdollController.EnableRagdoll(character)
     if not character or not character.Parent or character:GetAttribute("MadWheelRagdoll") then
@@ -298,8 +269,8 @@ function RagdollController.ApplySpawnCollapse(character, seed)
     end
 
     local mass = pelvis.AssemblyMass
-    pelvis:ApplyImpulse(linearDirection.Unit * mass * 2.5)
-    pelvis:ApplyAngularImpulse(angularAxis.Unit * mass * 20)
+    pelvis:ApplyImpulse(linearDirection.Unit * mass * 1.0)
+    pelvis:ApplyAngularImpulse(angularAxis.Unit * mass * 3.0)
     character:SetAttribute("MadWheelSpawnCollapse", true)
     return true
 end
