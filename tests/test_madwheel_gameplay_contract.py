@@ -369,8 +369,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_SoftTorsoSway', active)
         self.assertNotIn('MW_SoftHeadDamping', active)
         self.assertIn('TORSO_SWAY_TORQUE = 9000', active)
-        self.assertIn('STEP_LENGTH = 2.25', active)
-        self.assertIn('STEP_LIFT = 1.2', active)
+        self.assertIn('STEP_LENGTH = 2.55', active)
+        self.assertIn('STEP_LIFT = 1.25', active)
 
 if __name__ == "__main__":
     unittest.main()
