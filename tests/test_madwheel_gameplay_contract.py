@@ -38,21 +38,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('humanoid.MoveDirection', client)
         self.assertNotIn('controls:GetMoveVector()', client)
 
-    def test_ragdoll_has_server_physical_drive_and_jump(self):
-        server = (SERVER / "main.server.lua").read_text()
-        client = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('MadWheelRagdollInput', server)
+    def test_active_ragdoll_uses_single_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('ActiveRagdollController.SetMoveDirection', server)
-        self.assertIn('ActiveRagdollController.Jump', server)
-        self.assertIn('VectorForce', active)
-        self.assertIn('ApplyImpulse', active)
-        self.assertIn('local WALK_SPEED = 10.0', active)
-        self.assertIn('local DRIVE_RESPONSE = 12.0', active)
-        self.assertIn('local MAX_DRIVE_FORCE = 2500', active)
-        self.assertNotIn('MW_ActiveFootStepGuide', active)
-        self.assertIn('FireServer("jump")', client)
-
+        self.assertIn("MW_HalfSwordPelvisController", active)
+        self.assertIn("MW_PelvisSoftTether", active)
+        self.assertIn("MW_PelvisSoftOrientation", active)
+        self.assertIn("MW_PelvisControllerDrive", active)
+        self.assertNotIn("MW_ActiveBodyDrive", active)
+        self.assertNotIn("MW_ActiveLegDrive", active)
     def test_ragdoll_jump_uses_foot_grounding_and_impulses_all_body_assemblies(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('footGrounded(state, state.leftFoot)', active)
@@ -64,25 +57,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 42, 0))', active)
         self.assertIn('seenAssemblies[assembly] = true', active)
 
-    def test_drive_and_jump_are_distributed_across_physical_assemblies(self):
-        server = (SERVER / "main.server.lua").read_text()
+    def test_active_drive_is_applied_only_to_the_soft_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('state.pelvis', active)
-        self.assertIn('driveForces = driveForces', active)
-        self.assertIn('MW_ActiveBodyDrive', active)
-        self.assertIn('driveItem.force.Force', active)
-        self.assertIn('joint.Enabled = true', active)
-        self.assertIn('ACTIVE_JOINT_NAMES', active)
-        self.assertNotIn('"LeftShoulder"', active.split('local ACTIVE_JOINT_NAMES', 1)[1].split('\n', 1)[0])
-        self.assertIn('totalMass', active)
-        self.assertIn('addLegDrive(', active)
-        self.assertIn('MW_ActiveLegDrive', active)
-        self.assertIn('state.gaitPhase', active)
-        self.assertIn('leftLeg.force.Force', active)
-        self.assertIn('rightLeg.force.Force', active)
-        self.assertNotIn('root:ApplyImpulse', active)
-        self.assertNotIn('Attachment0 = root', active)
-
+        self.assertIn("controller.drive.Force = force", active)
+        self.assertIn("AlignPosition", active)
+        self.assertIn("PositionAlignmentMode.TwoAttachment", active)
+        self.assertIn("TETHER_RESPONSIVENESS", active)
+        self.assertNotIn("driveForces", active)
+        self.assertNotIn("gaitPhase", active)
+        self.assertNotIn("CFrame.Angles", active)
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
@@ -256,60 +239,40 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ActiveRagdollController.SetMoveDirection', server)
         self.assertIn('ActiveRagdollController.Jump', server)
         self.assertIn('MadWheelRagdollMode', active)
-        self.assertIn('VectorForce', active)
-        self.assertNotIn('Instance.new("Torque")', active)
+        self.assertIn('MW_HalfSwordPelvisController', active)
         self.assertIn('ApplyImpulse', active)
-        self.assertIn('MAX_DRIVE_FORCE', active)
         self.assertIn('function ActiveRagdollController.Stop', active)
-
-    def test_active_ragdoll_releases_idle_leg_forces_and_preserves_aju_state(self):
+    def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("if state.leftLeg then state.leftLeg.force.Force = Vector3.zero end", active)
-        self.assertIn("if state.rightLeg then state.rightLeg.force.Force = Vector3.zero end", active)
+        self.assertIn("MW_PelvisSoftTether", active)
+        self.assertNotIn("AnimationConstraint", active)
+        self.assertNotIn("BallSocketConstraint", active)
         self.assertNotIn("humanoid.PlatformStand = true", active)
-        self.assertNotIn("humanoid.EvaluateStateMachine = false", active)
-
     def test_active_ragdoll_is_physical_and_does_not_restore_default_humanoid_animations(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('VectorForce', active)
-        self.assertIn('VectorForce', active)
-        self.assertIn('ApplyImpulse', active)
-        self.assertIn('humanoid.PlatformStand', active) if 'humanoid.PlatformStand' in active else self.assertIn('MadWheelRagdollMode', active)
-        self.assertNotIn('LoadAnimation', active)
-        self.assertNotIn('Humanoid:Move', active)
-
+        self.assertIn("VectorForce", active)
+        self.assertIn("ApplyImpulse", active)
+        self.assertIn("MW_PelvisControllerDrive", active)
+        self.assertNotIn("LoadAnimation", active)
+        self.assertNotIn("Humanoid:Move", active)
     def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('MW_ActiveBodyDrive', active)
-        self.assertIn('ACTIVE_JOINT_NAMES', active)
-        self.assertIn('"LeftHip"', active)
-        self.assertNotIn('"LeftShoulder"', active)
-        self.assertIn('state.direction = flat.Magnitude > 1 and flat.Unit or flat', active)
-        self.assertIn('local WALK_SPEED = 10.0', active)
-
+        self.assertIn("MW_HalfSwordPelvisController", active)
+        self.assertNotIn("LeftShoulder", active)
+        self.assertNotIn("RightShoulder", active)
+        self.assertIn("state.direction = flat.Magnitude > 1 and flat.Unit or flat", active)
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('function ActiveRagdollController.Stop', active)
-        self.assertIn('MadWheelRagdollMode', active)
-        self.assertIn('for _, driveItem in ipairs(state.driveForces or {}) do', active)
-        self.assertIn('driveItem.force:Destroy()', active)
-        self.assertIn('driveItem.attachment:Destroy()', active)
-        self.assertIn('joint.Enabled = false', active)
-        self.assertNotIn('socket.UpperAngle = limits.upper', active)
-        self.assertNotIn('state.righting', active)
-
+        self.assertIn("function ActiveRagdollController.Stop", active)
+        self.assertIn("controller.capsule:Destroy()", active)
+        self.assertNotIn("joint.Enabled = false", active)
     def test_active_ragdoll_avoids_joint_stretch_and_foot_platform_snagging(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
+        self.assertIn("MW_PelvisSoftTether", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 5", active)
         self.assertNotIn("MW_ActiveFootStepGuide", active)
-        self.assertNotIn("MW_ActiveStandingHeight", active)
-        self.assertNotIn("MW_ActiveImperfectBalance", active)
-        self.assertIn("MW_ActiveLegDrive", active)
-        self.assertIn("MAX_LEG_ACCELERATION", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
-        self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
-        self.assertIn("local WALK_SPEED = 10.0", active)
-
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
         workflow = (ROOT / ".github/workflows/test-active-ragdoll.yml").read_text()
         for path in (
@@ -328,24 +291,17 @@ class PhysicalRagdollTests(unittest.TestCase):
             self.assertNotIn("Publish candidate", source, name)
             self.assertNotIn("Publish tested candidate", source, name)
 
-    def test_active_gait_uses_one_joint_solver_and_keeps_head_passive(self):
+    def test_active_controller_leaves_aju_ball_sockets_as_the_only_limb_solver(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("local JOINT_ANGULAR_STRENGTH = 8", active)
-        self.assertIn("local JOINT_MAX_TORQUE = 550", active)
-        self.assertIn("local BALANCE_STRENGTH = 5", active)
-        self.assertIn('character:FindFirstChild(jointName .. "BallSocket", true)', active)
-        self.assertIn("if socket then socket.Enabled = false end", active)
-        self.assertIn("if socket and socket.Parent then socket.Enabled = true end", active)
-        self.assertIn("local gaitCounterSway = math.sin(state.gaitPhase)", active)
+        self.assertNotIn("AnimationConstraint", active)
+        self.assertNotIn("BallSocketConstraint", active)
+        self.assertNotIn("gaitPhase", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
-
-    def test_active_ragdoll_has_physical_upright_balance_and_cleans_it_up(self):
+    def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('Instance.new("AlignOrientation")', active)
-        self.assertIn('MW_ActiveUprightBalance', active)
-        self.assertIn('balance.CFrame', active)
-        self.assertIn('balance.MaxTorque', active)
-        self.assertIn('balance:Destroy()', active)
-
+        self.assertIn('MW_PelvisSoftOrientation', active)
+        self.assertIn('orientation.MaxTorque', active)
+        self.assertIn('controller.orientation:Destroy()', active)
 if __name__ == "__main__":
     unittest.main()
