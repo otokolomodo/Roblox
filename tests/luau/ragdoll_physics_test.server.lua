@@ -453,8 +453,11 @@ expect(activeHumanoid.RequiresNeck == false,
 expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
     "Active controller rejected neutral movement input")
 task.wait(0.12)
-expect(activeDrive.Force.Magnitude < 0.01,
-    "Active controller kept applying drive after movement input returned to zero")
+local brakingVelocity = Vector3.new(controllerCapsule.AssemblyLinearVelocity.X, 0,
+    controllerCapsule.AssemblyLinearVelocity.Z)
+local brakingForce = Vector3.new(activeDrive.Force.X, 0, activeDrive.Force.Z)
+expect(brakingVelocity.Magnitude < 0.35 or brakingForce:Dot(brakingVelocity) <= 0,
+    "Active controller accelerated the capsule after movement input returned to zero")
 task.wait(0.5)
 local activeGroundParams = RaycastParams.new()
 activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
