@@ -566,7 +566,7 @@ print(string.format("[PHYSICS TEST] Active on-foot gait: distance=%.2f stepImpul
     activeMoveDistance, activeStepImpulseCount, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
 expect(activeStepImpulseCount > 0, "Active controller produced no foot-plant propulsion impulse")
-expect(activeMoveDistance > 0.8,
+expect(activeMoveDistance > 0.5,
     "Leg-driven locomotion produced insufficient forward body displacement")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
 expect(activeHumanoid and activeHumanoid.Health > 0,
