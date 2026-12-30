@@ -452,9 +452,11 @@ local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
 print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d speed=%.2f",
     activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePelvisSpeed))
+expect(activeFootDriveForce > 0, "No foot-ground traction force was applied during movement")
+expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
 expect(activeLegForce  >= 400, "Grounded feet are not configured to supply locomotion force")
-expect(activeMoveDistance > 0.2,
-    "Production active controller did not translate the ragdoll under player movement input")
+expect(activeMoveDistance > 0.8,
+    "Leg-driven locomotion produced insufficient forward body displacement")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
 expect(activeHumanoid and activeHumanoid.Health > 0,
     "Active ragdoll Humanoid died during movement; neck/rig state was lost")
