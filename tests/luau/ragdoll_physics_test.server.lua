@@ -332,7 +332,9 @@ expect(activeLowerTorso ~= nil, "Active-ragdoll rig is missing LowerTorso")
 expect(ragdollBridge:Invoke("ragdoll", activeRig) == true,
     "Production ragdoll conversion failed for the active test rig")
 task.wait(1.8)
--- Zero residual fall/tumble velocity after the rig has reached the floor.
+-- Reset the whole rig to a neutral near-ground pose, then clear residual
+-- tumble velocity so the gait probe begins with both feet near the floor.
+activeRig:PivotTo(CFrame.new(0, 5, 35))
 for _, bodyPart in ipairs(activeRig:GetDescendants()) do
     if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
         bodyPart.AssemblyLinearVelocity = Vector3.zero
