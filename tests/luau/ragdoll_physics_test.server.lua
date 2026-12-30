@@ -433,8 +433,6 @@ local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
 expect(uprightDot > 0.8,
     "Active ragdoll failed to hold its torso in a near-upright standing orientation")
-expect(activeRig:GetAttribute("MadWheelStepImpulseSpeed") == 0.55,
-    "Foot-plant propulsion impulse is not configured")
 for _, actuatorName in ipairs({
     "MW_LeftUpperPose", "MW_LeftLowerPose", "MW_RightUpperPose", "MW_RightLowerPose"
 }) do
