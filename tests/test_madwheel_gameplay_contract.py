@@ -155,7 +155,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.IsKinematic = false', source)
         self.assertIn('joint.MaxForce = 0', source)
         self.assertIn('joint.MaxTorque = 0', source)
-        self.assertNotIn('joint.Enabled = false', source)
+        self.assertIn('joint.Enabled = false', source)
         self.assertNotIn('socket.Enabled = true', source)
 
     def test_mobile_jump_has_an_explicit_touch_action_when_humanoid_jump_is_disabled(self):
