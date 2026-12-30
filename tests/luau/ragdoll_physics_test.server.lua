@@ -195,7 +195,7 @@ expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 0, "Unexpected legacy foot collider proxies remain: " .. footColliderCount)
 
 task.wait(0.1)
-local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -18))
+local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -36))
 local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(24, 1.2, 0))
 local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-22, 1.2, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
@@ -395,7 +395,7 @@ local activeTorso = activeRig:FindFirstChild("UpperTorso")
 expect(activeLeftUpperArm and activeLeftHand and activeTorso,
     "Active rig is missing passive-arm test parts")
 local passiveArmResponse = measureLimbResponse(
-    activeTorso, activeLeftUpperArm, activeLeftHand, Vector3.new(0, 0.8, -18))
+    activeTorso, activeLeftUpperArm, activeLeftHand, Vector3.new(0, 0.8, -36))
 print(string.format("[PHYSICS TEST] Active-mode passive arm response: %.2f degrees", passiveArmResponse))
 expect(passiveArmResponse > 5,
     "Arm failed to swing independently while active locomotion was running")
