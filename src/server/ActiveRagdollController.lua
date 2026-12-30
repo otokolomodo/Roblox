@@ -29,9 +29,12 @@ local function createPelvisController(character, pelvis)
     capsule.Size = Vector3.new(1.8, 2.2, 1.8)
     capsule.Transparency = 1
     capsule.CastShadow = false
-    capsule.CanCollide = false
+    capsule.CanCollide = true
     capsule.CanTouch = false
     capsule.CanQuery = false
+    capsule.CollisionGroup = "Default"
+    capsule.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.65, 0.02, 1, 1)
+    capsule.CFrame = pelvis.CFrame * CFrame.Angles(0, 0, math.rad(90))
     capsule.Massless = false
     capsule.Anchored = false
     capsule.CFrame = pelvis.CFrame
@@ -39,6 +42,20 @@ local function createPelvisController(character, pelvis)
 
     local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
     local pelvisAttachment = makeAttachment(pelvis, "MW_PelvisTetherAttachment")
+
+    -- The capsule is the sole stable ground-contact body. Suppress collisions
+    -- against every ragdoll segment so it cannot act as a body-part bumper.
+    local noCollision = {}
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") and part ~= capsule then
+            local pair = Instance.new("NoCollisionConstraint")
+            pair.Name = "MW_ControllerNoCollision"
+            pair.Part0 = capsule
+            pair.Part1 = part
+            pair.Parent = capsule
+            table.insert(noCollision, pair)
+        end
+    end
 
     local tether = Instance.new("AlignPosition")
     tether.Name = "MW_PelvisSoftTether"
@@ -54,14 +71,14 @@ local function createPelvisController(character, pelvis)
 
     local orientation = Instance.new("AlignOrientation")
     orientation.Name = "MW_PelvisSoftOrientation"
-    orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
-    orientation.Attachment0 = controllerAttachment
+    orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
+    orientation.Attachment0 = pelvisAttachment
+    orientation.Attachment1 = controllerAttachment
     orientation.RigidityEnabled = false
     orientation.Responsiveness = UPRIGHT_RESPONSIVENESS
     orientation.MaxTorque = UPRIGHT_MAX_TORQUE
     orientation.MaxAngularVelocity = 7
-    orientation.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
-    orientation.Parent = capsule
+    orientation.Parent = pelvis
 
     local drive = Instance.new("VectorForce")
     drive.Name = "MW_PelvisControllerDrive"
@@ -77,6 +94,7 @@ local function createPelvisController(character, pelvis)
         tether = tether,
         orientation = orientation,
         drive = drive,
+        noCollision = noCollision,
     }
 end
 
@@ -187,6 +205,9 @@ function ActiveRagdollController.Stop(character, nextMode)
             if controller.orientation then controller.orientation:Destroy() end
             if controller.tether then controller.tether:Destroy() end
             if controller.attachment then controller.attachment:Destroy() end
+            for _, pair in ipairs(controller.noCollision or {}) do
+                if pair.Parent then pair:Destroy() end
+            end
             if controller.capsule then controller.capsule:Destroy() end
         end
         local pelvisAttachment = state.pelvis:FindFirstChild("MW_PelvisTetherAttachment")
