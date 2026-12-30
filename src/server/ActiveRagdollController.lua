@@ -427,20 +427,25 @@ function ActiveRagdollController.Start(character)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer and upperTorso then
-            local relative = headingFrame:ToObjectSpace(upperTorso.CFrame.Rotation)
-            local currentPitch = select(1, relative:ToOrientation())
-            local accelerationAlongFacing = horizontalAcceleration:Dot(facing)
-            local targetPitch = math.clamp(
-                accelerationAlongFacing * TORSO_ACCEL_LEAN_SCALE,
-                -TORSO_MAX_LEAN, TORSO_MAX_LEAN)
-            local springError = targetPitch - currentPitch
-            local pitchAngularVelocity = upperTorso.AssemblyAngularVelocity:Dot(facing:Cross(Vector3.yAxis).Unit)
-            local springTorque = math.clamp(
-                springError * TORSO_SPRING_STIFFNESS
-                    - pitchAngularVelocity * TORSO_SPRING_DAMPING,
-                -TORSO_MAX_SPRING_TORQUE, TORSO_MAX_SPRING_TORQUE)
-            state.torsoStabilizer.spring.Torque =
-                facing:Cross(Vector3.yAxis).Unit * springTorque
+            -- Acceleration in ANY horizontal direction pushes the torso the
+            -- opposite way. This gives forward/back pitch and left/right roll
+            -- from the same physical spring, rather than a scripted gait pose.
+            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
+            if accelerationLean.Magnitude > TORSO_MAX_LEAN then
+                accelerationLean = accelerationLean.Unit * TORSO_MAX_LEAN
+            end
+            local neutralForwardLean = facing * 0.08
+            local desiredUp = (Vector3.yAxis + neutralForwardLean + accelerationLean).Unit
+            local currentUp = upperTorso.CFrame.UpVector
+            local angularVelocity = upperTorso.AssemblyAngularVelocity
+            local tiltAngularVelocity = angularVelocity
+                - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
+            local springTorque = currentUp:Cross(desiredUp) * TORSO_SPRING_STIFFNESS
+                - tiltAngularVelocity * TORSO_SPRING_DAMPING
+            if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
+                springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
+            end
+            state.torsoStabilizer.spring.Torque = springTorque
         end
         if upperTorso then
             local upDot = math.clamp(upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1)
