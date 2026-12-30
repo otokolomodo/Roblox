@@ -37,9 +37,12 @@ inputEvent.OnServerEvent:Connect(function(player, action, value)
         ActiveRagdollController.SetMoveDirection(character, value)
     elseif action == "jump" then
         local now = os.clock()
-        if now - (jumpTimes[player] or 0) < 0.65 then return end
-        jumpTimes[player] = now
-        ActiveRagdollController.Jump(character)
+        if now - (jumpTimes[player] or 0) < 0.18 then return end
+        -- Do not consume the debounce when a jump is rejected as airborne.
+        -- Otherwise one early tap creates an artificial dead period.
+        if ActiveRagdollController.Jump(character) then
+            jumpTimes[player] = now
+        end
     end
 end)
 
