@@ -1,1 +1,1 @@
-Publish the verified MadWheel candidate for private Roblox Android gameplay testing.
+Publish approved MadWheel candidate Version 102 for private Roblox Android gameplay testing.
