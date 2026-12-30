@@ -53,6 +53,11 @@ function ActiveRagdollController.Start(character)
         if body:IsA("BasePart") and body ~= pelvis
             and body.Name ~= "HumanoidRootPart"
             and body.Name ~= "MW_RagdollFootCollider"
+            -- Arms and hands must remain completely passive: no locomotion force
+            -- is applied to them, preserving inertia for weapon sway and turning.
+            and body.Name ~= "LeftUpperArm" and body.Name ~= "LeftLowerArm" and body.Name ~= "LeftHand"
+            and body.Name ~= "RightUpperArm" and body.Name ~= "RightLowerArm" and body.Name ~= "RightHand"
+            and body.Name ~= "Left Arm" and body.Name ~= "Right Arm"
             and not body:FindFirstAncestorOfClass("Accessory")
             and not body.Anchored then
             local assembly = body.AssemblyRootPart or body
@@ -143,7 +148,10 @@ function ActiveRagdollController.Start(character)
         state.elapsed += dt
         local direction = state.direction
         if direction.Magnitude > 0.08 then
-            state.facing = direction
+            -- Turn with a lag instead of snapping the whole body to the input.
+            -- The torso and passive arms retain momentum as the pelvis changes heading.
+            local turnAlpha = math.clamp(dt * 2.4, 0, 1)
+            state.facing = flatUnit(state.facing:Lerp(direction.Unit, turnAlpha))
         end
         align.CFrame = CFrame.lookAt(Vector3.zero, state.facing)
 
