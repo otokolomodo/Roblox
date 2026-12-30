@@ -113,8 +113,7 @@ local function updateFootSteps(state, now)
                 foot.lastLanding = now
                 state.stepCount += 1
             end
-        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part)
-            and (foot.part.Position - foot.finish).Magnitude < 0.28 then
+        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
             -- Release the foot only after the sole reaches the collidable floor.
             -- A world-locked servo before contact can cancel ground-reaction force.
             foot.align.Enabled = false
@@ -302,7 +301,7 @@ function ActiveRagdollController.Start(character)
         for _, foot in ipairs(state.feet) do
             local grounded = isFootGrounded(character, foot.part)
             if grounded then groundedFootCount += 1 end
-            if moving and foot.planted and not foot.stepping and grounded then
+            if moving and not foot.stepping and grounded then
                 -- Drive backward into the floor and add stance load. Floor
                 -- friction reacts forward through the leg chain to move the body.
                 foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE
