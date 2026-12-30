@@ -382,7 +382,6 @@ for _, bodyPart in ipairs(activeRig:GetDescendants()) do
         bodyPart.AssemblyAngularVelocity = Vector3.zero
     end
 end
-task.wait(0.15)
 local recoveryStartDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 task.wait(1.5)
 local recoveryEndDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
