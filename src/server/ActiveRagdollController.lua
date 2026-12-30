@@ -1,0 +1,196 @@
+-- Active on-foot ragdoll controller.
+-- Keeps the Version 34 BallSocket articulation, but adds weak, deliberately imperfect
+-- torso balance, pelvis-driven locomotion, and alternating physical foot impulses.
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local ActiveRagdollController = {}
+local activeStates = {}
+
+local WALK_SPEED = 8.5
+local DRIVE_RESPONSE = 5.0
+local MAX_DRIVE_FORCE = 22000
+local BALANCE_RESPONSIVENESS = 2.8
+local BALANCE_MAX_TORQUE = 6500
+local STEP_INTERVAL = 0.42
+
+local function flatUnit(vector)
+    local flat = Vector3.new(vector.X, 0, vector.Z)
+    if flat.Magnitude < 0.001 then return Vector3.zero end
+    return flat.Unit
+end
+
+function ActiveRagdollController.Start(character)
+    if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
+        return false
+    end
+    ActiveRagdollController.Stop(character, "active")
+
+    local pelvis = character:FindFirstChild("LowerTorso")
+        or character:FindFirstChild("Torso")
+        or character:FindFirstChild("UpperTorso")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not pelvis or not pelvis:IsA("BasePart") or not humanoid then return false end
+
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "MW_ActiveBalanceAttachment"
+    attachment.Parent = pelvis
+
+    local drive = Instance.new("VectorForce")
+    drive.Name = "MW_ActivePelvisDrive"
+    drive.Attachment0 = attachment
+    drive.RelativeTo = Enum.ActuatorRelativeTo.World
+    drive.ApplyAtCenterOfMass = true
+    drive.Force = Vector3.zero
+    drive.Parent = pelvis
+
+    local alignAttachment = Instance.new("Attachment")
+    alignAttachment.Name = "MW_ActiveUprightAttachment"
+    alignAttachment.Parent = pelvis
+
+    local align = Instance.new("AlignOrientation")
+    align.Name = "MW_ActiveImperfectBalance"
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.Attachment0 = alignAttachment
+    align.RigidityEnabled = false
+    align.Responsiveness = BALANCE_RESPONSIVENESS
+    align.MaxTorque = BALANCE_MAX_TORQUE
+    align.MaxAngularVelocity = 4
+    align.CFrame = CFrame.lookAt(Vector3.zero, flatUnit(pelvis.CFrame.LookVector))
+    align.Parent = pelvis
+
+    local wobble = Instance.new("Torque")
+    wobble.Name = "MW_ActiveBalanceWobble"
+    wobble.Attachment0 = attachment
+    wobble.RelativeTo = Enum.ActuatorRelativeTo.World
+    wobble.Torque = Vector3.zero
+    wobble.Parent = pelvis
+
+    local leftFoot = character:FindFirstChild("LeftFoot") or character:FindFirstChild("Left Leg")
+    local rightFoot = character:FindFirstChild("RightFoot") or character:FindFirstChild("Right Leg")
+    local state = {
+        character = character,
+        pelvis = pelvis,
+        drive = drive,
+        attachment = attachment,
+        align = align,
+        alignAttachment = alignAttachment,
+        wobble = wobble,
+        leftFoot = leftFoot,
+        rightFoot = rightFoot,
+        direction = Vector3.zero,
+        facing = flatUnit(pelvis.CFrame.LookVector),
+        stepTimer = 0,
+        nextLeft = true,
+        elapsed = 0,
+    }
+    activeStates[character] = state
+    character:SetAttribute("MadWheelRagdollMode", "active")
+    humanoid.PlatformStand = true
+    humanoid.EvaluateStateMachine = false
+    humanoid.AutoRotate = false
+
+    state.connection = RunService.Heartbeat:Connect(function(dt)
+        if not character.Parent or humanoid.Health <= 0 or not pelvis.Parent then
+            ActiveRagdollController.Stop(character)
+            return
+        end
+
+        state.elapsed += dt
+        local direction = state.direction
+        if direction.Magnitude > 0.08 then
+            state.facing = direction
+        end
+        align.CFrame = CFrame.lookAt(Vector3.zero, state.facing)
+
+        -- A weak PD-like horizontal drive moves the pelvis. The limbs remain
+        -- articulated and collide independently; no upright animation is played.
+        local velocity = pelvis.AssemblyLinearVelocity
+        local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
+        local targetVelocity = direction * WALK_SPEED
+        local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
+        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * pelvis.AssemblyMass
+        if force.Magnitude > MAX_DRIVE_FORCE then
+            force = force.Unit * MAX_DRIVE_FORCE
+        end
+        drive.Force = force
+
+        -- Continuous low-amplitude disturbance prevents a rigid, robotic stance.
+        -- AlignOrientation resists it imperfectly, so the torso sways and can tip.
+        wobble.Torque = Vector3.new(
+            math.sin(state.elapsed * 2.1) * 420,
+            math.sin(state.elapsed * 1.3) * 100,
+            math.cos(state.elapsed * 1.8) * 520
+        )
+
+        if direction.Magnitude > 0.2 then
+            state.stepTimer += dt
+            if state.stepTimer >= STEP_INTERVAL then
+                state.stepTimer -= STEP_INTERVAL
+                local foot = state.nextLeft and leftFoot or rightFoot
+                state.nextLeft = not state.nextLeft
+                if foot and foot:IsA("BasePart") and foot.Parent then
+                    local params = RaycastParams.new()
+                    params.FilterType = Enum.RaycastFilterType.Exclude
+                    params.FilterDescendantsInstances = {character}
+                    local hit = Workspace:Raycast(foot.Position, Vector3.new(0, -3.2, 0), params)
+                    if hit then
+                        local mass = foot.AssemblyMass
+                        foot:ApplyImpulse((direction * 1.15 + Vector3.new(0, 0.38, 0)) * mass)
+                    end
+                end
+            end
+        else
+            state.stepTimer = 0
+        end
+    end)
+
+    return true
+end
+
+function ActiveRagdollController.SetMoveDirection(character, direction)
+    local state = activeStates[character]
+    if not state or typeof(direction) ~= "Vector3" then return false end
+    local flat = Vector3.new(direction.X, 0, direction.Z)
+    state.direction = flat.Magnitude > 1 and flat.Unit or flat
+    return true
+end
+
+function ActiveRagdollController.Jump(character)
+    local state = activeStates[character]
+    if not state then return false end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+    local grounded = false
+    for _, foot in ipairs({state.leftFoot, state.rightFoot}) do
+        if foot and foot:IsA("BasePart") and foot.Parent
+            and Workspace:Raycast(foot.Position, Vector3.new(0, -3.2, 0), params) then
+            grounded = true
+            break
+        end
+    end
+    if not grounded then return false end
+    local pelvis = state.pelvis
+    pelvis:ApplyImpulse(Vector3.new(0, pelvis.AssemblyMass * 24, 0))
+    return true
+end
+
+function ActiveRagdollController.Stop(character, nextMode)
+    local state = activeStates[character]
+    if state then
+        activeStates[character] = nil
+        if state.connection then state.connection:Disconnect() end
+        if state.align then state.align:Destroy() end
+        if state.drive then state.drive:Destroy() end
+        if state.wobble then state.wobble:Destroy() end
+        if state.alignAttachment then state.alignAttachment:Destroy() end
+        if state.attachment then state.attachment:Destroy() end
+    end
+    if character and character.Parent and character:GetAttribute("MadWheelRagdoll") then
+        character:SetAttribute("MadWheelRagdollMode", nextMode or "passive")
+    end
+    return state ~= nil
+end
+
+return ActiveRagdollController
