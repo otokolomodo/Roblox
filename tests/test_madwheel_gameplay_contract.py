@@ -328,6 +328,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('controller.drive.Force = force', active)
         self.assertNotIn('local target = state.direction * WALK_SPEED', active)
 
+    def test_active_legs_use_physical_hip_and_knee_pose_actuators(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("createLegPoseActuator", active)
+        self.assertIn('MW_" .. side .. segment .. "Pose', active)
+        self.assertIn('Enum.OrientationAlignmentMode.OneAttachment', active)
+        self.assertIn('leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle, 0, 0)', active)
+        self.assertIn('createLegPoseActuator(character:FindFirstChild("LeftUpperLeg")', active)
+        self.assertIn('createLegPoseActuator(character:FindFirstChild("RightLowerLeg")', active)
+
     def test_active_foot_controller_keeps_stance_foot_planted_between_steps(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('foot.planted = true', active)
