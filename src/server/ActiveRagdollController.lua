@@ -93,7 +93,7 @@ local function isFootGrounded(character, foot)
     local params = makeGroundParams(character)
     local soleOrigin = foot.Position - Vector3.new(0, foot.Size.Y * 0.5, 0)
         + Vector3.new(0, 0.12, 0)
-    return workspace:Raycast(soleOrigin, Vector3.new(0, -0.25, 0), params) ~= nil
+    return workspace:Raycast(soleOrigin, Vector3.new(0, -0.42, 0), params) ~= nil
 end
 
 local function beginFootStep(state, footState, now)
