@@ -99,7 +99,11 @@ function RagdollController.EnableRagdoll(character)
             joint.IsKinematic = false
             joint.MaxForce = 0
             joint.MaxTorque = 0
-            joint.Enabled = false
+            -- Keep the Neck constraint present while the Humanoid requires a
+            -- neck joint; zero force/torque makes it physically passive.
+            if joint.Name ~= "Neck" then
+                joint.Enabled = false
+            end
         end
 
         -- The stock AJU graph omits some cross-leg pairs. Their feet and
