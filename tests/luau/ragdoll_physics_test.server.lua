@@ -213,13 +213,9 @@ print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterA
 expect(stateAfterActivation == Enum.HumanoidStateType.Physics
     or stateAfterActivation == Enum.HumanoidStateType.FallingDown,
     "AJU ragdoll must remain in a non-upright physical Humanoid state")
-expect(humanoid.EvaluateStateMachine == false,
-    "AJU ragdoll must freeze automatic Humanoid state transitions after entering Ragdoll")
 expect(humanoid.PlatformStand == false,
     "AJU ragdoll must not use PlatformStand")
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
-expect(humanoid.EvaluateStateMachine == true,
-    "AJU ragdoll must retain the built-in Humanoid state machine")
 expect(humanoid.PlatformStand == false,
     "AJU ragdoll must not use PlatformStand")
 for part, canCollide in pairs(initialCollisionFlags) do
@@ -240,7 +236,7 @@ for _, item in ipairs(rig:GetDescendants()) do
         expect(item.Massless, "Foot contact collider is not massless")
         expect(not item.CanTouch, "Foot contact collider unexpectedly has touch enabled")
     end
-    if item:IsA("BasePart") and item ~= root and item.Name ~= "MW_RagdollFootCollider"
+    if item:IsA("BasePart") and item ~= root
         and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
         physicalParts += 1
     end
@@ -263,7 +259,7 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
-expect(footColliderCount == 2, "Expected two smooth foot contact colliders, found " .. footColliderCount)
+expect(footColliderCount == 0, "AJU ragdoll must not add custom foot collision parts")
 
 -- Let the rig settle from the same low spawn height used by production.
 -- Check floor contact before applying artificial limb impulses.
