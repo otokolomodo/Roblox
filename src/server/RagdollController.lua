@@ -248,7 +248,7 @@ function RagdollController.EnableRagdoll(character)
         end
     end
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
-    humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
     -- Freeze automatic Humanoid transitions only after entering Ragdoll.
     -- Do not use PlatformStand: AJU joints remain free physical constraints.
     humanoid.EvaluateStateMachine = false
