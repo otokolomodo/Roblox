@@ -573,16 +573,18 @@ expect(activeRig:GetAttribute("MadWheelRagdollMode") == "passive",
     "Stopping active control did not restore passive mode")
 expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
-expect(not leftHipMotor.Enabled and not rightHipMotor.Enabled,
-    "Stopping active control did not release lower-body joint drives")
 for _, jointName in ipairs({"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}) do
     local socket = activeRig:FindFirstChild(jointName .. "BallSocket", true)
     expect(socket and socket.Enabled,
         "Stopping active control did not restore passive joint socket: " .. jointName)
 end
+expect(activeRig:FindFirstChild("MW_HalfSwordPelvisController", true) == nil,
+    "Active controller capsule survived Stop()")
+expect(activeRig:FindFirstChild("MW_PelvisSoftTether", true) == nil,
+    "Active pelvis tether survived Stop()")
 for _, item in ipairs(activeRig:GetDescendants()) do
-    if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
-        or item.Name == "MW_ActiveFootStepGuide" then
+    if item.Name == "MW_PelvisControllerDrive" or item.Name == "MW_ControllerHeading"
+        or item.Name == "MW_PelvisSoftOrientation" then
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
     end
 end
