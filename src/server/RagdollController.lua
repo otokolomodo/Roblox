@@ -17,10 +17,10 @@ local function addFootCollider(character, foot)
     collider.Name = "MW_RagdollFootCollider"
     collider.Size = Vector3.new(
         math.max(foot.Size.X * 1.15, 1.15),
-        math.max(foot.Size.Y * 2.2, 0.75),
+        math.max(foot.Size.Y * 1.1, 0.45),
         math.max(foot.Size.Z * 1.15, 1.15)
     )
-    collider.CFrame = foot.CFrame * CFrame.new(0, -0.1, 0)
+    collider.CFrame = foot.CFrame * CFrame.new(0, -0.03, 0)
     collider.Transparency = 1
     collider.Anchored = false
     collider.CanCollide = true
@@ -28,7 +28,7 @@ local function addFootCollider(character, foot)
     collider.CanQuery = false
     collider.Massless = true
     collider.CollisionGroup = "Default"
-    collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.65, 0.02, 1, 1)
+    collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.35, 0.02, 1, 1)
     collider.Parent = character
 
     local weld = Instance.new("WeldConstraint")
