@@ -226,6 +226,9 @@ function ActiveRagdollController.Start(character)
     if not pelvis or not pelvis:IsA("BasePart") or not humanoid then return false end
 
     local controller = createPelvisController(character, pelvis)
+    local initialFacing = Vector3.new(
+        controller.capsule.CFrame.LookVector.X, 0, controller.capsule.CFrame.LookVector.Z)
+    if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local state = {
         character = character,
         pelvis = pelvis,
