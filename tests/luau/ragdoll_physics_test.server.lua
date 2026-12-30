@@ -263,6 +263,18 @@ expect(footColliderCount == 0, "AJU ragdoll must not add custom foot collision p
 -- Let the rig settle from the same low spawn height used by production.
 -- Check floor contact before applying artificial limb impulses.
 task.wait(1.8)
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") and item ~= root
+        and not item:FindFirstAncestorOfClass("Accessory") then
+        local touching = {}
+        for _, other in ipairs(item:GetTouchingParts()) do
+            table.insert(touching, other.Name)
+        end
+        print(string.format("[PHYSICS TEST] LANDED PART %s y=%.2f collide=%s group=%s touching=%s",
+            item.Name, item.Position.Y, tostring(item.CanCollide), item.CollisionGroup,
+            table.concat(touching, ",")))
+    end
+end
 local minY = math.huge
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") and item.CanCollide
