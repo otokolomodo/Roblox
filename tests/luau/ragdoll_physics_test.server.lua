@@ -128,6 +128,31 @@ controlRig:Destroy()
 -- coplanar test floor underneath it, which creates duplicate solver contacts.
 floor:Destroy()
 
+-- Verify the actual production arena cylinder independently before testing
+-- the articulated rig. This distinguishes arena collision geometry from joint
+-- solver/self-collision failures.
+local productionArena = Workspace:FindFirstChild("GeneratedArena")
+local productionFloor = productionArena and productionArena:FindFirstChild("ArenaFloor")
+expect(productionFloor and productionFloor:IsA("BasePart") and productionFloor.CanCollide,
+    "Production ArenaFloor is missing or non-collidable")
+print(string.format("[PHYSICS TEST] Production arena floor: size=%s up=%s topY=%.2f",
+    tostring(productionFloor.Size), tostring(productionFloor.CFrame.UpVector),
+    productionFloor.Position.Y + productionFloor.Size.X * 0.5))
+local arenaProbe = Instance.new("Part")
+arenaProbe.Name = "ProductionArenaCollisionProbe"
+arenaProbe.Anchored = false
+arenaProbe.CanCollide = true
+arenaProbe.Size = Vector3.new(2, 2, 2)
+arenaProbe.Position = Vector3.new(40, 20, 0)
+arenaProbe.Parent = Workspace
+task.wait(1.8)
+local arenaProbeBottom = arenaProbe.Position.Y - arenaProbe.Size.Y * 0.5
+print(string.format("[PHYSICS TEST] Production arena collision probe: bottom=%.2f velocity=%.2f",
+    arenaProbeBottom, arenaProbe.AssemblyLinearVelocity.Magnitude))
+expect(arenaProbeBottom > -0.5,
+    "A normal collidable part fell through the production ArenaFloor")
+arenaProbe:Destroy()
+
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 description:Destroy()
