@@ -228,7 +228,22 @@ expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSoc
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 2, "Expected two smooth foot contact colliders, found " .. footColliderCount)
 
-task.wait(0.1)
+-- Let the rig settle from the same low spawn height used by production.
+-- Check floor contact before applying artificial limb impulses.
+task.wait(1.8)
+local minY = math.huge
+for _, item in ipairs(rig:GetDescendants()) do
+    if item:IsA("BasePart") and item.CanCollide
+        and not item:FindFirstAncestorOfClass("Accessory") then
+        local halfY = math.abs(item.CFrame.RightVector.Y) * item.Size.X * 0.5
+            + math.abs(item.CFrame.UpVector.Y) * item.Size.Y * 0.5
+            + math.abs(item.CFrame.LookVector.Y) * item.Size.Z * 0.5
+        minY = math.min(minY, item.Position.Y - halfY)
+    end
+end
+print(string.format("[PHYSICS TEST] Lowest body point after natural landing: %.2f", minY))
+expect(minY > -0.5, "Ragdoll did not settle on the production arena floor after normal spawn")
+
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.3, -8))
 local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(6, 0.5, 0))
 local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-6, 0.5, 0))
@@ -240,48 +255,6 @@ print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2
 expect(armResponse > 5, "Arm did not articulate independently under impulse")
 expect(legResponse > 2, "Leg did not articulate independently under impulse")
 expect(headResponse > 5, "Head did not articulate independently under impulse")
-
-task.wait(1.5)
-
-local minY = math.huge
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
-        minY = math.min(minY, item.Position.Y - item.Size.Y * 0.5)
-    end
-end
-print(string.format("[PHYSICS TEST] Lowest collidable body point: %.2f", minY))
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("NoCollisionConstraint") then
-        print(string.format("[PHYSICS TEST] NO-COLLISION %s: %s <-> %s",
-            item.Name, item.Part0 and item.Part0:GetFullName() or "nil", item.Part1 and item.Part1:GetFullName() or "nil"))
-    elseif item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
-        local halfY = math.abs(item.CFrame.RightVector.Y) * item.Size.X * 0.5
-            + math.abs(item.CFrame.UpVector.Y) * item.Size.Y * 0.5
-            + math.abs(item.CFrame.LookVector.Y) * item.Size.Z * 0.5
-        local aabbBottom = item.Position.Y - halfY
-        if item.Name == "LeftFoot" or item.Name == "RightFoot" or item.Name == "LeftLowerLeg" or item.Name == "RightLowerLeg" then
-            print(string.format("[PHYSICS TEST] LEG PART %s posY=%.2f size=%s rot=%s bottom=%.2f aabbBottom=%.2f collide=%s group=%s massless=%s",
-                item.Name, item.Position.Y, tostring(item.Size), tostring(item.Orientation),
-                item.Position.Y - item.Size.Y * 0.5, aabbBottom,
-                tostring(item.CanCollide), item.CollisionGroup, tostring(item.Massless)))
-        end
-    end
-end
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("BasePart") and item.CanCollide and not item:FindFirstAncestorOfClass("Accessory") then
-        local bottom = item.Position.Y - item.Size.Y * 0.5
-        if bottom < -0.5 then
-            local touching = {}
-            for _, other in ipairs(item:GetTouchingParts()) do
-                table.insert(touching, other:GetFullName())
-            end
-            print(string.format("[PHYSICS TEST] BELOW FLOOR: %s posY=%.2f bottom=%.2f group=%s velocity=%.2f touching=%s",
-                item.Name, item.Position.Y, bottom, item.CollisionGroup, item.AssemblyLinearVelocity.Magnitude,
-                table.concat(touching, ";")))
-        end
-    end
-end
-expect(minY > -2.5, "Ragdoll body fell through the test floor")
 
 local driveBody = lowerTorso
 local driveBodies = {}
