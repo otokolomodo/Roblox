@@ -1,1 +1,1 @@
-Publish approved MadWheel candidate containing the active-ragdoll joint-solver fix (validated physics candidate Version 105) for private Roblox Android gameplay testing.
+Publish MadWheel active-ragdoll candidate for private Roblox Android gameplay test. Includes physical alternating ground-traced foot steps, pelvis capsule drive, and momentum-driven torso lean. Validated by Roblox Engine physics workflow on unpublished place version 112. User explicitly authorized publishing this candidate on 2026-12-30.
