@@ -7,11 +7,11 @@ local Workspace = game:GetService("Workspace")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local WALK_SPEED = 8.5
-local DRIVE_RESPONSE = 18.0
+local WALK_SPEED = 7.5
+local DRIVE_RESPONSE = 30.0
 local MAX_DRIVE_FORCE = 65000
-local BALANCE_RESPONSIVENESS = 2.8
-local BALANCE_MAX_TORQUE = 6500
+local BALANCE_RESPONSIVENESS = 5.5
+local BALANCE_MAX_TORQUE = 22000
 local STEP_INTERVAL = 0.42
 local STANDING_HEIGHT = 2.65
 
@@ -94,7 +94,7 @@ function ActiveRagdollController.Start(character)
     align.RigidityEnabled = false
     align.Responsiveness = BALANCE_RESPONSIVENESS
     align.MaxTorque = BALANCE_MAX_TORQUE
-    align.MaxAngularVelocity = 4
+    align.MaxAngularVelocity = 6
     align.CFrame = CFrame.lookAt(Vector3.zero, flatUnit(pelvis.CFrame.LookVector))
     align.Parent = pelvis
 
@@ -108,7 +108,7 @@ function ActiveRagdollController.Start(character)
     heightHold.Attachment0 = heightAttachment
     heightHold.ApplyAtCenterOfMass = true
     heightHold.RigidityEnabled = false
-    heightHold.Responsiveness = 7
+    heightHold.Responsiveness = 4
     heightHold.MaxVelocity = 12
     heightHold.MaxForce = 100000
     heightHold.Position = pelvis.Position + Vector3.new(0, STANDING_HEIGHT, 0)
@@ -236,7 +236,7 @@ function ActiveRagdollController.Start(character)
                         state.stepCount += 1
                         character:SetAttribute("MadWheelActiveStepCount", state.stepCount)
                         local mass = foot.AssemblyMass
-                        foot:ApplyImpulse((direction * 2.0 + Vector3.new(0, 0.65, 0)) * mass)
+                        foot:ApplyImpulse((direction * 5.0 + Vector3.new(0, 1.2, 0)) * mass)
                     end
                 end
             end
