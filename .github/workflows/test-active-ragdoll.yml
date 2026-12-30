@@ -186,32 +186,7 @@ jobs:
           fi
           echo "Active ragdoll passed on unpublished Roblox place version ${PLACE_VERSION}"
 
-      - name: Publish tested candidate for private gameplay testing
-        if: success()
-        env:
-          ROBLOX_API: ${{ secrets.ROBLOX_API }}
-        run: |
-          set -euo pipefail
-          response_file="$(mktemp)"
-          status="$(curl --silent --show-error --location \
-            --output "$response_file" --write-out "%{http_code}" \
-            --request POST \
-            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Published" \
-            --header "x-api-key: ${ROBLOX_API}" \
-            --header "Content-Type: application/xml" \
-            --data-binary "@build/madwheel-active-ragdoll-test.rbxlx")"
-          cat "$response_file"
-          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
-            echo "::error::Roblox publish for private gameplay testing failed with HTTP $status"
-            exit 1
-          fi
-          version="$(jq -r '.versionNumber // empty' "$response_file")"
-          if [ -z "$version" ]; then
-            echo "::error::Roblox did not return the published version number"
-            exit 1
-          fi
-          echo "Published tested MadWheel candidate for private gameplay testing: version $version"
-
+      # Deliberately no publish step: physics tests must never publish a place.
       - name: Clean up Roblox TEAM_TEST server
         if: always() && steps.server.outputs.job_id != ''
         env:
