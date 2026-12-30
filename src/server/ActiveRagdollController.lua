@@ -1,13 +1,54 @@
--- Conservative on-foot controller: one bounded pelvis force only.
--- The articulated limbs remain passive; no foot targets or opposing pose constraints.
+-- On-foot active ragdoll: keep the original floppy BallSocket articulation,
+-- and drive locomotion through bounded forces on the pelvis and upper legs.
+-- Arms are deliberately untouched and remain fully passive.
 local RunService = game:GetService("RunService")
 
 local ActiveRagdollController = {}
 local activeStates = {}
 
 local WALK_SPEED = 4.0
-local DRIVE_RESPONSE = 8.0
-local MAX_DRIVE_FORCE = 9000
+local DRIVE_RESPONSE = 5.0
+local MAX_DRIVE_FORCE = 2500
+local GAIT_FREQUENCY = 1.65
+local MAX_LEG_ACCELERATION = 22
+local MAX_LEG_LIFT_ACCELERATION = 17
+
+local function makeForce(part, name)
+    if not part or not part:IsA("BasePart") then return nil, nil end
+    local attachment = Instance.new("Attachment")
+    attachment.Name = name .. "Attachment"
+    attachment.Parent = part
+
+    local force = Instance.new("VectorForce")
+    force.Name = name
+    force.Attachment0 = attachment
+    force.RelativeTo = Enum.ActuatorRelativeTo.World
+    force.ApplyAtCenterOfMass = true
+    force.Force = Vector3.zero
+    force.Parent = part
+    return force, attachment
+end
+
+local function addLegDrive(character, side)
+    local part = character:FindFirstChild(side .. "UpperLeg")
+        or character:FindFirstChild(side .. " Leg")
+    if not part or not part:IsA("BasePart") then return nil end
+    local force, attachment = makeForce(part, "MW_ActiveLegDrive" .. side)
+    if not force then return nil end
+    return { part = part, force = force, attachment = attachment }
+end
+
+local function updateLegDrive(leg, phase, direction)
+    if not leg or not leg.part.Parent then return end
+    -- Alternating half-cycles swing each thigh forward; the opposite leg
+    -- receives the opposite phase. No foot target, pose constraint, or weld.
+    local stride = math.sin(phase)
+    local swingLift = math.max(0, stride)
+    local mass = leg.part.AssemblyMass
+    local horizontal = direction * (stride * mass * MAX_LEG_ACCELERATION)
+    local vertical = Vector3.new(0, swingLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
+    leg.force.Force = horizontal + vertical
+end
 
 function ActiveRagdollController.Start(character)
     if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
@@ -21,17 +62,10 @@ function ActiveRagdollController.Start(character)
     local humanoid = character:FindFirstChildOfClass("Humanoid")
     if not pelvis or not pelvis:IsA("BasePart") or not humanoid then return false end
 
-    local attachment = Instance.new("Attachment")
-    attachment.Name = "MW_ActiveDriveAttachment"
-    attachment.Parent = pelvis
-
-    local drive = Instance.new("VectorForce")
-    drive.Name = "MW_ActivePelvisDrive"
-    drive.Attachment0 = attachment
-    drive.RelativeTo = Enum.ActuatorRelativeTo.World
-    drive.ApplyAtCenterOfMass = true
-    drive.Force = Vector3.zero
-    drive.Parent = pelvis
+    local drive, attachment = makeForce(pelvis, "MW_ActivePelvisDrive")
+    if not drive then return false end
+    local leftLeg = addLegDrive(character, "Left")
+    local rightLeg = addLegDrive(character, "Right")
 
     local state = {
         character = character,
@@ -39,7 +73,10 @@ function ActiveRagdollController.Start(character)
         humanoid = humanoid,
         attachment = attachment,
         drive = drive,
+        leftLeg = leftLeg,
+        rightLeg = rightLeg,
         direction = Vector3.zero,
+        gaitPhase = 0,
     }
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
@@ -47,7 +84,7 @@ function ActiveRagdollController.Start(character)
     humanoid.EvaluateStateMachine = false
     humanoid.AutoRotate = false
 
-    state.connection = RunService.Heartbeat:Connect(function()
+    state.connection = RunService.Heartbeat:Connect(function(dt)
         if not character.Parent or humanoid.Health <= 0 or not pelvis.Parent then
             ActiveRagdollController.Stop(character)
             return
@@ -62,6 +99,15 @@ function ActiveRagdollController.Start(character)
             force = force.Unit * MAX_DRIVE_FORCE
         end
         drive.Force = force
+
+        if state.direction.Magnitude > 0.08 then
+            state.gaitPhase = (state.gaitPhase + dt * GAIT_FREQUENCY * math.pi * 2) % (math.pi * 2)
+            updateLegDrive(leftLeg, state.gaitPhase, state.direction)
+            updateLegDrive(rightLeg, state.gaitPhase + math.pi, state.direction)
+        else
+            if leftLeg then leftLeg.force.Force = Vector3.zero end
+            if rightLeg then rightLeg.force.Force = Vector3.zero end
+        end
         character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
     end)
 
@@ -88,6 +134,12 @@ function ActiveRagdollController.Jump(character)
     return true
 end
 
+local function destroyLegDrive(leg)
+    if not leg then return end
+    if leg.force then leg.force:Destroy() end
+    if leg.attachment then leg.attachment:Destroy() end
+end
+
 function ActiveRagdollController.Stop(character, nextMode)
     local state = activeStates[character]
     if state then
@@ -95,6 +147,8 @@ function ActiveRagdollController.Stop(character, nextMode)
         if state.connection then state.connection:Disconnect() end
         if state.drive then state.drive:Destroy() end
         if state.attachment then state.attachment:Destroy() end
+        destroyLegDrive(state.leftLeg)
+        destroyLegDrive(state.rightLeg)
     end
     if character and character.Parent and character:GetAttribute("MadWheelRagdoll") then
         character:SetAttribute("MadWheelRagdollMode", nextMode or "passive")
