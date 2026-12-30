@@ -41,7 +41,7 @@ When the character is on foot:
 
 ## Roblox Engine verification
 
-Latest successful dedicated-server physics run: [#52712592515](https://github.com/otokolomodo/Roblox/actions/runs/52712592515).
+Latest successful dedicated-server physics run: [#52712928991](https://github.com/otokolomodo/Roblox/actions/runs/52712928991). The cleaned-up test script passed again and saved unpublished version **99**.
 
 Verified on an unpublished Roblox place version using the production avatar factory and production ragdoll/active-ragdoll modules:
 
@@ -51,15 +51,15 @@ Verified on an unpublished Roblox place version using the production avatar fact
 | Motor6Ds remaining after ragdoll activation | 0 |
 | Active BallSocketConstraints | 14 |
 | Collidable physical body parts | 15 |
-| Lowest body point after natural landing | -0.05 studs |
-| Relative arm / knee / ankle / head articulation | 5.16° / 79.93° / 11.33° / 11.10° |
-| Distributed passive-body drive | 12.80 studs |
-| Passive physical jump rise | 3.56 studs |
-| Active on-foot movement | 8.07 studs |
-| Active jump rise | 3.57 studs |
-| Passive arm response while active gait runs | 89.24° |
+| Lowest body point after natural landing | -0.04 studs |
+| Relative arm / knee / ankle / head articulation | 8.30° / 76.87° / 9.71° / 11.62° |
+| Distributed passive-body drive | 12.87 studs |
+| Passive physical jump rise | 3.89 studs |
+| Active on-foot movement | 7.90 studs |
+| Active jump rise | 3.86 studs |
+| Passive arm response while active gait runs | 29.06° |
 
-The structural test suite and Rojo place build also passed in run [#52712592505](https://github.com/otokolomodo/Roblox/actions/runs/52712592505).
+The structural test suite passed in the engine run, and the Rojo place build passed in [#52712929143](https://github.com/otokolomodo/Roblox/actions/runs/52712929143).
 
 ## Verification boundary
 
