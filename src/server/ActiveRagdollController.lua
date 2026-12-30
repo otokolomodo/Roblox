@@ -6,9 +6,9 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local WALK_SPEED = 9
-local DRIVE_RESPONSE = 5
-local MAX_DRIVE_FORCE = 1800
+local WALK_SPEED = 8
+local DRIVE_RESPONSE = 18
+local MAX_DRIVE_FORCE = 6500
 local TETHER_RESPONSIVENESS = 5
 local TETHER_MAX_FORCE = 18000
 local UPRIGHT_RESPONSIVENESS = 4
@@ -114,7 +114,7 @@ local function isGrounded(character, part)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    return workspace:Raycast(part.Position, Vector3.new(0, -2.2, 0), params) ~= nil
+    return workspace:Raycast(part.Position, Vector3.new(0, -3.2, 0), params) ~= nil
 end
 
 function ActiveRagdollController.Start(character)
