@@ -393,8 +393,9 @@ function ActiveRagdollController.Start(character)
             return
         end
 
+        local now = os.clock()
         local root = controller.capsule
-        updateFootSteps(state, os.clock())
+        updateFootSteps(state, now)
         local groundedFootCount = 0
         for _, foot in ipairs(state.feet) do
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
