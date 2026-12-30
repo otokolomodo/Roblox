@@ -338,8 +338,8 @@ print(string.format("[PHYSICS TEST] Lowest body point after natural landing: %.2
 expect(minY > -0.5, "Ragdoll did not settle on the production arena floor after normal spawn")
 
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 10, -4))
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(8, 0.5, 0))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-8, 0.5, 0))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(0, 16, 0))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(0, 0, 16))
 local legResponse = math.max(kneeResponse, ankleResponse)
 local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 10, 0))
 
