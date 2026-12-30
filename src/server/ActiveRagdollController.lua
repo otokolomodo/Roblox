@@ -223,10 +223,24 @@ function ActiveRagdollController.Jump(character)
     -- Use the same physical foot probes as gait/stance instead of pelvis-only
     -- grounding, then fall back to the pelvis for belly/back contact.
     local grounded = footGrounded(state, state.leftFoot) or footGrounded(state, state.rightFoot)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
     if not grounded then
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = {character}
+        -- A collapsed character may have both feet raised while its torso,
+        -- hand, or shoulder is in contact with the floor. Treat any physical
+        -- body segment close to the ground as a valid ragdoll jump contact.
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") and part.CanCollide
+                and not part:FindFirstAncestorOfClass("Accessory") then
+                if workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params) then
+                    grounded = true
+                    break
+                end
+            end
+        end
+    end
+    if not grounded then
         grounded = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params) ~= nil
     end
     if not grounded then return false end
