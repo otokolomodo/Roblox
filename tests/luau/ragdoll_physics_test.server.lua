@@ -132,9 +132,9 @@ floor:Destroy()
 -- the articulated rig. This distinguishes arena collision geometry from joint
 -- solver/self-collision failures.
 local productionArena = Workspace:FindFirstChild("GeneratedArena")
-local productionFloor = productionArena and productionArena:FindFirstChild("ArenaFloor")
+local productionFloor = productionArena and productionArena:FindFirstChild("ArenaCollisionFloor")
 expect(productionFloor and productionFloor:IsA("BasePart") and productionFloor.CanCollide,
-    "Production ArenaFloor is missing or non-collidable")
+    "Production ArenaCollisionFloor is missing or non-collidable")
 print(string.format("[PHYSICS TEST] Production arena floor: size=%s up=%s topY=%.2f",
     tostring(productionFloor.Size), tostring(productionFloor.CFrame.UpVector),
     productionFloor.Position.Y + productionFloor.Size.X * 0.5))
@@ -150,7 +150,7 @@ local arenaProbeBottom = arenaProbe.Position.Y - arenaProbe.Size.Y * 0.5
 print(string.format("[PHYSICS TEST] Production arena collision probe: bottom=%.2f velocity=%.2f",
     arenaProbeBottom, arenaProbe.AssemblyLinearVelocity.Magnitude))
 expect(arenaProbeBottom > -0.5,
-    "A normal collidable part fell through the production ArenaFloor")
+    "A normal collidable part fell through the production ArenaCollisionFloor")
 arenaProbe:Destroy()
 
 -- Use the real production ArenaFloor for the full ragdoll physics test.
