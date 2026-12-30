@@ -433,7 +433,7 @@ local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
 expect(uprightDot > 0.8,
     "Active ragdoll failed to hold its torso in a near-upright standing orientation")
-expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 42,
+expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 110,
     "Grounded physical foot drives are not configured as the locomotion force source")
 local leftFootDrive = activeRig:FindFirstChild("MW_LeftFootGroundPush", true)
 local rightFootDrive = activeRig:FindFirstChild("MW_RightFootGroundPush", true)
@@ -446,11 +446,15 @@ task.wait(1.35)
 local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
 local activeLegForce = activeRig:GetAttribute("MadWheelLegPropulsionForce") or 0
+local activeFootDriveForce = activeRig:GetAttribute("MadWheelFootDriveForce") or 0
+local activeGroundedFeet = activeRig:GetAttribute("MadWheelFootGroundedCount") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f legForce=%.1f speed=%.2f",
-    activeMoveDistance, activeLegForce, activePelvisSpeed))
-expect(activeLegForce >= 42, "Grounded feet are not supplying locomotion force")
+print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d speed=%.2f",
+    activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePelvisSpeed))
+expect(activeLegForce >= 110, "Grounded feet are not configured to supply locomotion force")
+expect(activeFootDriveForce > 0, "No foot-ground traction force was applied during movement")
+expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
@@ -520,7 +524,7 @@ local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
     activeMoveDistance, activeLegForce, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
-expect(activeLegForce >= 42, "Active controller applied no physical foot force")
+expect(activeLegForce >= 110, "Active controller applied no physical foot force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
