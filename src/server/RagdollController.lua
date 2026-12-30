@@ -259,7 +259,11 @@ function RagdollController.EnableRagdoll(character)
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             local accessory = object:FindFirstAncestorOfClass("Accessory")
-            if accessory then
+            if object.Name == "MW_RagdollFootCollider" then
+                object.CollisionGroup = "Default"
+                object.CanCollide = true
+                object.CanTouch = false
+            elseif accessory then
                 object.CanCollide = false
                 object.CanTouch = false
             else
