@@ -129,7 +129,16 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_spawn_requires_a_real_raycast_hit_on_the_arena_floor(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)', server)
-        self.assertIn('groundHit.Instance ~= arenaFloor', server)
+        self.assertIn('groundHit.Instance ~= arenaCollisionFloor', server)
+
+    def test_round_arena_uses_flat_collision_deck_and_radial_elimination(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('arenaFloor.Shape = Enum.PartType.Cylinder', server)
+        self.assertIn('arenaFloor.CanCollide = false', server)
+        self.assertIn('arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)', server)
+        self.assertIn('arenaCollisionFloor.Transparency = 1', server)
+        self.assertIn('radialDistance >= ARENA_RADIUS - 1.5', server)
+        self.assertIn('humanoid.Health = 0', server)
 
     def test_ragdoll_ready_flag_is_set_only_after_physics_activation(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
@@ -147,7 +156,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_arena_and_ragdoll_body_share_a_collidable_collision_group(self):
         server = (SERVER / "main.server.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('arenaFloor.CollisionGroup = "Default"', server)
+        self.assertIn('arenaCollisionFloor.CollisionGroup = "Default"', server)
         self.assertIn('object.CollisionGroup = "Default"', ragdoll)
 
     def test_aju_physical_sockets_are_enabled_before_force_free_animation_mode(self):
