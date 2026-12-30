@@ -28,8 +28,8 @@ local FOOT_SERVO_FORCE = 26000
 local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 5.5
 local FOOT_SERVO_RESPONSE = 42
-local HEAD_DAMPING_RESPONSIVENESS = 4.5
-local HEAD_DAMPING_TORQUE = 4200
+local HEAD_DAMPING_RESPONSIVENESS = 6
+local HEAD_DAMPING_TORQUE = 6500
 local TORSO_UPRIGHT_RESPONSIVENESS = 8
 local TORSO_UPRIGHT_TORQUE = 28000
 
@@ -470,14 +470,11 @@ function ActiveRagdollController.Jump(character)
     local humanoid = state.humanoid
     if not humanoid or humanoid.Health <= 0 then return false end
 
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {character}
+    -- A nearby arm or torso is not a valid jump surface. Require an actual
+    -- foot sole near the arena deck so jump cannot fire while the whole rig is airborne.
     local grounded = false
-    for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") and part.CanCollide
-            and not part:FindFirstAncestorOfClass("Accessory")
-            and workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params) then
+    for _, foot in ipairs(state.feet) do
+        if isFootGrounded(character, foot.part) then
             grounded = true
             break
         end
