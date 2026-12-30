@@ -8,8 +8,8 @@ local ActiveRagdollController = {}
 local activeStates = {}
 
 local WALK_SPEED = 8.5
-local DRIVE_RESPONSE = 5.0
-local MAX_DRIVE_FORCE = 22000
+local DRIVE_RESPONSE = 18.0
+local MAX_DRIVE_FORCE = 65000
 local BALANCE_RESPONSIVENESS = 2.8
 local BALANCE_MAX_TORQUE = 6500
 local STEP_INTERVAL = 0.42
@@ -116,6 +116,7 @@ function ActiveRagdollController.Start(character)
             force = force.Unit * MAX_DRIVE_FORCE
         end
         drive.Force = force
+        character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
 
         -- Continuous low-amplitude disturbance prevents a rigid, robotic stance.
         -- AlignOrientation resists it imperfectly, so the torso sways and can tip.
@@ -140,7 +141,7 @@ function ActiveRagdollController.Start(character)
                         state.stepCount += 1
                         character:SetAttribute("MadWheelActiveStepCount", state.stepCount)
                         local mass = foot.AssemblyMass
-                        foot:ApplyImpulse((direction * 1.15 + Vector3.new(0, 0.38, 0)) * mass)
+                        foot:ApplyImpulse((direction * 2.0 + Vector3.new(0, 0.65, 0)) * mass)
                     end
                 end
             end
