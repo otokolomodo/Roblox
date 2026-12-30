@@ -147,18 +147,6 @@ function ActiveRagdollController.Start(character)
         end
         align.CFrame = CFrame.lookAt(Vector3.zero, state.facing)
 
-        -- Use stronger physical righting only after a major loss of posture.
-        -- Near upright, return to the weak balance limit so the ragdoll keeps
-        -- wobbling instead of locking into a rigid standing pose.
-        local uprightDot = pelvis.CFrame.UpVector:Dot(Vector3.yAxis)
-        if uprightDot < 0.6 then
-            align.Responsiveness = 7
-            align.MaxTorque = 18000
-        else
-            align.Responsiveness = BALANCE_RESPONSIVENESS
-            align.MaxTorque = BALANCE_MAX_TORQUE
-        end
-
         -- A weak PD-like horizontal drive moves the pelvis. The limbs remain
         -- articulated and collide independently; no upright animation is played.
         local targetVelocity = direction * WALK_SPEED
