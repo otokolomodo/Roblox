@@ -118,6 +118,11 @@ local function beginFootStep(state, footState, now)
     footState.landingPending = false
     footState.planted = false
     footState.align.Enabled = true
+    -- Give the swing foot a small physical lift impulse as well as its
+    -- traced arc target; the AJU joint chain otherwise absorbs most of the
+    -- target motion and the sole barely clears the floor.
+    footState.part:ApplyImpulse(Vector3.new(
+        0, footState.part.AssemblyMass * 3.5, 0))
     return true
 end
 
