@@ -40,7 +40,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ActiveRagdollController.Jump', server)
         self.assertIn('VectorForce', active)
         self.assertIn('ApplyImpulse', active)
-        self.assertIn('WALK_SPEED = 8.5', active)
+        self.assertIn('local WALK_SPEED = 7.5', active)
         self.assertIn('DRIVE_RESPONSE = 18.0', active)
         self.assertIn('FireServer("jump")', client)
 
