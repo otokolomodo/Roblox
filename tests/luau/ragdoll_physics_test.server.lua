@@ -354,8 +354,11 @@ task.wait(1.35)
 local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLowerTorso.Position.Z)
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
 local activeStepCount = activeRig:GetAttribute("MadWheelActiveStepCount") or 0
-print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d",
-    activeMoveDistance, activeStepCount))
+local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
+local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
+    activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
+print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d force=%.1f speed=%.2f",
+    activeMoveDistance, activeStepCount, activeDriveForce, activePelvisSpeed))
 expect(activeMoveDistance > 0.75,
     "Production active controller did not translate the ragdoll under player movement input")
 expect(activeStepCount > 0,
