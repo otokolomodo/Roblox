@@ -324,8 +324,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
-        self.assertIn('STEP_LENGTH = 2.15', active)
-        self.assertIn('STEP_LIFT = 1.05', active)
+        self.assertIn('STEP_LENGTH = 2.4', active)
+        self.assertIn('STEP_LIFT = 1.5', active)
         self.assertNotIn('controller.drive.Force = force', active)
         self.assertNotIn('local target = state.direction * WALK_SPEED', active)
 
