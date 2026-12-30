@@ -27,6 +27,7 @@ local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 18000
 local FOOT_PUSH_FORCE = 600
 local FOOT_DOWN_FORCE = 250
+local LEG_THRUST_FORCE = 220
 local WALK_SPEED_LIMIT = 6
 local FOOT_SERVO_RESPONSE = 30
 
@@ -43,7 +44,17 @@ local function createLegPoseActuator(part, side, segment)
     align.MaxAngularVelocity = 20
     align.CFrame = CFrame.identity
     align.Parent = part
-    return {part = part, attachment = attachment, align = align, side = side, segment = segment}
+    local drive = nil
+    if segment == "Upper" then
+        drive = Instance.new("VectorForce")
+        drive.Name = "MW_" .. side .. "UpperHipDrive"
+        drive.Attachment0 = attachment
+        drive.RelativeTo = Enum.ActuatorRelativeTo.World
+        drive.ApplyAtCenterOfMass = true
+        drive.Force = Vector3.zero
+        drive.Parent = part
+    end
+    return {part = part, attachment = attachment, align = align, drive = drive, side = side, segment = segment}
 end
 
 local function createFootActuator(character, foot, side)
@@ -298,7 +309,11 @@ function ActiveRagdollController.Start(character)
             if foot then foot.drive:Destroy(); foot.align:Destroy(); foot.attachment:Destroy() end
         end
         for _, leg in ipairs(state.legs) do
-            if leg then leg.align:Destroy(); leg.attachment:Destroy() end
+            if leg then
+                if leg.drive then leg.drive:Destroy() end
+                leg.align:Destroy()
+                leg.attachment:Destroy()
+            end
         end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
@@ -356,6 +371,20 @@ function ActiveRagdollController.Start(character)
             end
             appliedFootForce += foot.drive.Force.Magnitude
         end
+        local appliedHipForce = 0
+        for _, leg in ipairs(state.legs) do
+            if leg.segment == "Upper" and leg.drive then
+                local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
+                if moving and not foot.stepping and isFootGrounded(character, foot.part) then
+                    -- The upper-leg actuator supplies the active muscle reaction
+                    -- through the hip socket while the opposite leg swings.
+                    leg.drive.Force = -state.direction.Unit * LEG_THRUST_FORCE * state.direction.Magnitude
+                else
+                    leg.drive.Force = Vector3.zero
+                end
+                appliedHipForce += leg.drive.Force.Magnitude
+            end
+        end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
@@ -384,6 +413,7 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelActiveDriveForce", 0)
         character:SetAttribute("MadWheelLegPropulsionForce", FOOT_PUSH_FORCE)
         character:SetAttribute("MadWheelFootDriveForce", appliedFootForce)
+        character:SetAttribute("MadWheelHipDriveForce", appliedHipForce)
         character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
         character:SetAttribute("MadWheelLeftFootGroundName", state.feet[1].groundName or "none")
@@ -444,6 +474,7 @@ function ActiveRagdollController.Stop(character, nextMode)
                 if foot.attachment then foot.attachment:Destroy() end
             end
             for _, leg in ipairs(state.legs or {}) do
+                if leg.drive then leg.drive:Destroy() end
                 if leg.align then leg.align:Destroy() end
                 if leg.attachment then leg.attachment:Destroy() end
             end
