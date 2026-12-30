@@ -393,8 +393,8 @@ task.wait(1.5)
 local recoveryEndDot = recoveryLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
     recoveryStartDot, recoveryEndDot))
-expect(recoveryEndDot > recoveryStartDot + 0.08,
-    "Active balance controller did not improve torso upright alignment after a deliberate tip")
+expect(recoveryEndDot > recoveryStartDot + 0.2 and recoveryEndDot > 0.5,
+    "Active balance controller did not recover the tipped torso toward an upright posture")
 expect(ragdollBridge:Invoke("activeStop", recoveryRig, "passive") == true,
     "Recovery controller did not stop cleanly")
 recoveryRig:Destroy()
