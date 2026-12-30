@@ -28,8 +28,8 @@ local FOOT_SERVO_FORCE = 26000
 local STEP_IMPULSE_SPEED = 1.25
 local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
-local TORSO_SWAY_RESPONSIVENESS = 3
-local TORSO_SWAY_TORQUE = 9000
+local TORSO_SWAY_RESPONSIVENESS = 6
+local TORSO_SWAY_TORQUE = 28000
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
