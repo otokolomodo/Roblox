@@ -43,7 +43,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_HalfSwordPelvisController", active)
         self.assertIn("MW_PelvisSoftTether", active)
         self.assertIn("MW_PelvisSoftOrientation", active)
-        self.assertIn("MW_PelvisControllerDrive", active)
+        self.assertIn("MW_ControllerHeading", active)
+        self.assertNotIn("MW_PelvisControllerDrive", active)
         self.assertNotIn("MW_ActiveBodyDrive", active)
         self.assertNotIn("MW_ActiveLegDrive", active)
     def test_ragdoll_jump_uses_foot_grounding_and_impulses_all_body_assemblies(self):
@@ -52,12 +53,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params)", jump)
         self.assertIn("controller:ApplyImpulse", jump)
         self.assertIn("if not grounded then return false end", jump)
-    def test_active_drive_is_applied_only_to_the_soft_pelvis_controller(self):
+    def test_active_locomotion_force_is_applied_through_physical_feet(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("controller.drive.Force = force", active)
-        self.assertIn("AlignPosition", active)
-        self.assertIn("PositionAlignmentMode.TwoAttachment", active)
-        self.assertIn("TETHER_RESPONSIVENESS", active)
+        self.assertIn("FOOT_SERVO_FORCE", active)
+        self.assertIn("foot.align.Position = foot.finish", active)
+        self.assertIn("foot.planted = true", active)
+        self.assertNotIn("controller.drive.Force", active)
+        self.assertNotIn("VectorForce", active)
         self.assertNotIn("driveForces", active)
         self.assertNotIn("gaitPhase", active)
     def test_server_owns_the_aju_root_assembly(self):
@@ -244,9 +246,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("humanoid.PlatformStand = true", active)
     def test_active_ragdoll_is_physical_and_does_not_restore_default_humanoid_animations(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("VectorForce", active)
+        self.assertIn("AlignPosition", active)
         self.assertIn("ApplyImpulse", active)
-        self.assertIn("MW_PelvisControllerDrive", active)
+        self.assertIn("MW_LeftFootStepServo", active)
         self.assertNotIn("LoadAnimation", active)
         self.assertNotIn("Humanoid:Move", active)
     def test_on_foot_arms_remain_fully_passive_and_turning_has_inertia(self):
