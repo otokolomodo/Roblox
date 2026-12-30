@@ -419,8 +419,8 @@ for _, item in ipairs(activeRig:GetDescendants()) do
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
     end
 end
-print(string.format("[PHYSICS TEST] Active ragdoll lifecycle passed: distance=%.2f steps=%d jump=%s",
-    activeMoveDistance, math.floor(activeMoveDistance / 0.5), tostring(activeJumpAccepted)))
+print(string.format("[PHYSICS TEST] Active ragdoll lifecycle passed: distance=%.2f jump=%s",
+    activeMoveDistance, tostring(activeJumpAccepted)))
 activeRig:Destroy()
 
 print(string.format("[PHYSICS TEST PASS] AJU=%d Motor6D=%d activeSockets=%d collidableParts=%d arm=%.2f leg=%.2f head=%.2f",
