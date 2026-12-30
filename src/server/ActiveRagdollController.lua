@@ -195,6 +195,7 @@ end
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
+    -- Torque is the supported Roblox constraint class for this physical spring.
     local spring = Instance.new("Torque")
     spring.Name = name
     spring.Attachment0 = attachment
