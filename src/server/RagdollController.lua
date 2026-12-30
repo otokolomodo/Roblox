@@ -128,16 +128,8 @@ function RagdollController.EnableRagdoll(character)
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             object.CollisionGroup = "Default"
-            if object.Name == "MW_RagdollFootCollider" then
-                object.Anchored = false
-                object.CanCollide = true
-                object.CanTouch = false
-                object.CanQuery = false
-                object.Massless = true
-                object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.65, 0.02, 1, 1)
-            else
-                local accessory = object:FindFirstAncestorOfClass("Accessory")
-                if accessory then
+            local accessory = object:FindFirstAncestorOfClass("Accessory")
+            if accessory then
                 object.CanCollide = false
                 object.CanTouch = false
                 object.Massless = true
@@ -149,7 +141,6 @@ function RagdollController.EnableRagdoll(character)
                 object.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.55, 0.05, 1, 1)
                 if object.CanCollide then
                     collidableBodyPartCount += 1
-                end
                 end
             end
         end
