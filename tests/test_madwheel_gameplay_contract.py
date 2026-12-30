@@ -281,5 +281,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
         self.assertIn("local WALK_SPEED = 4.0", active)
 
+    def test_automated_validation_workflows_never_publish(self):
+        workflows = ROOT / ".github/workflows"
+        for name in ("publish-private-test.yml", "test-active-ragdoll.yml"):
+            source = (workflows / name).read_text()
+            self.assertNotIn("versionType=Published", source, name)
+            self.assertNotIn("Publish candidate", source, name)
+            self.assertNotIn("Publish tested candidate", source, name)
+
 if __name__ == "__main__":
     unittest.main()
