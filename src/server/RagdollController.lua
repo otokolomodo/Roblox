@@ -124,7 +124,8 @@ function RagdollController.EnableRagdoll(character)
         end
     end
 
-    -- Original avatar limbs are the only collidable body parts; no welded foot proxies.\n\n    local collidableBodyPartCount = 0
+    -- Original avatar limbs are the only collidable body parts; no welded foot proxies.
+    local collidableBodyPartCount = 0
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("BasePart") then
             object.CollisionGroup = "Default"
