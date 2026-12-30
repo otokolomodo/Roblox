@@ -14,9 +14,6 @@ local BALANCE_RESPONSIVENESS = 2.8
 local BALANCE_MAX_TORQUE = 6500
 local STEP_INTERVAL = 0.42
 local STANDING_HEIGHT = 2.65
-local HEIGHT_GAIN = 12.0
-local HEIGHT_DAMPING = 5.0
-local MAX_VERTICAL_ACCELERATION = 85.0
 
 local function flatUnit(vector)
     local flat = Vector3.new(vector.X, 0, vector.Z)
@@ -101,6 +98,22 @@ function ActiveRagdollController.Start(character)
     align.CFrame = CFrame.lookAt(Vector3.zero, flatUnit(pelvis.CFrame.LookVector))
     align.Parent = pelvis
 
+    local heightAttachment = Instance.new("Attachment")
+    heightAttachment.Name = "MW_ActiveHeightAttachment"
+    heightAttachment.Parent = pelvis
+
+    local heightHold = Instance.new("AlignPosition")
+    heightHold.Name = "MW_ActiveStandingHeight"
+    heightHold.Mode = Enum.PositionAlignmentMode.OneAttachment
+    heightHold.Attachment0 = heightAttachment
+    heightHold.ApplyAtCenterOfMass = true
+    heightHold.RigidityEnabled = false
+    heightHold.Responsiveness = 7
+    heightHold.MaxVelocity = 12
+    heightHold.MaxForce = 100000
+    heightHold.Position = pelvis.Position + Vector3.new(0, STANDING_HEIGHT, 0)
+    heightHold.Parent = pelvis
+
     local wobble = Instance.new("Torque")
     wobble.Name = "MW_ActiveBalanceWobble"
     wobble.Attachment0 = attachment
@@ -125,6 +138,8 @@ function ActiveRagdollController.Start(character)
         attachment = attachment,
         align = align,
         alignAttachment = alignAttachment,
+        heightHold = heightHold,
+        heightAttachment = heightAttachment,
         wobble = wobble,
         righting = righting,
         leftFoot = leftFoot,
@@ -158,6 +173,14 @@ function ActiveRagdollController.Start(character)
             state.facing = flatUnit(state.facing:Lerp(direction.Unit, turnAlpha))
         end
         align.CFrame = CFrame.lookAt(Vector3.zero, state.facing)
+        local groundParams = RaycastParams.new()
+        groundParams.FilterType = Enum.RaycastFilterType.Exclude
+        groundParams.FilterDescendantsInstances = {character}
+        local ground = Workspace:Raycast(pelvis.Position, Vector3.new(0, -10, 0), groundParams)
+        if ground then
+            heightHold.Position = Vector3.new(
+                pelvis.Position.X, ground.Position.Y + STANDING_HEIGHT, pelvis.Position.Z)
+        end
 
         -- A weak PD-like horizontal drive moves the pelvis. The limbs remain
         -- articulated and collide independently; no upright animation is played.
@@ -167,23 +190,7 @@ function ActiveRagdollController.Start(character)
             local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
             local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
             local force = Vector3.new(acceleration.X, 0, acceleration.Z) * driveEntry.body.AssemblyMass
-            if driveEntry.body == pelvis then
-                -- Horizontal drive alone only makes a floppy rig slide. Add a
-                -- spring-damper support force so the pelvis stays above its feet
-                -- while the articulated legs remain free to bend and stumble.
-                local groundParams = RaycastParams.new()
-                groundParams.FilterType = Enum.RaycastFilterType.Exclude
-                groundParams.FilterDescendantsInstances = {character}
-                local ground = Workspace:Raycast(pelvis.Position, Vector3.new(0, -10, 0), groundParams)
-                if ground then
-                    local heightError = ground.Position.Y + STANDING_HEIGHT - pelvis.Position.Y
-                    local verticalAcceleration = math.clamp(
-                        heightError * HEIGHT_GAIN - pelvis.AssemblyLinearVelocity.Y * HEIGHT_DAMPING,
-                        -MAX_VERTICAL_ACCELERATION, MAX_VERTICAL_ACCELERATION)
-                    local support = pelvis.AssemblyMass * (Workspace.Gravity + verticalAcceleration)
-                    force += Vector3.new(0, math.max(0, support), 0)
-                end
-            end
+
             if force.Magnitude > MAX_DRIVE_FORCE then
                 force = force.Unit * MAX_DRIVE_FORCE
             end
@@ -275,6 +282,8 @@ function ActiveRagdollController.Stop(character, nextMode)
         activeStates[character] = nil
         if state.connection then state.connection:Disconnect() end
         if state.align then state.align:Destroy() end
+        if state.heightHold then state.heightHold:Destroy() end
+        if state.heightAttachment then state.heightAttachment:Destroy() end
         for _, driveEntry in ipairs(state.driveForces or {}) do
             if driveEntry.force then driveEntry.force:Destroy() end
             if driveEntry.attachment and driveEntry.attachment ~= state.attachment then
