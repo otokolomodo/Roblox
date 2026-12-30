@@ -159,7 +159,7 @@ description:Destroy()
 expect(rig ~= nil, "Roblox Engine failed to generate an R15 test character")
 rig.Name = "MadWheelPhysicsTestRig"
 rig.Parent = Workspace
-rig:PivotTo(CFrame.new(0, 40, 0))
+rig:PivotTo(CFrame.new(0, 8, 0))
 
 local humanoid = rig:FindFirstChildOfClass("Humanoid")
 local root = rig:FindFirstChild("HumanoidRootPart")
@@ -229,11 +229,11 @@ expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
 expect(footColliderCount == 2, "Expected two smooth foot contact colliders, found " .. footColliderCount)
 
 task.wait(0.1)
-local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -36))
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(24, 1.2, 0))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-22, 1.2, 0))
+local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.3, -8))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(6, 0.5, 0))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-6, 0.5, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
-local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 18, 0))
+local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 4, 0))
 
 print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2f deg ankle=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
     armResponse, kneeResponse, ankleResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
