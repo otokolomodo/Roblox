@@ -372,8 +372,15 @@ local activeStepCount = activeRig:GetAttribute("MadWheelActiveStepCount") or 0
 local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d force=%.1f speed=%.2f",
-    activeMoveDistance, activeStepCount, activeDriveForce, activePelvisSpeed))
+local activeUprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+local activePelvisHeight = activeLowerTorso.Position.Y
+print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f steps=%d force=%.1f speed=%.2f upright=%.3f pelvisY=%.2f",
+    activeMoveDistance, activeStepCount, activeDriveForce, activePelvisSpeed,
+    activeUprightDot, activePelvisHeight))
+expect(activeUprightDot > 0.6,
+    "Active on-foot controller left the character collapsed instead of standing upright")
+expect(activePelvisHeight > 2.2,
+    "Active on-foot controller left the pelvis at seated/crawling height")
 expect(activeMoveDistance > 0.75,
     "Production active controller did not translate the ragdoll under player movement input")
 expect(activeStepCount > 0,
