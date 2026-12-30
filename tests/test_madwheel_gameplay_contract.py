@@ -309,5 +309,24 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('STEP_DURATION', active)
         self.assertIn('foot.start:Lerp(foot.finish, alpha)', active)
         self.assertIn('foot.align.Enabled = false', active)
+    def test_active_locomotion_is_leg_driven_and_not_capsule_sliding(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('capsule.Size = Vector3.new(2.4, 0.9, 0.9)', active)
+        self.assertIn('CFrame.Angles(0, 0, math.rad(-90))', active)
+        self.assertIn('foot.align.Enabled = true', active)
+        self.assertIn('foot.planted = true', active)
+        self.assertIn('foot.align.Position = foot.finish', active)
+        self.assertIn('STEP_LENGTH = 1.55', active)
+        self.assertIn('STEP_LIFT = 0.72', active)
+        self.assertNotIn('controller.drive.Force = force', active)
+        self.assertNotIn('local target = state.direction * WALK_SPEED', active)
+
+    def test_active_foot_controller_keeps_stance_foot_planted_between_steps(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('foot.planted = true', active)
+        self.assertIn('foot.align.Enabled = true', active)
+        self.assertIn('foot.align.Position = foot.finish', active)
+        self.assertNotIn('foot.align.Enabled = false', active.split('if alpha >= 1 then', 1)[1].split('end', 1)[0])
+
 if __name__ == "__main__":
     unittest.main()
