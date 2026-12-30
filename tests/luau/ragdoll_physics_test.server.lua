@@ -470,6 +470,8 @@ local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X,
 print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f footApplied=%.1f hipApplied=%.1f groundedFeet=%d plantedFeet=%d steps=%d speed=%.2f surfaces=%s/%.2f,%s/%.2f",
     activeMoveDistance, activeLegForce, activeFootDriveForce, activeHipDriveForce, activeGroundedFeet, activePlantedFeet, activeStepCount,
     activePelvisSpeed, leftGroundName, leftGroundY, rightGroundName, rightGroundY))
+expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
+expect(activeHipDriveForce > 0, "Upper-leg hip actuators applied no locomotion force")
 expect(activeLegForce  >= 600, "Grounded feet are not configured to supply locomotion force")
 expect(activeMoveDistance > 0.2,
     "Leg-driven locomotion did not translate the physical body")
