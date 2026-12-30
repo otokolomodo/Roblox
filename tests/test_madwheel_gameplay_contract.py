@@ -48,7 +48,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('VectorForce', active)
         self.assertIn('ApplyImpulse', active)
         self.assertIn('local WALK_SPEED = 4.0', active)
-        self.assertIn('local DRIVE_RESPONSE = 8.0', active)
+        self.assertIn('local DRIVE_RESPONSE = 5.0', active)
         self.assertIn('local MAX_DRIVE_FORCE = 2500', active)
         self.assertNotIn('MW_ActiveFootStepGuide', active)
         self.assertIn('FireServer("jump")', client)
