@@ -412,10 +412,8 @@ local uprightBalance = activeRig:FindFirstChild("MW_ActiveUprightBalance", true)
 expect(uprightBalance and uprightBalance:IsA("AlignOrientation"),
     "Active controller did not create the physical upright balance actuator")
 local headDamping = activeRig:FindFirstChild("MW_ActiveHeadDamping", true)
-expect(headDamping and headDamping:IsA("AlignOrientation"),
-    "Active controller did not create low-gain head wobble damping")
-expect(headDamping.Responsiveness <= 3 and headDamping.MaxAngularVelocity <= 7,
-    "Head damping is too aggressive and may make the head rigid")
+expect(headDamping == nil,
+    "Head must remain a passive floppy AJU joint, not be stabilized by an orientation actuator")
 task.wait(1.2)
 local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
@@ -439,6 +437,14 @@ expect(leftHipMotor and rightHipMotor and leftKneeMotor and rightKneeMotor,
     "Active gait could not locate AJU hip and knee motors")
 expect(leftHipMotor.Enabled and rightHipMotor.Enabled and leftKneeMotor.Enabled and rightKneeMotor.Enabled,
     "Active gait did not enable the lower-body physical joint controllers")
+for _, jointName in ipairs({"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}) do
+    local motor = activeRig:FindFirstChild(jointName, true)
+    local socket = activeRig:FindFirstChild(jointName .. "BallSocket", true)
+    expect(motor and motor:IsA("AnimationConstraint"), "Missing active AJU actuator: " .. jointName)
+    expect(socket and socket:IsA("BallSocketConstraint"), "Missing passive AJU socket: " .. jointName)
+    expect(not socket.Enabled,
+        "Competing BallSocketConstraint remains enabled beside active AJU actuator: " .. jointName)
+end
 expect(leftShoulderConstraint and not leftShoulderConstraint.Enabled,
     "Active gait must leave the arms fully passive")
 local footGuideCount = 0
@@ -540,6 +546,11 @@ expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
 expect(not leftHipMotor.Enabled and not rightHipMotor.Enabled,
     "Stopping active control did not release lower-body joint drives")
+for _, jointName in ipairs({"LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle", "Waist"}) do
+    local socket = activeRig:FindFirstChild(jointName .. "BallSocket", true)
+    expect(socket and socket.Enabled,
+        "Stopping active control did not restore passive joint socket: " .. jointName)
+end
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
         or item.Name == "MW_ActiveFootStepGuide" then
