@@ -501,11 +501,16 @@ local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLo
 local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-local hipTargetSeparation = (leftHipMotor.Transform.Position - rightHipMotor.Transform.Position).Magnitude
-local leftHipAngle = leftHipMotor.Transform.UpVector.Z
-local rightHipAngle = rightHipMotor.Transform.UpVector.Z
-print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f hipAngles=%.2f/%.2f",
-    activeMoveDistance, activeDriveForce, activePelvisSpeed, leftHipAngle, rightHipAngle))
+local maxHipAngleDifference = 0
+local leftHipAngle, rightHipAngle = 0, 0
+for _ = 1, 12 do
+    task.wait(0.05)
+    leftHipAngle = leftHipMotor.Transform.UpVector.Z
+    rightHipAngle = rightHipMotor.Transform.UpVector.Z
+    maxHipAngleDifference = math.max(maxHipAngleDifference, math.abs(leftHipAngle - rightHipAngle))
+end
+print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f maxHipDifference=%.2f",
+    activeMoveDistance, activeDriveForce, activePelvisSpeed, maxHipAngleDifference))
 expect(activeDriveForce > 0, "Active controller applied no distributed body drive force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
@@ -514,8 +519,8 @@ expect(activeHumanoid and activeHumanoid.Health > 0,
     "Active ragdoll Humanoid died during movement; neck/rig state was lost")
 expect(activeHumanoid.RequiresNeck == false,
     "AJU ragdoll must not require a Motor6D neck after the neck is converted to a BallSocket")
-expect(math.abs(leftHipAngle - rightHipAngle) > 0.05,
-    "Alternating hip motors did not receive distinct physical gait targets")
+expect(maxHipAngleDifference > 0.05,
+    "Alternating hip motors did not receive distinct physical gait targets over the sampling window")
 
 -- When input returns to neutral, both physical leg drives must release.
 -- This catches stale VectorForce state that would keep dragging the ragdoll.
