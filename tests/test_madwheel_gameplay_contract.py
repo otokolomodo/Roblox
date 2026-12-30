@@ -324,8 +324,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
-        self.assertIn('STEP_LENGTH = 2.4', active)
-        self.assertIn('STEP_LIFT = 1.5', active)
+        self.assertIn('STEP_LENGTH = 2.25', active)
+        self.assertIn('STEP_LIFT = 1.2', active)
         self.assertNotIn('controller.drive.Force = force', active)
         self.assertNotIn('local target = state.direction * WALK_SPEED', active)
 
@@ -348,7 +348,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Position = foot.finish', active)
         self.assertIn('foot.landingPending = true', active)
         self.assertIn('elseif foot.initialPlanting and isFootGrounded', active)
-        self.assertIn('foot.align.Enabled = false', active)
+        self.assertIn('foot.planted = true', active)
+        self.assertIn('Keep the landed sole servo-planted for the full stance phase', active)
 
     def test_active_gait_preserves_facing_for_backward_steps_and_keeps_torso_upright(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
@@ -359,8 +360,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_SoftTorsoUpright', active)
         self.assertIn('MW_SoftHeadDamping', active)
         self.assertIn('HEAD_DAMPING_TORQUE = 4200', active)
-        self.assertIn('STEP_LENGTH = 2.4', active)
-        self.assertIn('STEP_LIFT = 1.5', active)
+        self.assertIn('STEP_LENGTH = 2.25', active)
+        self.assertIn('STEP_LIFT = 1.2', active)
 
 if __name__ == "__main__":
     unittest.main()
