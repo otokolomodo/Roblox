@@ -193,7 +193,11 @@ expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingU
 local activeSockets, physicalParts, footColliderCount = 0, 0, 0
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BallSocketConstraint") and item.Enabled then activeSockets += 1 end
-    if item:IsA("BasePart") and item.Name == "MW_RagdollFootCollider" then footColliderCount += 1 end
+    if item:IsA("BasePart") and item.Name == "MW_RagdollFootCollider" then
+        footColliderCount += 1
+        expect(item.Shape == Enum.PartType.Ball, "Foot contact collider must be rounded to avoid snagging")
+        expect(item.CanCollide and item.Massless and not item.CanTouch, "Foot contact collider has unsafe collision settings")
+    end
     if item:IsA("BasePart") and item ~= root and item.Name ~= "MW_RagdollFootCollider"
         and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
         physicalParts += 1
@@ -217,7 +221,7 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
 expect(physicalParts >= 6, "Too few collidable body parts: " .. physicalParts)
-expect(footColliderCount == 0, "Unexpected legacy foot collider proxies remain: " .. footColliderCount)
+expect(footColliderCount == 2, "Expected two smooth foot contact colliders, found " .. footColliderCount)
 
 task.wait(0.1)
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -36))
