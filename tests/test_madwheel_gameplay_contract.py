@@ -349,5 +349,17 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('elseif foot.initialPlanting and isFootGrounded', active)
         self.assertIn('foot.align.Enabled = false', active)
 
+    def test_active_gait_preserves_facing_for_backward_steps_and_keeps_torso_upright(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('facing = initialFacing.Unit', active)
+        self.assertIn('local facing = state.facing', active)
+        self.assertIn('state.direction:Dot(facing) >= 0 and 1 or -1', active)
+        self.assertNotIn('leanPitch = math.clamp', active)
+        self.assertIn('MW_SoftTorsoUpright', active)
+        self.assertIn('MW_SoftHeadDamping', active)
+        self.assertIn('HEAD_DAMPING_TORQUE = 4200', active)
+        self.assertIn('STEP_LENGTH = 2.15', active)
+        self.assertIn('STEP_LIFT = 1.05', active)
+
 if __name__ == "__main__":
     unittest.main()
