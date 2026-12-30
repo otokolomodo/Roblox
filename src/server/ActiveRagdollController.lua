@@ -481,6 +481,15 @@ function ActiveRagdollController.Jump(character)
     end
     if not grounded then return false end
 
+    -- A stance foot must release before takeoff; otherwise its world-space
+    -- planted servo cancels the pelvis jump impulse and pins the rig to the floor.
+    for _, foot in ipairs(state.feet) do
+        foot.align.Enabled = false
+        foot.stepping = false
+        foot.initialPlanting = false
+        foot.landingPending = false
+        foot.planted = false
+    end
     local controller = state.controller.capsule
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 38, 0))
     return true
