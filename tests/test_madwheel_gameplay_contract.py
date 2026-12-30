@@ -209,7 +209,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertNotIn('humanoid.PlatformStand = true', source)
-        self.assertNotIn('humanoid.EvaluateStateMachine = false', source)
+        self.assertIn('humanoid.EvaluateStateMachine = false', source)
 
     def test_spawn_enters_a_physical_tumble_instead_of_remaining_in_standing_pose(self):
         server = (SERVER / "main.server.lua").read_text()
