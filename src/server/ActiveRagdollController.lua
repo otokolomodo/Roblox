@@ -6,10 +6,10 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 7
+local TETHER_RESPONSIVENESS = 5
 local TETHER_MAX_FORCE = 42000
-local UPRIGHT_RESPONSIVENESS = 24
-local UPRIGHT_MAX_TORQUE = 320000
+local UPRIGHT_RESPONSIVENESS = 9
+local UPRIGHT_MAX_TORQUE = 90000
 
 local function makeAttachment(parent, name, cframe)
     local attachment = Instance.new("Attachment")
@@ -20,18 +20,16 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.54
-local STEP_DURATION = 0.42
-local STEP_LENGTH = 2.25
-local STEP_LIFT = 1.2
+local STEP_INTERVAL = 0.38
+local STEP_DURATION = 0.30
+local STEP_LENGTH = 2.55
+local STEP_LIFT = 1.25
 local FOOT_SERVO_FORCE = 26000
-local STEP_IMPULSE_SPEED = 0.9
-local WALK_SPEED_LIMIT = 5.5
-local FOOT_SERVO_RESPONSE = 42
-local HEAD_DAMPING_RESPONSIVENESS = 6
-local HEAD_DAMPING_TORQUE = 6500
-local TORSO_UPRIGHT_RESPONSIVENESS = 8
-local TORSO_UPRIGHT_TORQUE = 28000
+local STEP_IMPULSE_SPEED = 1.25
+local WALK_SPEED_LIMIT = 8.5
+local FOOT_SERVO_RESPONSE = 32
+local TORSO_SWAY_RESPONSIVENESS = 3
+local TORSO_SWAY_TORQUE = 9000
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -41,8 +39,8 @@ local function createLegPoseActuator(part, side, segment)
     align.Mode = Enum.OrientationAlignmentMode.OneAttachment
     align.Attachment0 = attachment
     align.RigidityEnabled = false
-    align.Responsiveness = 16
-    align.MaxTorque = 70000
+    align.Responsiveness = 11
+    align.MaxTorque = 42000
     align.MaxAngularVelocity = 20
     align.CFrame = CFrame.identity
     align.Parent = part
@@ -313,22 +311,18 @@ function ActiveRagdollController.Start(character)
     local upperTorso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
     local head = character:FindFirstChild("Head")
     local torsoStabilizer = createSoftBodyStabilizer(
-        upperTorso, "MW_SoftTorsoUpright", TORSO_UPRIGHT_RESPONSIVENESS, TORSO_UPRIGHT_TORQUE)
-    local headDamping = createSoftBodyStabilizer(
-        head, "MW_SoftHeadDamping", HEAD_DAMPING_RESPONSIVENESS, HEAD_DAMPING_TORQUE)
+        upperTorso, "MW_SoftTorsoSway", TORSO_SWAY_RESPONSIVENESS, TORSO_SWAY_TORQUE)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     controller.heading.CFrame = initialHeadingFrame
     controller.orientation.CFrame = initialHeadingFrame
     if torsoStabilizer then torsoStabilizer.align.CFrame = initialHeadingFrame end
-    if headDamping then headDamping.align.CFrame = initialHeadingFrame end
     local state = {
         character = character,
         pelvis = pelvis,
         humanoid = humanoid,
         controller = controller,
         torsoStabilizer = torsoStabilizer,
-        headDamping = headDamping,
         facing = initialFacing.Unit,
         direction = Vector3.zero,
         feet = {
@@ -346,6 +340,8 @@ function ActiveRagdollController.Start(character)
         stepCount = 0,
         stepImpulseCount = 0,
         maxObservedFootLift = 0,
+        gaitEpoch = os.clock(),
+        maxTorsoSwayDegrees = 0,
         totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
@@ -360,7 +356,6 @@ function ActiveRagdollController.Start(character)
             end
         end
         if torsoStabilizer then torsoStabilizer.align:Destroy(); torsoStabilizer.attachment:Destroy() end
-        if headDamping then headDamping.align:Destroy(); headDamping.attachment:Destroy() end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
@@ -411,14 +406,26 @@ function ActiveRagdollController.Start(character)
         -- foot placement, so pulling the stick down produces backward steps.
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
-        -- Remove velocity-driven forward pitch, which progressively folded the torso.
+        -- Gait phase and travel direction continuously move the balance target.
+        -- The pelvis/torso stay compliant; head and arms remain fully passive.
+        local gaitRate = 2 * math.pi / 0.76
+        local gaitPhase = (now - state.gaitEpoch) * gaitRate
+        local travelSign = state.direction.Magnitude > 0.08
+            and (state.direction:Dot(facing) >= 0 and 1 or -1) or 0
+        local movingSway = state.direction.Magnitude > 0.08 and 1 or 0.22
+        local pitchSway = -travelSign * 0.10 * movingSway
+            + math.sin(gaitPhase) * 0.13 * movingSway
+        local rollSway = math.sin(gaitPhase + math.pi * 0.5) * 0.11 * movingSway
+        local balanceFrame = headingFrame * CFrame.Angles(pitchSway, 0, rollSway)
         controller.heading.CFrame = headingFrame
-        controller.orientation.CFrame = headingFrame
+        controller.orientation.CFrame = balanceFrame
         if state.torsoStabilizer then
-            state.torsoStabilizer.align.CFrame = headingFrame
+            state.torsoStabilizer.align.CFrame = balanceFrame
         end
-        if state.headDamping then
-            state.headDamping.align.CFrame = headingFrame
+        if upperTorso then
+            local upDot = math.clamp(upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1)
+            state.maxTorsoSwayDegrees = math.max(
+                state.maxTorsoSwayDegrees, math.deg(math.acos(upDot)))
         end
 
         -- Active hip/knee orientation motors straighten the physical legs in
@@ -448,6 +455,7 @@ function ActiveRagdollController.Start(character)
         local torsoLean = upperTorso and math.deg(math.asin(math.clamp(
             -upperTorso.CFrame.LookVector:Dot(Vector3.yAxis), -1, 1))) or 0
         character:SetAttribute("MadWheelTorsoLean", math.rad(torsoLean))
+        character:SetAttribute("MadWheelTorsoSwayPeakDegrees", state.maxTorsoSwayDegrees)
         character:SetAttribute("MadWheelTorsoForwardLeanDegrees", torsoLean)
         character:SetAttribute("MadWheelHeadAngularSpeed", head and head.AssemblyAngularVelocity.Magnitude or 0)
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
@@ -510,7 +518,7 @@ function ActiveRagdollController.Stop(character, nextMode)
                 if leg.align then leg.align:Destroy() end
                 if leg.attachment then leg.attachment:Destroy() end
             end
-            for _, stabilizer in ipairs({state.torsoStabilizer, state.headDamping}) do
+            for _, stabilizer in ipairs({state.torsoStabilizer}) do
                 if stabilizer then
                     stabilizer.align:Destroy()
                     stabilizer.attachment:Destroy()
