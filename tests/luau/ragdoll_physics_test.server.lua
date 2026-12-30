@@ -289,6 +289,12 @@ for _, item in ipairs(rig:GetDescendants()) do
     end
 end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
+for _, socket in ipairs(rig:GetDescendants()) do
+    if socket:IsA("BallSocketConstraint") and socket.Enabled then
+        expect(socket.MaxFrictionTorque == 0,
+            "AJU ragdoll joint must be friction-free: " .. socket.Name)
+    end
+end
 
 local function hasNoCollisionPair(nameA, nameB)
     for _, item in ipairs(rig:GetDescendants()) do
