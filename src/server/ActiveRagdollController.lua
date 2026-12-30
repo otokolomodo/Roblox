@@ -259,7 +259,7 @@ function ActiveRagdollController.Jump(character)
             local assembly = part.AssemblyRootPart or part
             if not seenAssemblies[assembly] then
                 seenAssemblies[assembly] = true
-                assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 18, 0))
+                assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 42, 0))
             end
         end
     end
