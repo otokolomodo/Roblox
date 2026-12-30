@@ -217,6 +217,10 @@ end
 
 function ActiveRagdollController.Jump(character)
     local state = activeStates[character]
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    print(string.format("[MadWheel] Jump entry: state=%s parent=%s health=%.1f",
+        tostring(state ~= nil), tostring(character and character.Parent ~= nil),
+        humanoid and humanoid.Health or -1))
     if not state then return false end
 
     -- A ragdoll can be lying on its side with the pelvis well above the floor.
