@@ -5,6 +5,8 @@ on:
     branches: [feature/madwheel-release-candidate]
     paths:
       - .github/workflows/publish-private-test.yml
+      - src/server/**
+      - tests/**
 
 permissions:
   contents: read
