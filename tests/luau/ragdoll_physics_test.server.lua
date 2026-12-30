@@ -519,6 +519,14 @@ for _ = 1, 24 do
     leftStepObserved = leftStepObserved or leftStep.Enabled
     rightStepObserved = rightStepObserved or rightStep.Enabled
 end
+local footGroundParams = RaycastParams.new()
+footGroundParams.FilterType = Enum.RaycastFilterType.Exclude
+footGroundParams.FilterDescendantsInstances = {activeRig}
+local leftGroundHit = Workspace:Raycast(leftFoot.Position, Vector3.new(0, -4, 0), footGroundParams)
+local rightGroundHit = Workspace:Raycast(rightFoot.Position, Vector3.new(0, -4, 0), footGroundParams)
+print(string.format("[PHYSICS TEST] Foot contact diagnostics: leftY=%.2f rightY=%.2f leftGround=%s rightGround=%s leftTargetY=%.2f rightTargetY=%.2f",
+    leftFoot.Position.Y, rightFoot.Position.Y, tostring(leftGroundHit ~= nil), tostring(rightGroundHit ~= nil),
+    leftStep.Position.Y, rightStep.Position.Y))
 local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
     (rightFoot.Position - rightFootStart).Magnitude)
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
