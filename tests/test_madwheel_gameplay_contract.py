@@ -57,6 +57,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('footGrounded(state, state.leftFoot)', active)
         self.assertIn('footGrounded(state, state.rightFoot)', active)
+        self.assertIn('Vector3.new(0, -2.5, 0)', active)
         self.assertIn('for _, part in ipairs(character:GetDescendants()) do', active)
         self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 18, 0))', active)
         self.assertIn('seenAssemblies[assembly] = true', active)
