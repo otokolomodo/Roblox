@@ -47,9 +47,36 @@ function ActiveRagdollController.Start(character)
     drive.Force = Vector3.zero
     drive.Parent = pelvis
 
-    -- Only the pelvis receives horizontal locomotion force. Driving every limb
-    -- independently was pulling the articulated rig apart and causing stretch.
-    local driveForces = {{body = pelvis, attachment = attachment, force = drive}}
+    -- Drive the pelvis and upper legs as a compact locomotion chain. The
+    -- previous all-body force distribution pulled the articulated rig apart;
+    -- pelvis-only force could not overcome the planted-foot constraints.
+    local driveForces = {{body = pelvis, attachment = attachment, force = drive, scale = 1}}
+    local function addLegDrive(body)
+        if not body or not body:IsA("BasePart") or body.Anchored then return end
+        local legAssembly = body.AssemblyRootPart or body
+        if legAssembly == (pelvis.AssemblyRootPart or pelvis) then return end
+        for _, entry in ipairs(driveForces) do
+            if entry.body == legAssembly then return end
+        end
+        local legAttachment = Instance.new("Attachment")
+        legAttachment.Name = "MW_ActiveLegDriveAttachment"
+        legAttachment.Parent = legAssembly
+        local legForce = Instance.new("VectorForce")
+        legForce.Name = "MW_ActiveLegDrive"
+        legForce.Attachment0 = legAttachment
+        legForce.RelativeTo = Enum.ActuatorRelativeTo.World
+        legForce.ApplyAtCenterOfMass = true
+        legForce.Force = Vector3.zero
+        legForce.Parent = legAssembly
+        table.insert(driveForces, {
+            body = legAssembly,
+            attachment = legAttachment,
+            force = legForce,
+            scale = 0.7,
+        })
+    end
+    addLegDrive(character:FindFirstChild("LeftUpperLeg") or character:FindFirstChild("Left Leg"))
+    addLegDrive(character:FindFirstChild("RightUpperLeg") or character:FindFirstChild("Right Leg"))
 
     -- Tighten only the torso/leg chain while on foot. Save the original socket
     -- limits so Stop() can restore the fully passive mounted ragdoll.
@@ -219,14 +246,21 @@ function ActiveRagdollController.Start(character)
 
         -- A single pelvis drive moves the body mass without applying artificial
         -- forces to the torso, knees, arms, or hands.
-        local velocity = pelvis.AssemblyLinearVelocity
-        local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
         local targetVelocity = direction * WALK_SPEED
-        local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
-        local force = Vector3.new(acceleration.X, 0, acceleration.Z) * pelvis.AssemblyMass
-        if force.Magnitude > MAX_DRIVE_FORCE then force = force.Unit * MAX_DRIVE_FORCE end
-        drive.Force = force
-        character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
+        for _, driveEntry in ipairs(driveForces) do
+            local velocity = driveEntry.body.AssemblyLinearVelocity
+            local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z)
+            local acceleration = (targetVelocity - horizontalVelocity) * DRIVE_RESPONSE
+            local force = Vector3.new(acceleration.X, 0, acceleration.Z)
+                * driveEntry.body.AssemblyMass * (driveEntry.scale or 1)
+            if force.Magnitude > MAX_DRIVE_FORCE then
+                force = force.Unit * MAX_DRIVE_FORCE
+            end
+            driveEntry.force.Force = force
+            if driveEntry.body == pelvis then
+                character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
+            end
+        end
 
         -- Alternating physical foot guides create a real lift/swing/plant cycle.
         -- The guides act only on feet; hip and knee joints remain articulated.
