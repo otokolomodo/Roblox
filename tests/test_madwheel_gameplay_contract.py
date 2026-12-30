@@ -52,7 +52,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_ragdoll_jump_uses_foot_grounding_and_impulses_all_body_assemblies(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         jump = active.split("function ActiveRagdollController.Jump", 1)[1].split("function ActiveRagdollController.Stop", 1)[0]
-        self.assertIn("workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params)", jump)
+        self.assertIn("isFootGrounded(character, foot.part)", jump)
         self.assertIn("controller:ApplyImpulse", jump)
         self.assertIn("if not grounded then return false end", jump)
     def test_active_locomotion_force_is_applied_through_physical_feet(self):
