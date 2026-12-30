@@ -128,12 +128,12 @@ local function updateLegDrive(state, dt)
 
     if state.leftLeg and state.leftLeg.part.Parent then
         local mass = state.leftLeg.part.AssemblyMass
-        state.leftLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (1 - leftGrounded and 0.35 or 0.15))
+        state.leftLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (leftGrounded and 0.15 or 0.35))
             + Vector3.new(0, leftLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
     end
     if state.rightLeg and state.rightLeg.part.Parent then
         local mass = state.rightLeg.part.AssemblyMass
-        state.rightLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (1 - rightGrounded and 0.35 or 0.15))
+        state.rightLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (rightGrounded and 0.15 or 0.35))
             + Vector3.new(0, rightLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
     end
 end
