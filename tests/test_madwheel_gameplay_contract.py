@@ -328,5 +328,13 @@ class PhysicalRagdollTests(unittest.TestCase):
             self.assertNotIn("Publish candidate", source, name)
             self.assertNotIn("Publish tested candidate", source, name)
 
+    def test_active_ragdoll_has_physical_upright_balance_and_cleans_it_up(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('Instance.new("AlignOrientation")', active)
+        self.assertIn('MW_ActiveUprightBalance', active)
+        self.assertIn('balance.CFrame', active)
+        self.assertIn('balance.MaxTorque', active)
+        self.assertIn('balance:Destroy()', active)
+
 if __name__ == "__main__":
     unittest.main()
