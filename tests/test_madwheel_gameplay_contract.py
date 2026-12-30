@@ -91,7 +91,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.AutoRotate = false', source)
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertIn('animate.Disabled = true', source)
         self.assertIn('track:Stop(0)', source)
@@ -136,7 +136,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('MadWheelCollidableBodyPartCount', ragdoll)
         self.assertLess(
-            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Physics)'),
+            ragdoll.index('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)'),
             ragdoll.index('character:SetAttribute("MadWheelRagdoll", true)')
         )
 
@@ -204,12 +204,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertNotIn('joint.Enabled = false', source)
 
-    def test_ragdoll_disables_humanoid_state_machine_and_getting_up(self):
+    def test_ragdoll_uses_aju_state_without_platform_stand(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Physics)', source)
+        self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
-        self.assertIn('humanoid.PlatformStand = true', source)
-        self.assertIn('humanoid.EvaluateStateMachine = false', source)
+        self.assertNotIn('humanoid.PlatformStand = true', source)
+        self.assertNotIn('humanoid.EvaluateStateMachine = false', source)
 
     def test_spawn_enters_a_physical_tumble_instead_of_remaining_in_standing_pose(self):
         server = (SERVER / "main.server.lua").read_text()
@@ -244,6 +244,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ApplyImpulse', active)
         self.assertIn('MAX_DRIVE_FORCE', active)
         self.assertIn('function ActiveRagdollController.Stop', active)
+
+    def test_active_ragdoll_releases_idle_leg_forces_and_preserves_aju_state(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("if state.leftLeg then state.leftLeg.force.Force = Vector3.zero end", active)
+        self.assertIn("if state.rightLeg then state.rightLeg.force.Force = Vector3.zero end", active)
+        self.assertNotIn("humanoid.PlatformStand = true", active)
+        self.assertNotIn("humanoid.EvaluateStateMachine = false", active)
 
     def test_active_ragdoll_is_physical_and_does_not_restore_default_humanoid_animations(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
