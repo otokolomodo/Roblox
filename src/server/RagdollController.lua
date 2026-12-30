@@ -59,7 +59,7 @@ function RagdollController.EnableRagdoll(character)
     end
 
     humanoid.BreakJointsOnDeath = false
-    humanoid.RequiresNeck = true
+    humanoid.RequiresNeck = false
     humanoid.AutoRotate = false
     humanoid.JumpPower = 0
     humanoid.JumpHeight = 0
@@ -99,11 +99,7 @@ function RagdollController.EnableRagdoll(character)
             joint.IsKinematic = false
             joint.MaxForce = 0
             joint.MaxTorque = 0
-            -- Keep the Neck constraint present while the Humanoid requires a
-            -- neck joint; zero force/torque makes it physically passive.
-            if joint.Name ~= "Neck" then
-                joint.Enabled = false
-            end
+            joint.Enabled = false
         end
 
         -- The stock AJU graph omits some cross-leg pairs. Their feet and
