@@ -448,7 +448,7 @@ expect(ragdollBridge:Invoke("ragdoll", activeRig) == true,
 task.wait(1.8)
 -- Reset the whole rig to a neutral near-ground pose, then clear residual
 -- tumble velocity so the gait probe begins with both feet near the floor.
-activeRig:PivotTo(CFrame.new(0, 5, 35))
+activeRig:PivotTo(CFrame.new(0, 3.5, 35))
 for _, bodyPart in ipairs(activeRig:GetDescendants()) do
     if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
         bodyPart.AssemblyLinearVelocity = Vector3.zero
@@ -523,6 +523,23 @@ expect(idleLegForce < 0.01,
 print(string.format("[PHYSICS TEST] Active rig after idle: parent=%s health=%.1f mode=%s",
     tostring(activeRig.Parent ~= nil), activeHumanoid.Health,
     tostring(activeRig:GetAttribute("MadWheelRagdollMode"))))
+task.wait(0.5)
+local activeGroundParams = RaycastParams.new()
+activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
+activeGroundParams.FilterDescendantsInstances = {activeRig}
+local activeGroundedPart = nil
+for _, part in ipairs(activeRig:GetDescendants()) do
+    if part:IsA("BasePart") and part.CanCollide
+        and not part:FindFirstAncestorOfClass("Accessory") then
+        if Workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), activeGroundParams) then
+            activeGroundedPart = part.Name
+            break
+        end
+    end
+end
+print(string.format("[PHYSICS TEST] Active rig ground probe: part=%s lowerTorsoY=%.2f",
+    tostring(activeGroundedPart), activeLowerTorso.Position.Y))
+expect(activeGroundedPart ~= nil, "Active ragdoll test rig was not grounded before jump probe")
 
 local jumpStartY = activeLowerTorso.Position.Y
 local activeJumpAccepted = ragdollBridge:Invoke("activeJump", activeRig)
