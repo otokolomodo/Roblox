@@ -43,6 +43,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_HalfSwordPelvisController", active)
         self.assertIn("MW_PelvisSoftTether", active)
         self.assertIn("MW_PelvisSoftOrientation", active)
+        self.assertIn("orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment", active)
+        self.assertIn("controller.orientation.CFrame = headingFrame", active)
         self.assertIn("MW_ControllerHeading", active)
         self.assertNotIn("MW_PelvisControllerDrive", active)
         self.assertNotIn("MW_ActiveBodyDrive", active)
