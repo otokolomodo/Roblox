@@ -408,6 +408,14 @@ local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
+local uprightBalance = activeRig:FindFirstChild("MW_ActiveUprightBalance", true)
+expect(uprightBalance and uprightBalance:IsA("AlignOrientation"),
+    "Active controller did not create the physical upright balance actuator")
+task.wait(1.2)
+local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
+expect(uprightDot > 0.65,
+    "Active ragdoll failed to recover its torso toward an upright standing orientation")
 local activeDriveCount = 0
 local leftHipMotor, rightHipMotor, leftKneeMotor, rightKneeMotor = nil, nil, nil, nil
 local leftShoulderConstraint = nil
