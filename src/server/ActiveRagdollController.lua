@@ -177,10 +177,10 @@ function ActiveRagdollController.Start(character)
         -- again once the pelvis is closer to upright.
         local up = pelvis.CFrame.UpVector
         local uprightDot = up:Dot(Vector3.yAxis)
-        if uprightDot < 0.6 then
+        if uprightDot < 0.35 then
             local correctionAxis = up:Cross(Vector3.yAxis)
-            righting.Torque = correctionAxis * 32000
-                - pelvis.AssemblyAngularVelocity * 2600
+            righting.Torque = correctionAxis * 22000
+                - pelvis.AssemblyAngularVelocity * 2000
         else
             righting.Torque = Vector3.zero
         end
