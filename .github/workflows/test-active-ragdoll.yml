@@ -1,4 +1,5 @@
 name: Test Active Ragdoll in Roblox Engine
+# Run this against Roblox Engine whenever production ragdoll setup changes.
 
 on:
   push:
