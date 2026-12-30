@@ -193,10 +193,10 @@ expect(footColliderCount == 2, "Expected two anti-tunneling foot colliders, foun
 
 task.wait(0.1)
 local armResponse = measureLimbResponse(torso, leftUpperArm, leftHand, Vector3.new(0, 0.8, -70))
-local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(70, 1.2, 0))
-local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-60, 1.2, 0))
+local kneeResponse = measureLimbResponse(rightUpperLeg, rightLowerLeg, rightFoot, Vector3.new(125, 1.2, 0))
+local ankleResponse = measureLimbResponse(rightLowerLeg, rightFoot, rightFoot, Vector3.new(-115, 1.2, 0))
 local legResponse = math.max(kneeResponse, ankleResponse)
-local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 40, 0))
+local headResponse = measureLimbResponse(torso, head, head, Vector3.new(0, 75, 0))
 
 print(string.format("[PHYSICS TEST] Relative articulation: arm=%.2f deg knee=%.2f deg ankle=%.2f deg head=%.2f deg | velocities hand=%.2f foot=%.2f head=%.2f",
     armResponse, kneeResponse, ankleResponse, headResponse, leftHand.AssemblyLinearVelocity.Magnitude, rightFoot.AssemblyLinearVelocity.Magnitude, head.AssemblyLinearVelocity.Magnitude))
