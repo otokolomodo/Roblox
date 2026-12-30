@@ -25,9 +25,7 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 18000
-local FOOT_PUSH_FORCE = 600
-local FOOT_DOWN_FORCE = 250
-local LEG_THRUST_FORCE = 220
+local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 6
 local FOOT_SERVO_RESPONSE = 30
 
@@ -44,17 +42,7 @@ local function createLegPoseActuator(part, side, segment)
     align.MaxAngularVelocity = 20
     align.CFrame = CFrame.identity
     align.Parent = part
-    local drive = nil
-    if segment == "Upper" then
-        drive = Instance.new("VectorForce")
-        drive.Name = "MW_" .. side .. "UpperHipDrive"
-        drive.Attachment0 = attachment
-        drive.RelativeTo = Enum.ActuatorRelativeTo.World
-        drive.ApplyAtCenterOfMass = true
-        drive.Force = Vector3.zero
-        drive.Parent = part
-    end
-    return {part = part, attachment = attachment, align = align, drive = drive, side = side, segment = segment}
+    return {part = part, attachment = attachment, align = align, side = side, segment = segment}
 end
 
 local function createFootActuator(character, foot, side)
@@ -72,15 +60,7 @@ local function createFootActuator(character, foot, side)
     align.Enabled = false
     align.Parent = foot
 
-    local drive = Instance.new("VectorForce")
-    drive.Name = "MW_" .. side .. "FootGroundPush"
-    drive.Attachment0 = attachment
-    drive.RelativeTo = Enum.ActuatorRelativeTo.World
-    drive.ApplyAtCenterOfMass = true
-    drive.Force = Vector3.zero
-    drive.Parent = foot
-
-    return {part = foot, attachment = attachment, align = align, drive = drive, side = side}
+    return {part = foot, attachment = attachment, align = align, side = side}
 end
 
 local function makeGroundParams(character)
@@ -155,6 +135,19 @@ local function updateFootSteps(state, now)
                 foot.planted = true
                 foot.lastLanding = now
                 state.stepCount += 1
+                if state.direction.Magnitude > 0.08 then
+                    local root = state.controller.capsule
+                    local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
+                    local velocityAlongInput = velocity:Dot(state.direction.Unit)
+                    local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
+                    if speedScale > 0.05 then
+                        -- The body receives propulsion only on a completed foot
+                        -- plant, not continuously from joystick direction.
+                        root:ApplyImpulse(state.direction.Unit * state.totalMass
+                            * STEP_IMPULSE_SPEED * speedScale)
+                        state.stepImpulseCount += 1
+                    end
+                end
             end
         elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
             -- Release the foot only after the sole reaches the collidable floor.
@@ -302,15 +295,16 @@ function ActiveRagdollController.Start(character)
         nextFoot = 1,
         nextStep = os.clock() + 0.15,
         stepCount = 0,
+        stepImpulseCount = 0,
+        totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
         or not state.legs[1] or not state.legs[2] or not state.legs[3] or not state.legs[4] then
         for _, foot in ipairs(state.feet) do
-            if foot then foot.drive:Destroy(); foot.align:Destroy(); foot.attachment:Destroy() end
+            if foot then foot.align:Destroy(); foot.attachment:Destroy() end
         end
         for _, leg in ipairs(state.legs) do
             if leg then
-                if leg.drive then leg.drive:Destroy() end
                 leg.align:Destroy()
                 leg.attachment:Destroy()
             end
@@ -318,6 +312,9 @@ function ActiveRagdollController.Start(character)
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
+    end
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then state.totalMass += part:GetMass() end
     end
     local initialRight = initialFacing.Unit:Cross(Vector3.yAxis).Unit
     for _, foot in ipairs(state.feet) do
@@ -337,7 +334,6 @@ function ActiveRagdollController.Start(character)
         foot.finish = plantedPosition
         foot.groundName = hit and hit.Instance.Name or "no-ground-hit"
         foot.groundY = hit and hit.Position.Y or -999
-        foot.drive.Force = Vector3.zero
     end
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
@@ -352,38 +348,9 @@ function ActiveRagdollController.Start(character)
 
         local root = controller.capsule
         updateFootSteps(state, os.clock())
-        local moving = state.direction.Magnitude > 0.08
         local groundedFootCount = 0
-        local appliedFootForce = 0
-        local velocityAlongInput = root.AssemblyLinearVelocity:Dot(state.direction.Unit)
-        local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
         for _, foot in ipairs(state.feet) do
-            local grounded = isFootGrounded(character, foot.part)
-            if grounded then groundedFootCount += 1 end
-            if moving and not foot.stepping and grounded then
-                -- Drive backward into the floor and add stance load. Floor
-                -- friction reacts forward through the leg chain to move the body.
-                foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE
-                    * state.direction.Magnitude * speedScale
-                    + Vector3.new(0, -FOOT_DOWN_FORCE * state.direction.Magnitude, 0)
-            else
-                foot.drive.Force = Vector3.zero
-            end
-            appliedFootForce += foot.drive.Force.Magnitude
-        end
-        local appliedHipForce = 0
-        for _, leg in ipairs(state.legs) do
-            if leg.segment == "Upper" and leg.drive then
-                local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
-                if moving and not foot.stepping and isFootGrounded(character, foot.part) then
-                    -- The upper-leg actuator supplies the active muscle reaction
-                    -- through the hip socket while the opposite leg swings.
-                    leg.drive.Force = -state.direction.Unit * LEG_THRUST_FORCE * state.direction.Magnitude
-                else
-                    leg.drive.Force = Vector3.zero
-                end
-                appliedHipForce += leg.drive.Force.Magnitude
-            end
+            if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
         end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
@@ -411,9 +378,8 @@ function ActiveRagdollController.Start(character)
         end
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
-        character:SetAttribute("MadWheelLegPropulsionForce", FOOT_PUSH_FORCE)
-        character:SetAttribute("MadWheelFootDriveForce", appliedFootForce)
-        character:SetAttribute("MadWheelHipDriveForce", appliedHipForce)
+        character:SetAttribute("MadWheelStepImpulseSpeed", STEP_IMPULSE_SPEED)
+        character:SetAttribute("MadWheelStepImpulseCount", state.stepImpulseCount)
         character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
         character:SetAttribute("MadWheelLeftFootGroundName", state.feet[1].groundName or "none")
@@ -469,12 +435,10 @@ function ActiveRagdollController.Stop(character, nextMode)
         local controller = state.controller
         if controller then
             for _, foot in ipairs(state.feet or {}) do
-                if foot.drive then foot.drive:Destroy() end
                 if foot.align then foot.align:Destroy() end
                 if foot.attachment then foot.attachment:Destroy() end
             end
             for _, leg in ipairs(state.legs or {}) do
-                if leg.drive then leg.drive:Destroy() end
                 if leg.align then leg.align:Destroy() end
                 if leg.attachment then leg.attachment:Destroy() end
             end
