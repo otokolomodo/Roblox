@@ -308,6 +308,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('function beginFootStep', active)
         self.assertIn('function updateFootSteps', active)
         self.assertIn('workspace:Raycast(point + Vector3.new(0, 3, 0)', active)
+        self.assertIn('params.RespectCanCollide = true', active)
         self.assertIn('STEP_LIFT', active)
         self.assertIn('STEP_DURATION', active)
         self.assertIn('foot.start:Lerp(foot.finish, alpha)', active)
