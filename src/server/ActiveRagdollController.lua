@@ -60,6 +60,7 @@ local function findGround(character, point)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
+    params.RespectCanCollide = true
     return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), params)
 end
 
@@ -67,8 +68,10 @@ local function isFootGrounded(character, foot)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local depth = math.max(1.0, foot.Size.Y + 0.4)
-    return workspace:Raycast(foot.Position + Vector3.new(0, 0.12, 0), Vector3.new(0, -depth, 0), params) ~= nil
+    params.RespectCanCollide = true
+    local soleOrigin = foot.Position - Vector3.new(0, foot.Size.Y * 0.5, 0)
+        + Vector3.new(0, 0.12, 0)
+    return workspace:Raycast(soleOrigin, Vector3.new(0, -0.25, 0), params) ~= nil
 end
 
 local function beginFootStep(state, footState, now)
@@ -110,9 +113,10 @@ local function updateFootSteps(state, now)
                 foot.lastLanding = now
                 state.stepCount += 1
             end
-        elseif foot.initialPlanting and now - foot.plantStarted >= 0.22 then
-            -- Release the foot to real floor contact after the initial stand-up
-            -- placement. A world-locked servo here cancels ground-reaction force.
+        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part)
+            and (foot.part.Position - foot.finish).Magnitude < 0.28 then
+            -- Release the foot only after the sole reaches the collidable floor.
+            -- A world-locked servo before contact can cancel ground-reaction force.
             foot.align.Enabled = false
             foot.initialPlanting = false
         end
