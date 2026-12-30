@@ -24,11 +24,11 @@ local STEP_INTERVAL = 0.42
 local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
-local FOOT_SERVO_FORCE = 6000
+local FOOT_SERVO_FORCE = 18000
 local FOOT_PUSH_FORCE = 400
 local FOOT_DOWN_FORCE = 120
 local WALK_SPEED_LIMIT = 6
-local FOOT_SERVO_RESPONSE = 22
+local FOOT_SERVO_RESPONSE = 30
 
 local function createFootActuator(character, foot, side)
     if not foot or not foot:IsA("BasePart") then return nil end
@@ -41,7 +41,7 @@ local function createFootActuator(character, foot, side)
     align.RigidityEnabled = false
     align.Responsiveness = FOOT_SERVO_RESPONSE
     align.MaxForce = FOOT_SERVO_FORCE
-    align.MaxVelocity = 18
+    align.MaxVelocity = 30
     align.Enabled = false
     align.Parent = foot
 
