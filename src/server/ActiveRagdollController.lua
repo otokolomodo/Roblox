@@ -310,12 +310,16 @@ function ActiveRagdollController.Jump(character)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local grounded = false
-    for _, foot in ipairs({state.leftFoot, state.rightFoot}) do
-        if foot and foot:IsA("BasePart") and foot.Parent
-            and Workspace:Raycast(foot.Position, Vector3.new(0, -3.2, 0), params) then
-            grounded = true
-            break
+    -- Foot guides can temporarily lift both feet during a gait cycle. Probe
+    -- from the pelvis as well, otherwise jump is incorrectly rejected mid-step.
+    local grounded = Workspace:Raycast(state.pelvis.Position, Vector3.new(0, -6, 0), params) ~= nil
+    if not grounded then
+        for _, foot in ipairs({state.leftFoot, state.rightFoot}) do
+            if foot and foot:IsA("BasePart") and foot.Parent
+                and Workspace:Raycast(foot.Position, Vector3.new(0, -4.5, 0), params) then
+                grounded = true
+                break
+            end
         end
     end
     if not grounded then return false end
