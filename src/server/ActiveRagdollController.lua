@@ -22,6 +22,92 @@ local function makeAttachment(parent, name, cframe)
     return attachment
 end
 
+
+local STEP_INTERVAL = 0.34
+local STEP_DURATION = 0.22
+local STEP_LENGTH = 1.05
+local STEP_LIFT = 0.48
+local FOOT_SERVO_FORCE = 2400
+local FOOT_SERVO_RESPONSE = 16
+
+local function createFootActuator(character, foot, side)
+    if not foot or not foot:IsA("BasePart") then return nil end
+    local attachment = makeAttachment(foot, "MW_" .. side .. "FootStepAttachment")
+    local align = Instance.new("AlignPosition")
+    align.Name = "MW_" .. side .. "FootStepServo"
+    align.Mode = Enum.PositionAlignmentMode.OneAttachment
+    align.Attachment0 = attachment
+    align.ApplyAtCenterOfMass = false
+    align.RigidityEnabled = false
+    align.Responsiveness = FOOT_SERVO_RESPONSE
+    align.MaxForce = FOOT_SERVO_FORCE
+    align.MaxVelocity = 18
+    align.Enabled = false
+    align.Parent = foot
+    return {part = foot, attachment = attachment, align = align, side = side}
+end
+
+local function findGround(character, point)
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {character}
+    return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), params)
+end
+
+local function beginFootStep(state, footState, now)
+    local root = state.controller.capsule
+    local direction = state.direction.Magnitude > 0.08 and state.direction.Unit
+        or Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+    if direction.Magnitude < 0.01 then return end
+    local side = footState.side == "Left" and -1 or 1
+    local lateral = root.CFrame.RightVector * side * 0.42
+    local start = footState.part.Position
+    local desired = root.Position + direction * STEP_LENGTH + lateral
+    local hit = findGround(state.character, desired)
+    if not hit then return end
+    footState.start = start
+    footState.finish = hit.Position + Vector3.new(0, footState.part.Size.Y * 0.5, 0)
+    footState.started = now
+    footState.stepping = true
+    footState.align.Enabled = true
+end
+
+local function updateFootSteps(state, now)
+    local root = state.controller.capsule
+    local moving = state.direction.Magnitude > 0.08
+    local speed = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude
+    if not moving or speed < 0.45 then
+        for _, foot in ipairs(state.feet) do
+            foot.align.Enabled = false
+            foot.stepping = false
+        end
+        state.nextStep = now + 0.08
+        return
+    end
+
+    for _, foot in ipairs(state.feet) do
+        if foot.stepping then
+            local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
+            local arc = math.sin(alpha * math.pi) * STEP_LIFT
+            foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
+            if alpha >= 1 then
+                foot.align.Enabled = false
+                foot.stepping = false
+                foot.lastLanding = now
+            end
+        end
+    end
+
+    if now >= state.nextStep then
+        local foot = state.feet[state.nextFoot]
+        if foot and not foot.stepping then
+            beginFootStep(state, foot, now)
+            state.nextFoot = state.nextFoot == 1 and 2 or 1
+        end
+        state.nextStep = now + STEP_INTERVAL
+    end
+end
+
 local function createPelvisController(character, pelvis)
     local capsule = Instance.new("Part")
     capsule.Name = "MW_HalfSwordPelvisController"
@@ -136,7 +222,21 @@ function ActiveRagdollController.Start(character)
         humanoid = humanoid,
         controller = controller,
         direction = Vector3.zero,
+        feet = {
+            createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
+            createFootActuator(character, character:FindFirstChild("RightFoot"), "Right"),
+        },
+        nextFoot = 1,
+        nextStep = os.clock() + 0.15,
     }
+    if not state.feet[1] or not state.feet[2] then
+        for _, foot in ipairs(state.feet) do
+            if foot then foot.align:Destroy(); foot.attachment:Destroy() end
+        end
+        controller.drive:Destroy(); controller.orientation:Destroy(); controller.heading:Destroy()
+        controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
+        return false
+    end
     activeStates[character] = state
     character:SetAttribute("MadWheelRagdollMode", "active")
     humanoid.AutoRotate = false
@@ -149,6 +249,7 @@ function ActiveRagdollController.Start(character)
         end
 
         local root = controller.capsule
+        updateFootSteps(state, os.clock())
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
         local target = state.direction * WALK_SPEED
@@ -212,6 +313,10 @@ function ActiveRagdollController.Stop(character, nextMode)
         if state.connection then state.connection:Disconnect() end
         local controller = state.controller
         if controller then
+            for _, foot in ipairs(state.feet or {}) do
+                if foot.align then foot.align:Destroy() end
+                if foot.attachment then foot.attachment:Destroy() end
+            end
             if controller.drive then controller.drive:Destroy() end
             if controller.orientation then controller.orientation:Destroy() end
             if controller.heading then controller.heading:Destroy() end
