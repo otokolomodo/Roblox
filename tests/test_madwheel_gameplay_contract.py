@@ -189,12 +189,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertNotIn('RigidityEnabled', source)
 
-    def test_aju_animation_constraints_remain_enabled_in_force_free_physics_mode(self):
+    def test_aju_animation_constraints_are_disabled_after_physical_release(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('joint.IsKinematic = false', source)
         self.assertIn('joint.MaxForce = 0', source)
         self.assertIn('joint.MaxTorque = 0', source)
-        self.assertNotIn('joint.Enabled = false', source)
+        self.assertIn('joint.Enabled = false', source)
 
     def test_ragdoll_uses_aju_state_without_platform_stand_or_state_machine_override(self):
         source = (SERVER / "RagdollController.lua").read_text()
