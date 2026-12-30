@@ -272,7 +272,7 @@ for _, item in ipairs(rig:GetDescendants()) do
         physicalParts += 1
     end
     if item:IsA("AnimationConstraint") then
-        expect(item.Enabled, "AJU AnimationConstraint was disabled: " .. item:GetFullName())
+        expect(not item.Enabled, "AJU AnimationConstraint remained enabled: " .. item:GetFullName())
         expect(item.IsKinematic == false, "AJU AnimationConstraint remained kinematic: " .. item:GetFullName())
         expect(item.MaxForce == 0 and item.MaxTorque == 0, "AJU AnimationConstraint is not force-free: " .. item:GetFullName())
     end
