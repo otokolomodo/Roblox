@@ -9,13 +9,20 @@ local activeStates = {}
 local WALK_SPEED = 4.0
 local DRIVE_RESPONSE = 5.0
 local MAX_DRIVE_FORCE = 2500
-local GAIT_FREQUENCY = 1.65
-local MAX_LEG_ACCELERATION = 10
-local MAX_LEG_LIFT_ACCELERATION = 5
-local HIP_SWING_ANGLE = math.rad(24)
-local KNEE_FLEX_ANGLE = math.rad(34)
-local JOINT_ANGULAR_STRENGTH = 28
-local JOINT_MAX_TORQUE = 1800
+-- Locomotion is feedback-driven: step cadence follows actual commanded speed,
+-- each foot is probed against the world, and the torso counter-rotates against
+-- measured body tilt. This is not a canned walk animation.
+local STRIDE_LENGTH = 3.2
+local MAX_LEG_ACCELERATION = 7
+local MAX_LEG_LIFT_ACCELERATION = 3.2
+local HIP_SWING_ANGLE = math.rad(30)
+local KNEE_FLEX_ANGLE = math.rad(48)
+local ANKLE_CORRECTION_ANGLE = math.rad(12)
+local JOINT_ANGULAR_STRENGTH = 22
+local BALANCE_STRENGTH = 15
+local JOINT_MAX_TORQUE = 1150
+local FOOT_PROBE_LENGTH = 1.25
+local MIN_STEP_SPEED = 0.65
 
 local function makeForce(part, name)
     if not part or not part:IsA("BasePart") then return nil, nil end
@@ -62,32 +69,74 @@ local function setJointTarget(joint, transform, strength)
     joint.MaxForce = 0
 end
 
-local function updateLegDrive(state, phase)
-    local left = math.sin(phase)
-    local right = math.sin(phase + math.pi)
-    local leftSwing = math.max(0, left)
-    local rightSwing = math.max(0, right)
+local function footGrounded(state, foot)
+    if not foot or not foot.Parent then return false end
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {state.character}
+    return workspace:Raycast(foot.Position, Vector3.new(0, -FOOT_PROBE_LENGTH, 0), params) ~= nil
+end
 
-    setJointTarget(state.joints.LeftHip, CFrame.Angles(left * HIP_SWING_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
-    setJointTarget(state.joints.RightHip, CFrame.Angles(right * HIP_SWING_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
-    setJointTarget(state.joints.LeftKnee, CFrame.Angles(leftSwing * KNEE_FLEX_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
-    setJointTarget(state.joints.RightKnee, CFrame.Angles(rightSwing * KNEE_FLEX_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
+local function updateLegDrive(state, dt)
+    local speed = state.direction.Magnitude * WALK_SPEED
+    local phaseRate = math.max(0, speed - MIN_STEP_SPEED) / STRIDE_LENGTH
+    state.gaitPhase = (state.gaitPhase + dt * phaseRate * math.pi * 2) % (math.pi * 2)
+    local leftPhase = state.gaitPhase
+    local rightPhase = (state.gaitPhase + math.pi) % (math.pi * 2)
+    local leftSwing = math.max(0, math.sin(leftPhase))
+    local rightSwing = math.max(0, math.sin(rightPhase))
+    local leftGrounded = footGrounded(state, state.leftFoot)
+    local rightGrounded = footGrounded(state, state.rightFoot)
 
-    local sway = math.sin(phase * 0.5) * math.rad(5)
-    setJointTarget(state.joints.Waist, CFrame.Angles(0, 0, -sway), JOINT_ANGULAR_STRENGTH * 0.45)
+    -- During stance, keep the leg near extension. During swing, flex the knee
+    -- and lift the thigh; ground contact suppresses the lift immediately.
+    local leftLift = leftGrounded and 0 or leftSwing
+    local rightLift = rightGrounded and 0 or rightSwing
+    setJointTarget(state.joints.LeftHip,
+        CFrame.Angles(math.sin(leftPhase) * HIP_SWING_ANGLE, 0, 0),
+        JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.RightHip,
+        CFrame.Angles(math.sin(rightPhase) * HIP_SWING_ANGLE, 0, 0),
+        JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.LeftKnee,
+        CFrame.Angles(leftLift * KNEE_FLEX_ANGLE, 0, 0),
+        JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.RightKnee,
+        CFrame.Angles(rightLift * KNEE_FLEX_ANGLE, 0, 0),
+        JOINT_ANGULAR_STRENGTH)
+
+    -- Feet actively oppose excessive pitch/roll while remaining articulated.
+    local leftAnkle = state.joints.LeftAnkle
+    local rightAnkle = state.joints.RightAnkle
+    local bodyUp = state.pelvis.CFrame.UpVector
+    local pitchError = math.atan2(bodyUp.Z, bodyUp.Y)
+    local rollError = math.atan2(bodyUp.X, bodyUp.Y)
+    local ankleTarget = CFrame.Angles(
+        math.clamp(-pitchError, -ANKLE_CORRECTION_ANGLE, ANKLE_CORRECTION_ANGLE),
+        0,
+        math.clamp(-rollError, -ANKLE_CORRECTION_ANGLE, ANKLE_CORRECTION_ANGLE))
+    setJointTarget(leftAnkle, ankleTarget, JOINT_ANGULAR_STRENGTH * 0.5)
+    setJointTarget(rightAnkle, ankleTarget, JOINT_ANGULAR_STRENGTH * 0.5)
+
+    -- A weak waist counter-torque damps body pitch/roll without freezing it.
+    setJointTarget(state.joints.Waist,
+        CFrame.Angles(
+            math.clamp(-pitchError * 0.35, -math.rad(12), math.rad(12)),
+            0,
+            math.clamp(-rollError * 0.35, -math.rad(12), math.rad(12))),
+        BALANCE_STRENGTH)
 
     if state.leftLeg and state.leftLeg.part.Parent then
         local mass = state.leftLeg.part.AssemblyMass
-        state.leftLeg.force.Force = state.direction * (left * mass * MAX_LEG_ACCELERATION)
-            + Vector3.new(0, leftSwing * mass * MAX_LEG_LIFT_ACCELERATION, 0)
+        state.leftLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (1 - leftGrounded and 0.35 or 0.15))
+            + Vector3.new(0, leftLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
     end
     if state.rightLeg and state.rightLeg.part.Parent then
         local mass = state.rightLeg.part.AssemblyMass
-        state.rightLeg.force.Force = state.direction * (right * mass * MAX_LEG_ACCELERATION)
-            + Vector3.new(0, rightSwing * mass * MAX_LEG_LIFT_ACCELERATION, 0)
+        state.rightLeg.force.Force = state.direction * (mass * MAX_LEG_ACCELERATION * (1 - rightGrounded and 0.35 or 0.15))
+            + Vector3.new(0, rightLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
     end
 end
-
 function ActiveRagdollController.Start(character)
     if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
         return false
@@ -114,6 +163,8 @@ function ActiveRagdollController.Start(character)
         leftLeg = leftLeg,
         rightLeg = rightLeg,
         joints = indexActiveJoints(character),
+        leftFoot = character:FindFirstChild("LeftFoot"),
+        rightFoot = character:FindFirstChild("RightFoot"),
         direction = Vector3.zero,
         gaitPhase = 0,
     }
@@ -140,8 +191,7 @@ function ActiveRagdollController.Start(character)
         drive.Force = force
 
         if state.direction.Magnitude > 0.08 then
-            state.gaitPhase = (state.gaitPhase + dt * GAIT_FREQUENCY * math.pi * 2) % (math.pi * 2)
-            updateLegDrive(state, state.gaitPhase)
+            updateLegDrive(state, dt)
         else
             if leftLeg then leftLeg.force.Force = Vector3.zero end
             if rightLeg then rightLeg.force.Force = Vector3.zero end
