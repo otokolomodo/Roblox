@@ -249,6 +249,9 @@ function RagdollController.EnableRagdoll(character)
     end
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
     humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+    -- Freeze automatic Humanoid transitions only after entering Ragdoll.
+    -- Do not use PlatformStand: AJU joints remain free physical constraints.
+    humanoid.EvaluateStateMachine = false
 
     -- Humanoid/AJU setup can reapply default non-colliding limb flags during
     -- the same spawn step. Reassert world collision after the physics state
