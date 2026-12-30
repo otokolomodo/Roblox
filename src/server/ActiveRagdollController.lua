@@ -195,7 +195,7 @@ end
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
-    local spring = Instance.new("VectorTorque")
+    local spring = Instance.new("Torque")
     spring.Name = name
     spring.Attachment0 = attachment
     spring.RelativeTo = Enum.ActuatorRelativeTo.World
