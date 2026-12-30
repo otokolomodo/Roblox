@@ -25,7 +25,9 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.55
 local STEP_LIFT = 0.72
 local FOOT_SERVO_FORCE = 6000
-local FOOT_PUSH_FORCE = 180
+local FOOT_PUSH_FORCE = 400
+local FOOT_DOWN_FORCE = 120
+local WALK_SPEED_LIMIT = 6
 local FOOT_SERVO_RESPONSE = 22
 
 local function createFootActuator(character, foot, side)
@@ -265,7 +267,7 @@ function ActiveRagdollController.Start(character)
         local plantedPosition = hit
             and (hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5, 0))
             or foot.part.Position
-        foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 1.6, 0, 1, 1)
+        foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0, 1, 1)
         foot.align.Position = plantedPosition
         foot.align.Enabled = true
         foot.planted = true
@@ -291,13 +293,17 @@ function ActiveRagdollController.Start(character)
         local moving = state.direction.Magnitude > 0.08
         local groundedFootCount = 0
         local appliedFootForce = 0
+        local velocityAlongInput = root.AssemblyLinearVelocity:Dot(state.direction.Unit)
+        local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
         for _, foot in ipairs(state.feet) do
             local grounded = isFootGrounded(character, foot.part)
             if grounded then groundedFootCount += 1 end
             if moving and foot.planted and not foot.stepping and grounded then
-                -- Push the planted foot backward into the floor. Ground friction
-                -- reacts forward through the leg joints and propels the pelvis.
-                foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE * state.direction.Magnitude
+                -- Drive backward into the floor and add stance load. Floor
+                -- friction reacts forward through the leg chain to move the body.
+                foot.drive.Force = -state.direction.Unit * FOOT_PUSH_FORCE
+                    * state.direction.Magnitude * speedScale
+                    + Vector3.new(0, -FOOT_DOWN_FORCE * state.direction.Magnitude, 0)
             else
                 foot.drive.Force = Vector3.zero
             end
