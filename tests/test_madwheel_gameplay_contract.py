@@ -297,5 +297,17 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_PelvisSoftOrientation', active)
         self.assertIn('orientation.MaxTorque', active)
         self.assertIn('controller.orientation:Destroy()', active)
+
+    def test_active_controller_uses_ground_traced_alternating_physical_foot_steps(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('MW_LeftFootStepServo', active)
+        self.assertIn('MW_RightFootStepServo', active)
+        self.assertIn('function beginFootStep', active)
+        self.assertIn('function updateFootSteps', active)
+        self.assertIn('workspace:Raycast(point + Vector3.new(0, 3, 0)', active)
+        self.assertIn('STEP_LIFT', active)
+        self.assertIn('STEP_DURATION', active)
+        self.assertIn('foot.start:Lerp(foot.finish, alpha)', active)
+        self.assertIn('foot.align.Enabled = false', active)
 if __name__ == "__main__":
     unittest.main()
