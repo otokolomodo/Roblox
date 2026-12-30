@@ -411,6 +411,11 @@ expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
 local uprightBalance = activeRig:FindFirstChild("MW_ActiveUprightBalance", true)
 expect(uprightBalance and uprightBalance:IsA("AlignOrientation"),
     "Active controller did not create the physical upright balance actuator")
+local headDamping = activeRig:FindFirstChild("MW_ActiveHeadDamping", true)
+expect(headDamping and headDamping:IsA("AlignOrientation"),
+    "Active controller did not create low-gain head wobble damping")
+expect(headDamping.Responsiveness <= 3 and headDamping.MaxAngularVelocity <= 7,
+    "Head damping is too aggressive and may make the head rigid")
 task.wait(1.2)
 local uprightDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Upright torso alignment: dot=%.3f", uprightDot))
