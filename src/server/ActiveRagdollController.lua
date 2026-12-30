@@ -41,6 +41,24 @@ local function makeForce(part, name)
     return force, attachment
 end
 
+local function makeUprightBalance(pelvis)
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "MW_ActiveUprightAttachment"
+    attachment.Parent = pelvis
+
+    local balance = Instance.new("AlignOrientation")
+    balance.Name = "MW_ActiveUprightBalance"
+    balance.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    balance.Attachment0 = attachment
+    balance.RigidityEnabled = false
+    balance.Responsiveness = 5
+    balance.MaxTorque = 18000
+    balance.MaxAngularVelocity = 8
+    balance.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
+    balance.Parent = pelvis
+    return balance, attachment
+end
+
 local function addLegDrive(character, side)
     local part = character:FindFirstChild(side .. "UpperLeg")
         or character:FindFirstChild(side .. " Leg")
@@ -171,6 +189,7 @@ function ActiveRagdollController.Start(character)
 
     local leftLeg = addLegDrive(character, "Left")
     local rightLeg = addLegDrive(character, "Right")
+    local balance, balanceAttachment = makeUprightBalance(pelvis)
     local joints = indexActiveJoints(character)
     for _, jointName in ipairs(ACTIVE_JOINT_NAMES) do
         local joint = joints[jointName]
@@ -191,6 +210,8 @@ function ActiveRagdollController.Start(character)
         driveForces = driveForces,
         leftLeg = leftLeg,
         rightLeg = rightLeg,
+        balance = balance,
+        balanceAttachment = balanceAttachment,
         joints = joints,
         leftFoot = character:FindFirstChild("LeftFoot"),
         rightFoot = character:FindFirstChild("RightFoot"),
@@ -227,16 +248,19 @@ function ActiveRagdollController.Start(character)
                 * driveItem.part.AssemblyMass
         end
 
-        if state.direction.Magnitude > 0.08 then
-            updateLegDrive(state, dt)
-        else
+        -- Keep the torso upright even while idle. The target follows the
+        -- movement heading, but the arms and head remain passive AJU joints.
+        local facing = state.direction.Magnitude > 0.08
+            and state.direction.Unit
+            or Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
+        if facing.Magnitude < 0.01 then facing = Vector3.new(0, 0, -1) end
+        state.balance.CFrame = CFrame.lookAt(Vector3.zero, facing.Unit, Vector3.yAxis)
+
+        -- Keep a low-gain standing leg pose at rest; gait advances while moving.
+        updateLegDrive(state, dt)
+        if state.direction.Magnitude <= 0.08 then
             if state.leftLeg then state.leftLeg.force.Force = Vector3.zero end
             if state.rightLeg then state.rightLeg.force.Force = Vector3.zero end
-            for _, joint in pairs(state.joints) do
-                joint.Transform = CFrame.identity
-                joint.MaxTorque = 0
-                joint.AngularStrength = 0
-            end
         end
         character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
     end)
@@ -320,6 +344,8 @@ function ActiveRagdollController.Stop(character, nextMode)
         end
         destroyLegDrive(state.leftLeg)
         destroyLegDrive(state.rightLeg)
+        if state.balance then state.balance:Destroy() end
+        if state.balanceAttachment then state.balanceAttachment:Destroy() end
         for jointName, joint in pairs(state.joints) do
             joint.Transform = CFrame.identity
             joint.MaxTorque = 0
