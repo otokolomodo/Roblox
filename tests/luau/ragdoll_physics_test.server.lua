@@ -190,8 +190,8 @@ local stateAfterActivation = humanoid:GetState()
 print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterActivation) .. " | RagdollEnabled=" .. tostring(humanoid:GetStateEnabled(Enum.HumanoidStateType.Ragdoll)))
 expect(stateAfterActivation == Enum.HumanoidStateType.Ragdoll,
     "AJU ragdoll must use HumanoidStateType.Ragdoll")
-expect(humanoid.EvaluateStateMachine == true,
-    "AJU ragdoll must retain the Humanoid state machine")
+expect(humanoid.EvaluateStateMachine == false,
+    "AJU ragdoll must freeze automatic Humanoid state transitions after entering Ragdoll")
 expect(humanoid.PlatformStand == false,
     "AJU ragdoll must not use PlatformStand")
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
