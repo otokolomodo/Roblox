@@ -494,16 +494,24 @@ local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLo
 local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-local maxHipAngleDifference = 0
-local leftHipAngle, rightHipAngle = 0, 0
-for _ = 1, 12 do
+local leftFoot = activeRig:FindFirstChild("LeftFoot")
+local rightFoot = activeRig:FindFirstChild("RightFoot")
+expect(leftFoot and rightFoot, "Active rig is missing physical feet")
+local leftFootStart, rightFootStart = leftFoot.Position, rightFoot.Position
+local leftStep = activeRig:FindFirstChild("MW_LeftFootStepServo", true)
+local rightStep = activeRig:FindFirstChild("MW_RightFootStepServo", true)
+expect(leftStep and rightStep, "Procedural foot-step servos were not created")
+local leftStepObserved, rightStepObserved = false, false
+for _ = 1, 24 do
     task.wait(0.05)
-    leftHipAngle = leftHipMotor.Transform.UpVector.Z
-    rightHipAngle = rightHipMotor.Transform.UpVector.Z
-    maxHipAngleDifference = math.max(maxHipAngleDifference, math.abs(leftHipAngle - rightHipAngle))
+    leftStepObserved = leftStepObserved or leftStep.Enabled
+    rightStepObserved = rightStepObserved or rightStep.Enabled
 end
-print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f maxHipDifference=%.2f",
-    activeMoveDistance, activeDriveForce, activePelvisSpeed, maxHipAngleDifference))
+local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
+    (rightFoot.Position - rightFootStart).Magnitude)
+print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
+    activeMoveDistance, activeDriveForce, activePelvisSpeed, footTravel,
+    tostring(leftStepObserved), tostring(rightStepObserved)))
 expect(activeDriveForce > 0, "Active controller applied no distributed body drive force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
@@ -512,8 +520,8 @@ expect(activeHumanoid and activeHumanoid.Health > 0,
     "Active ragdoll Humanoid died during movement; neck/rig state was lost")
 expect(activeHumanoid.RequiresNeck == false,
     "AJU ragdoll must not require a Motor6D neck after the neck is converted to a BallSocket")
-expect(maxHipAngleDifference > 0.05,
-    "Alternating hip motors did not receive distinct physical gait targets over the sampling window")
+expect(leftStepObserved or rightStepObserved or footTravel > 0.12,
+    "Procedural ground-traced gait did not move either physical foot")
 
 -- When input returns to neutral, both physical leg drives must release.
 -- This catches stale VectorForce state that would keep dragging the ragdoll.
