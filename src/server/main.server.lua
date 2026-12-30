@@ -17,6 +17,7 @@ local JUMP_IMPULSE = 42
 Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
 local AvatarRagdollFactory = require(script.Parent:WaitForChild("AvatarRagdollFactory"))
+local ActiveRagdollController = require(script.Parent:WaitForChild("ActiveRagdollController"))
 
 local inputEvent = ReplicatedStorage:FindFirstChild("MadWheelRagdollInput")
 if not inputEvent then
@@ -25,100 +26,22 @@ if not inputEvent then
     inputEvent.Parent = ReplicatedStorage
 end
 
-local driveStates = {}
-
-local function clearDriveState(player)
-    local state = driveStates[player]
-    if state then
-        for _, drive in ipairs(state.bodies) do
-            if drive.force then drive.force:Destroy() end
-            if drive.attachment then drive.attachment:Destroy() end
-        end
-    end
-    driveStates[player] = nil
-end
-
-local function createDriveAssemblies(character, root)
-    local drives = {}
-    local seen = {}
-    for _, object in ipairs(character:GetDescendants()) do
-        if object:IsA("BasePart") and object ~= root and object.CanCollide
-            and object.Name ~= "MW_RagdollFootCollider"
-            and not object:FindFirstAncestorOfClass("Accessory") then
-            local body = object.AssemblyRootPart or object
-            if not seen[body] then
-                seen[body] = true
-                local attachment = Instance.new("Attachment")
-                attachment.Name = "MW_DriveAttachment"
-                attachment.Parent = body
-                local force = Instance.new("VectorForce")
-                force.Name = "MW_RagdollDrive"
-                force.Attachment0 = attachment
-                force.RelativeTo = Enum.ActuatorRelativeTo.World
-                force.ApplyAtCenterOfMass = true
-                force.Force = Vector3.zero
-                force.Parent = body
-                table.insert(drives, {body = body, attachment = attachment, force = force})
-            end
-        end
-    end
-    return drives
-end
+local jumpTimes = {}
 
 inputEvent.OnServerEvent:Connect(function(player, action, value)
-    local state = driveStates[player]
-    if not state then return end
+    local character = player.Character
+    if not character or not character:GetAttribute("MadWheelRagdoll")
+        or character:GetAttribute("MadWheelRagdollMode") ~= "active" then
+        return
+    end
+
     if action == "move" and typeof(value) == "Vector3" then
-        local flat = Vector3.new(value.X, 0, value.Z)
-        state.direction = flat.Magnitude > 1 and flat.Unit or flat
+        ActiveRagdollController.SetMoveDirection(character, value)
     elseif action == "jump" then
         local now = os.clock()
-        if now - state.lastJump < 0.65 then return end
-        state.lastJump = now
-        local character = player.Character
-        if not character then return end
-        local params = RaycastParams.new()
-        params.FilterType = Enum.RaycastFilterType.Exclude
-        params.FilterDescendantsInstances = {character}
-        local grounded = false
-        for _, drive in ipairs(state.bodies) do
-            if Workspace:Raycast(drive.body.Position, Vector3.new(0, -6, 0), params) then
-                grounded = true
-                break
-            end
-        end
-        if grounded then
-            for _, drive in ipairs(state.bodies) do
-                drive.body:ApplyImpulse(Vector3.new(0, drive.body.AssemblyMass * JUMP_IMPULSE, 0))
-            end
-        end
-    end
-end)
-
-RunService.Heartbeat:Connect(function()
-    for player, state in pairs(driveStates) do
-        local valid = true
-        for _, drive in ipairs(state.bodies) do
-            if not drive.body.Parent or not drive.force.Parent then
-                valid = false
-                break
-            end
-        end
-        if not valid then
-            clearDriveState(player)
-            continue
-        end
-
-        for _, drive in ipairs(state.bodies) do
-            local body = drive.body
-            local velocity = body.AssemblyLinearVelocity
-            local target = state.direction * RAGDOLL_SPEED
-            local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
-            local acceleration = (target - horizontal) * DRIVE_RESPONSE
-            local force = Vector3.new(acceleration.X, 0, acceleration.Z) * body.AssemblyMass
-            if force.Magnitude > 45000 then force = force.Unit * 45000 end
-            drive.force.Force = force
-        end
+        if now - (jumpTimes[player] or 0) < 0.65 then return end
+        jumpTimes[player] = now
+        ActiveRagdollController.Jump(character)
     end
 end)
 
@@ -187,16 +110,13 @@ local function spawnRagdoll(player, character)
 
     if RagdollController.EnableRagdoll(character) then
         RagdollController.ApplySpawnCollapse(character, player.UserId)
-        local bodies = createDriveAssemblies(character, root)
-        if #bodies == 0 then
-            warn("[MadWheel] No physical body assemblies available for player drive.")
-            return
+        if not ActiveRagdollController.Start(character) then
+            warn("[MadWheel] Active on-foot ragdoll controller could not start for " .. player.Name)
         end
-        driveStates[player] = {bodies = bodies, direction = Vector3.zero, lastJump = 0}
     end
 
     humanoid.Died:Connect(function()
-        clearDriveState(player)
+        ActiveRagdollController.Stop(character)
         task.delay(RESPAWN_DELAY, function()
             if player.Parent == Players and player.Character == character then
                 character:Destroy()
@@ -240,6 +160,9 @@ local function onPlayerAdded(player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
-Players.PlayerRemoving:Connect(clearDriveState)
+Players.PlayerRemoving:Connect(function(player)
+    jumpTimes[player] = nil
+    if player.Character then ActiveRagdollController.Stop(player.Character) end
+end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 print("[MadWheel] Arena + AJU/legacy physics ragdoll + physical input drive ready.")
