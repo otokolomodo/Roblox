@@ -61,7 +61,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('Vector3.new(0, -distance, 0)', active)
         self.assertNotIn('if not state then return false end', active.split('function ActiveRagdollController.Jump', 1)[1].split('local function destroyLegDrive', 1)[0])
         self.assertIn('for _, part in ipairs(character:GetDescendants()) do', active)
-        self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 18, 0))', active)
+        self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 42, 0))', active)
         self.assertIn('seenAssemblies[assembly] = true', active)
 
     def test_drive_and_jump_are_distributed_across_physical_assemblies(self):
