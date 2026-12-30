@@ -4,6 +4,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
 local RagdollController = require(serverFolder:WaitForChild("RagdollController"))
 local AvatarRagdollFactory = require(serverFolder:WaitForChild("AvatarRagdollFactory"))
+local ActiveRagdollController = require(serverFolder:WaitForChild("ActiveRagdollController"))
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke")
 
 bridge.OnInvoke = function(action, payload, seed)
@@ -13,6 +14,14 @@ bridge.OnInvoke = function(action, payload, seed)
         return RagdollController.EnableRagdoll(payload)
     elseif action == "collapse" then
         return RagdollController.ApplySpawnCollapse(payload, seed)
+    elseif action == "activeStart" then
+        return ActiveRagdollController.Start(payload)
+    elseif action == "activeMove" then
+        return ActiveRagdollController.SetMoveDirection(payload, seed)
+    elseif action == "activeJump" then
+        return ActiveRagdollController.Jump(payload)
+    elseif action == "activeStop" then
+        return ActiveRagdollController.Stop(payload, seed)
     end
     error("Unknown physics test bridge action: " .. tostring(action))
 end
