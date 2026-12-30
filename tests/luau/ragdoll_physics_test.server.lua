@@ -448,10 +448,12 @@ local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLo
 local activeLegForce = activeRig:GetAttribute("MadWheelLegPropulsionForce") or 0
 local activeFootDriveForce = activeRig:GetAttribute("MadWheelFootDriveForce") or 0
 local activeGroundedFeet = activeRig:GetAttribute("MadWheelFootGroundedCount") or 0
+local activePlantedFeet = activeRig:GetAttribute("MadWheelPlantedFeet") or 0
+local activeStepCount = activeRig:GetAttribute("MadWheelFootStepCount") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d speed=%.2f",
-    activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePelvisSpeed))
+print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d plantedFeet=%d steps=%d speed=%.2f",
+    activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePlantedFeet, activeStepCount, activePelvisSpeed))
 expect(activeFootDriveForce > 0, "No foot-ground traction force was applied during movement")
 expect(activeGroundedFeet > 0, "No physical foot registered ground contact during movement")
 expect(activeLegForce  >= 400, "Grounded feet are not configured to supply locomotion force")
