@@ -28,8 +28,8 @@ local FOOT_SERVO_FORCE = 18000
 local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 5.5
 local FOOT_SERVO_RESPONSE = 38
-local HEAD_DAMPING_RESPONSIVENESS = 3.5
-local HEAD_DAMPING_TORQUE = 2600
+local HEAD_DAMPING_RESPONSIVENESS = 4.5
+local HEAD_DAMPING_TORQUE = 4200
 local TORSO_UPRIGHT_RESPONSIVENESS = 6
 local TORSO_UPRIGHT_TORQUE = 18000
 
@@ -133,6 +133,9 @@ local function updateFootSteps(state, now)
             foot.stepAlpha = alpha
             local arc = math.sin(alpha * math.pi) * STEP_LIFT
             foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
+            local floorY = foot.groundY or 0
+            local lift = foot.part.Position.Y - foot.part.Size.Y * 0.5 - floorY
+            state.maxObservedFootLift = math.max(state.maxObservedFootLift or 0, lift)
             if alpha >= 1 then
                 foot.align.Position = foot.finish
                 foot.align.Enabled = true
@@ -332,6 +335,7 @@ function ActiveRagdollController.Start(character)
         nextStep = os.clock() + 0.15,
         stepCount = 0,
         stepImpulseCount = 0,
+        maxObservedFootLift = 0,
         totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
@@ -409,8 +413,9 @@ function ActiveRagdollController.Start(character)
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
-            local angle = leg.segment == "Upper" and math.rad(16) or math.rad(42)
-            leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle, 0, 0)
+            local angle = leg.segment == "Upper" and math.rad(24) or math.rad(58)
+            local flexMultiplier = leg.segment == "Lower" and 1.65 or 1
+            leg.align.CFrame = headingFrame * CFrame.Angles(-swing * angle * flexMultiplier, 0, 0)
         end
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
@@ -418,13 +423,14 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelStepImpulseCount", state.stepImpulseCount)
         character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
+        character:SetAttribute("MadWheelMaxObservedFootLift", state.maxObservedFootLift)
         character:SetAttribute("MadWheelLeftFootGroundName", state.feet[1].groundName or "none")
         character:SetAttribute("MadWheelRightFootGroundName", state.feet[2].groundName or "none")
         character:SetAttribute("MadWheelLeftFootGroundY", state.feet[1].groundY or -999)
         character:SetAttribute("MadWheelRightFootGroundY", state.feet[2].groundY or -999)
         character:SetAttribute("MadWheelPlantedFeet", (state.feet[1].planted and 1 or 0) + (state.feet[2].planted and 1 or 0))
-        local torsoLean = upperTorso and math.deg(math.acos(math.clamp(
-            upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1))) or 0
+        local torsoLean = upperTorso and math.deg(math.asin(math.clamp(
+            -upperTorso.CFrame.LookVector:Dot(Vector3.yAxis), -1, 1))) or 0
         character:SetAttribute("MadWheelTorsoLean", math.rad(torsoLean))
         character:SetAttribute("MadWheelTorsoForwardLeanDegrees", torsoLean)
         character:SetAttribute("MadWheelHeadAngularSpeed", head and head.AssemblyAngularVelocity.Magnitude or 0)
