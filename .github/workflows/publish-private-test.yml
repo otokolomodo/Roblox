@@ -1,4 +1,4 @@
-name: Publish MadWheel private gameplay test
+name: Validate MadWheel candidate (no publish)
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  publish-private-test:
+  validate-candidate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout candidate
@@ -29,4 +29,4 @@ jobs:
           mkdir -p build
           rojo build default.project.json --output build/roblox-game.rbxlx
           test -s build/roblox-game.rbxlx
-      # This workflow is validation-only. Publishing requires a separate explicit action.
+      # Validation/build only. This workflow never uploads a Roblox place version.
