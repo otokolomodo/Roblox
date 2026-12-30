@@ -435,6 +435,10 @@ expect(uprightDot > 0.8,
     "Active ragdoll failed to hold its torso in a near-upright standing orientation")
 expect(activeRig:GetAttribute("MadWheelLegPropulsionForce") == 600,
     "Grounded physical foot drives are not configured as the locomotion force source")
+local leftHipDrive = activeRig:FindFirstChild("MW_LeftUpperHipDrive", true)
+local rightHipDrive = activeRig:FindFirstChild("MW_RightUpperHipDrive", true)
+expect(leftHipDrive and rightHipDrive,
+    "Physical hip muscle drives are missing from the upper legs")
 local leftFootDrive = activeRig:FindFirstChild("MW_LeftFootGroundPush", true)
 local rightFootDrive = activeRig:FindFirstChild("MW_RightFootGroundPush", true)
 expect(leftFootDrive and rightFootDrive,
@@ -453,6 +457,7 @@ local activeMoveDistance = (Vector3.new(activeLowerTorso.Position.X, 0, activeLo
     - Vector3.new(activeStartPosition.X, 0, activeStartPosition.Z)).Magnitude
 local activeLegForce = activeRig:GetAttribute("MadWheelLegPropulsionForce") or 0
 local activeFootDriveForce = activeRig:GetAttribute("MadWheelFootDriveForce") or 0
+local activeHipDriveForce = activeRig:GetAttribute("MadWheelHipDriveForce") or 0
 local activeGroundedFeet = activeRig:GetAttribute("MadWheelFootGroundedCount") or 0
 local activePlantedFeet = activeRig:GetAttribute("MadWheelPlantedFeet") or 0
 local activeStepCount = activeRig:GetAttribute("MadWheelFootStepCount") or 0
@@ -462,8 +467,8 @@ local leftGroundY = activeRig:GetAttribute("MadWheelLeftFootGroundY") or -999
 local rightGroundY = activeRig:GetAttribute("MadWheelRightFootGroundY") or -999
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
-print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f applied=%.1f groundedFeet=%d plantedFeet=%d steps=%d speed=%.2f surfaces=%s/%.2f,%s/%.2f",
-    activeMoveDistance, activeLegForce, activeFootDriveForce, activeGroundedFeet, activePlantedFeet, activeStepCount,
+print(string.format("[PHYSICS TEST] Leg-driven locomotion: distance=%.2f configured=%.1f footApplied=%.1f hipApplied=%.1f groundedFeet=%d plantedFeet=%d steps=%d speed=%.2f surfaces=%s/%.2f,%s/%.2f",
+    activeMoveDistance, activeLegForce, activeFootDriveForce, activeHipDriveForce, activeGroundedFeet, activePlantedFeet, activeStepCount,
     activePelvisSpeed, leftGroundName, leftGroundY, rightGroundName, rightGroundY))
 expect(activeLegForce  >= 600, "Grounded feet are not configured to supply locomotion force")
 expect(activeMoveDistance > 0.2,
