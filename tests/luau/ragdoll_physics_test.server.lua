@@ -460,19 +460,26 @@ local activeStarted = ragdollBridge:Invoke("activeStart", activeRig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(activeRig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
-local activeDrive, leftHipMotor, rightHipMotor, leftKneeMotor, rightKneeMotor = nil, nil, nil, nil, nil
+local activeDriveCount = 0
+local leftHipMotor, rightHipMotor, leftKneeMotor, rightKneeMotor = nil, nil, nil, nil
+local leftShoulderConstraint = nil
 for _, item in ipairs(activeRig:GetDescendants()) do
-    if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
+    if item:IsA("VectorForce") and item.Name == "MW_ActiveBodyDrive" then activeDriveCount += 1 end
     if item:IsA("AnimationConstraint") then
         if item.Name == "LeftHip" then leftHipMotor = item end
         if item.Name == "RightHip" then rightHipMotor = item end
         if item.Name == "LeftKnee" then leftKneeMotor = item end
         if item.Name == "RightKnee" then rightKneeMotor = item end
+        if item.Name == "LeftShoulder" then leftShoulderConstraint = item end
     end
 end
-expect(activeDrive ~= nil, "Active pelvis drive was not created")
+expect(activeDriveCount >= 6, "Active drive was not distributed across body assemblies")
 expect(leftHipMotor and rightHipMotor and leftKneeMotor and rightKneeMotor,
     "Active gait could not locate AJU hip and knee motors")
+expect(leftHipMotor.Enabled and rightHipMotor.Enabled and leftKneeMotor.Enabled and rightKneeMotor.Enabled,
+    "Active gait did not enable the lower-body physical joint controllers")
+expect(leftShoulderConstraint and not leftShoulderConstraint.Enabled,
+    "Active gait must leave the arms fully passive")
 local footGuideCount = 0
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("AlignPosition") and item.Name == "MW_ActiveFootStepGuide" then footGuideCount += 1 end
@@ -493,7 +500,7 @@ local leftHipAngle = leftHipMotor.Transform.UpVector.Z
 local rightHipAngle = rightHipMotor.Transform.UpVector.Z
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f hipAngles=%.2f/%.2f",
     activeMoveDistance, activeDriveForce, activePelvisSpeed, leftHipAngle, rightHipAngle))
-expect(activeDriveForce > 0, "Active controller applied no pelvis drive force")
+expect(activeDriveForce > 0, "Active controller applied no distributed body drive force")
 expect(activeMoveDistance > 0.2,
     "Production active controller did not translate the ragdoll under player movement input")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
@@ -570,6 +577,8 @@ expect(activeRig:GetAttribute("MadWheelRagdollMode") == "passive",
     "Stopping active control did not restore passive mode")
 expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
+expect(not leftHipMotor.Enabled and not rightHipMotor.Enabled,
+    "Stopping active control did not release lower-body joint drives")
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
         or item.Name == "MW_ActiveFootStepGuide" then
