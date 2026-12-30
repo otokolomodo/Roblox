@@ -83,8 +83,22 @@ function RagdollController.EnableRagdoll(character)
             joint.MaxTorque = 0
         end
 
-        -- Do not change AJU body CanCollide, CollisionGroup, Massless, or socket
-        -- settings. The stock avatar's NoCollisionConstraints are authored as a set.
+        -- Enable world collision on every physical body segment. AJU's built-in
+        -- NoCollisionConstraints still suppress unwanted self-collisions.
+        for _, object in ipairs(character:GetDescendants()) do
+            if object:IsA("BasePart") then
+                local accessory = object:FindFirstAncestorOfClass("Accessory")
+                object.CollisionGroup = "Default"
+                if accessory or object == root then
+                    object.CanCollide = false
+                    object.CanTouch = false
+                else
+                    object.CanCollide = true
+                    object.CanTouch = true
+                    collidableBodyPartCount += 1
+                end
+            end
+        end
     else
         -- Legacy Motor6D fallback for rigs that do not use AJU.
         for _, object in ipairs(character:GetDescendants()) do
