@@ -9,7 +9,7 @@ local ARENA_RADIUS = 100
 local ARENA_THICKNESS = 4
 local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
-local SPAWN_HEIGHT = 6.5
+local SPAWN_HEIGHT = 4.0
 local RESPAWN_DELAY = 4
 
 Players.CharacterAutoLoads = false
