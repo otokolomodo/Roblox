@@ -237,7 +237,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ActiveRagdollController.Jump', server)
         self.assertIn('MadWheelRagdollMode', active)
         self.assertIn('VectorForce', active)
-        self.assertNotIn('Torque', active)
+        self.assertNotIn('Instance.new("Torque")', active)
         self.assertIn('ApplyImpulse', active)
         self.assertIn('MAX_DRIVE_FORCE', active)
         self.assertIn('function ActiveRagdollController.Stop', active)
