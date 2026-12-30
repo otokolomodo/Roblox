@@ -108,6 +108,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         for name in ("Neck", "Waist", "RootJoint", "Shoulder", "Hip", "Elbow", "Knee"):
             self.assertIn(name, source)
 
+    def test_arena_has_an_explicit_noncollidable_spawn_point(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('Instance.new("SpawnLocation")', server)
+        self.assertIn('spawnPoint.Name = "MadWheelSpawnPoint"', server)
+        self.assertIn('spawnPoint.CanCollide = false', server)
+        self.assertIn('spawnPoint.Enabled = false', server)
+        self.assertIn('local SPAWN_HEIGHT = 6.5', server)
+        self.assertIn('arenaFloor.CanTouch = false', server)
+
     def test_spawn_requires_a_real_raycast_hit_on_the_arena_floor(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)', server)
@@ -167,6 +176,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_RagdollFootCollider', source)
         self.assertIn('Instance.new("WeldConstraint")', source)
         self.assertIn('addFootCollider(character, foot)', source)
+        self.assertIn('math.max(foot.Size.Y * 1.1, 0.45)', source)
+        self.assertIn('CFrame.new(0, -0.03, 0)', source)
         self.assertLess(source.index('addFootCollider(character, foot)'), source.index('local collidableBodyPartCount = 0'))
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
