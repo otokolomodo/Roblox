@@ -28,8 +28,11 @@ local FOOT_SERVO_FORCE = 26000
 local STEP_IMPULSE_SPEED = 1.25
 local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
-local TORSO_SWAY_RESPONSIVENESS = 6
-local TORSO_SWAY_TORQUE = 28000
+local TORSO_SPRING_STIFFNESS = 2200
+local TORSO_SPRING_DAMPING = 260
+local TORSO_MAX_SPRING_TORQUE = 4200
+local TORSO_ACCEL_LEAN_SCALE = 0.055
+local TORSO_MAX_LEAN = math.rad(24)
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -189,20 +192,17 @@ local function updateFootSteps(state, now)
     end
 end
 
-local function createSoftBodyStabilizer(part, name, responsiveness, torque)
+local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
-    local align = Instance.new("AlignOrientation")
-    align.Name = name
-    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
-    align.Attachment0 = attachment
-    align.RigidityEnabled = false
-    align.Responsiveness = responsiveness
-    align.MaxTorque = torque
-    align.MaxAngularVelocity = 7
-    align.CFrame = CFrame.identity
-    align.Parent = part
-    return {part = part, attachment = attachment, align = align}
+    local spring = Instance.new("VectorTorque")
+    spring.Name = name
+    spring.Attachment0 = attachment
+    spring.RelativeTo = Enum.ActuatorRelativeTo.World
+    spring.ApplyAtCenterOfMass = true
+    spring.Torque = Vector3.zero
+    spring.Parent = part
+    return {part = part, attachment = attachment, spring = spring}
 end
 
 local function createPelvisController(character, pelvis)
@@ -313,12 +313,12 @@ function ActiveRagdollController.Start(character)
     local upperTorso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
     local head = character:FindFirstChild("Head")
     local torsoStabilizer = createSoftBodyStabilizer(
-        upperTorso, "MW_SoftTorsoSway", TORSO_SWAY_RESPONSIVENESS, TORSO_SWAY_TORQUE)
+        upperTorso, "MW_SoftTorsoSway")
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     controller.heading.CFrame = initialHeadingFrame
     controller.orientation.CFrame = initialHeadingFrame
-    if torsoStabilizer then torsoStabilizer.align.CFrame = initialHeadingFrame end
+    if torsoStabilizer then torsoStabilizer.spring.Torque = Vector3.zero end
     local state = {
         character = character,
         pelvis = pelvis,
@@ -345,6 +345,7 @@ function ActiveRagdollController.Start(character)
         gaitEpoch = os.clock(),
         maxTorsoSwayDegrees = 0,
         lastGroundedAt = os.clock(),
+        previousHorizontalVelocity = Vector3.zero,
         totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
@@ -358,7 +359,7 @@ function ActiveRagdollController.Start(character)
                 leg.attachment:Destroy()
             end
         end
-        if torsoStabilizer then torsoStabilizer.align:Destroy(); torsoStabilizer.attachment:Destroy() end
+        if torsoStabilizer then torsoStabilizer.spring:Destroy(); torsoStabilizer.attachment:Destroy() end
         controller.orientation:Destroy(); controller.heading:Destroy()
         controller.tether:Destroy(); controller.attachment:Destroy(); controller.capsule:Destroy()
         return false
@@ -413,26 +414,33 @@ function ActiveRagdollController.Start(character)
         if isGrounded(character, root) then state.lastGroundedAt = now end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+        local safeDelta = math.max(math.min(deltaTime, 0.05), 1 / 240)
+        local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
+        state.previousHorizontalVelocity = horizontal
 
-        -- Keep the torso facing its original heading. Input direction controls
-        -- foot placement, so pulling the stick down produces backward steps.
+        -- The pelvis follows the walking controller, but the upper torso is a
+        -- physical spring: acceleration throws it opposite travel; braking
+        -- throws it forward. When acceleration ends, spring torque returns it
+        -- toward a slightly forward-leaning neutral pose with damped overshoot.
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
-        -- Gait phase and travel direction continuously move the balance target.
-        -- The pelvis/torso stay compliant; head and arms remain fully passive.
-        local gaitRate = 2 * math.pi / 0.76
-        local gaitPhase = (now - state.gaitEpoch) * gaitRate
-        local travelSign = state.direction.Magnitude > 0.08
-            and (state.direction:Dot(facing) >= 0 and 1 or -1) or 0
-        local movingSway = state.direction.Magnitude > 0.08 and 1 or 0.22
-        local pitchSway = -travelSign * 0.035 * movingSway
-            + math.sin(gaitPhase) * 0.075 * movingSway
-        local rollSway = math.sin(gaitPhase + math.pi * 0.5) * 0.07 * movingSway
-        local balanceFrame = headingFrame * CFrame.Angles(pitchSway, 0, rollSway)
         controller.heading.CFrame = headingFrame
-        controller.orientation.CFrame = balanceFrame
-        if state.torsoStabilizer then
-            state.torsoStabilizer.align.CFrame = balanceFrame
+        controller.orientation.CFrame = headingFrame
+        if state.torsoStabilizer and upperTorso then
+            local relative = headingFrame:ToObjectSpace(upperTorso.CFrame.Rotation)
+            local currentPitch = select(1, relative:ToOrientation())
+            local accelerationAlongFacing = horizontalAcceleration:Dot(facing)
+            local targetPitch = math.clamp(
+                -accelerationAlongFacing * TORSO_ACCEL_LEAN_SCALE,
+                -TORSO_MAX_LEAN, TORSO_MAX_LEAN)
+            local springError = targetPitch - currentPitch
+            local pitchAngularVelocity = upperTorso.AssemblyAngularVelocity:Dot(facing:Cross(Vector3.yAxis).Unit)
+            local springTorque = math.clamp(
+                springError * TORSO_SPRING_STIFFNESS
+                    - pitchAngularVelocity * TORSO_SPRING_DAMPING,
+                -TORSO_MAX_SPRING_TORQUE, TORSO_MAX_SPRING_TORQUE)
+            state.torsoStabilizer.spring.Torque =
+                facing:Cross(Vector3.yAxis).Unit * springTorque
         end
         if upperTorso then
             local upDot = math.clamp(upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1)
@@ -469,6 +477,7 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelTorsoLean", math.rad(torsoLean))
         character:SetAttribute("MadWheelTorsoSwayPeakDegrees", state.maxTorsoSwayDegrees)
         character:SetAttribute("MadWheelTorsoForwardLeanDegrees", torsoLean)
+        character:SetAttribute("MadWheelTorsoSpringTorque", state.torsoStabilizer and state.torsoStabilizer.spring.Torque.Magnitude or 0)
         character:SetAttribute("MadWheelHeadAngularSpeed", head and head.AssemblyAngularVelocity.Magnitude or 0)
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
     end)
@@ -536,7 +545,7 @@ function ActiveRagdollController.Stop(character, nextMode)
             end
             for _, stabilizer in ipairs({state.torsoStabilizer}) do
                 if stabilizer then
-                    stabilizer.align:Destroy()
+                    stabilizer.spring:Destroy()
                     stabilizer.attachment:Destroy()
                 end
             end
