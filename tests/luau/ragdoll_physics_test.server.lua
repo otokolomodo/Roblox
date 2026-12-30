@@ -357,8 +357,13 @@ for _, item in ipairs(activeRig:GetDescendants()) do
     if item:IsA("Torque") and item.Name == "MW_ActiveRightingTorque" then activeRighting = item end
 end
 expect(activeDrive ~= nil, "Active pelvis VectorForce was not created")
-expect(activeDriveCount >= 5, "Active controller did not distribute locomotion across physical body assemblies")
+expect(activeDriveCount == 0, "Active controller still applies locomotion force to non-pelvis body assemblies")
 expect(activeBalance ~= nil, "Weak active balance AlignOrientation was not created")
+local footGuideCount = 0
+for _, item in ipairs(activeRig:GetDescendants()) do
+    if item:IsA("AlignPosition") and item.Name == "MW_ActiveFootStepGuide" then footGuideCount += 1 end
+end
+expect(footGuideCount == 2, "Active gait did not create two physical foot step guides")
 expect(activeWobble ~= nil, "Active balance disturbance Torque was not created")
 expect(activeRighting ~= nil, "Active physical righting Torque was not created")
 
@@ -384,7 +389,7 @@ expect(activePelvisHeight > 2.2,
 expect(activeMoveDistance > 0.75,
     "Production active controller did not translate the ragdoll under player movement input")
 expect(activeStepCount > 0,
-    "Production active controller did not produce any grounded alternating foot impulses")
+    "Production active controller did not produce any alternating planted foot steps")
 
 -- The production controller must not attach locomotion forces to either arm.
 local activeArmNames = {
@@ -449,6 +454,7 @@ expect(activeRig:GetAttribute("MadWheelRagdoll") == true,
     "Stopping active control unexpectedly removed the physical ragdoll")
 for _, item in ipairs(activeRig:GetDescendants()) do
     if item.Name == "MW_ActivePelvisDrive" or item.Name == "MW_ActiveBodyDrive"
+        or item.Name == "MW_ActiveFootStepGuide"
         or item.Name == "MW_ActiveImperfectBalance"
         or item.Name == "MW_ActiveBalanceWobble" or item.Name == "MW_ActiveRightingTorque" then
         error("[PHYSICS TEST FAILED] Active actuator survived Stop(): " .. item.Name)
