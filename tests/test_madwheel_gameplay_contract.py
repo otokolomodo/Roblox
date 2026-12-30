@@ -114,7 +114,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('spawnPoint.Name = "MadWheelSpawnPoint"', server)
         self.assertIn('spawnPoint.CanCollide = false', server)
         self.assertIn('spawnPoint.Enabled = false', server)
-        self.assertIn('local SPAWN_HEIGHT = 6.5', server)
+        self.assertIn('local SPAWN_HEIGHT = 4.0', server)
         self.assertIn('arenaFloor.CanTouch = false', server)
 
     def test_spawn_point_is_noncollidable_and_floor_is_the_only_ground_contact(self):
@@ -123,7 +123,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('spawnPoint.Name = "MadWheelSpawnPoint"', server)
         self.assertIn('spawnPoint.CanCollide = false', server)
         self.assertIn('spawnPoint.Enabled = false', server)
-        self.assertIn('local SPAWN_HEIGHT = 6.5', server)
+        self.assertIn('local SPAWN_HEIGHT = 4.0', server)
         self.assertIn('arenaFloor.CanTouch = false', server)
 
     def test_spawn_requires_a_real_raycast_hit_on_the_arena_floor(self):
