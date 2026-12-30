@@ -124,6 +124,9 @@ end
 print(string.format("[PHYSICS TEST] Non-ragdoll R15 collision control lowest point: %.2f", controlMinY))
 expect(controlMinY > -0.5, "Non-ragdoll R15 collision control also fell through the floor")
 controlRig:Destroy()
+-- Use the production arena floor for ragdoll contact; do not leave a second
+-- coplanar test floor underneath it, which creates duplicate solver contacts.
+floor:Destroy()
 
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
@@ -424,7 +427,6 @@ print(string.format("[PHYSICS TEST PASS] AJU=%d Motor6D=%d activeSockets=%d coll
     animationCount, motorCount, activeSockets, physicalParts, armResponse, legResponse, headResponse))
 
 rig:Destroy()
-floor:Destroy()
 return {
     passed = true,
     animationConstraints = animationCount,
