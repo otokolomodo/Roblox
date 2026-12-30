@@ -1,1 +1,1 @@
-Publish approved MadWheel candidate Version 102 for private Roblox Android gameplay testing.
+Publish approved MadWheel candidate containing the active-ragdoll joint-solver fix (validated physics candidate Version 105) for private Roblox Android gameplay testing.
