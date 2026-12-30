@@ -376,8 +376,8 @@ local activeDriveForce = activeRig:GetAttribute("MadWheelActiveDriveForce") or 0
 local activePelvisSpeed = Vector3.new(activeLowerTorso.AssemblyLinearVelocity.X, 0,
     activeLowerTorso.AssemblyLinearVelocity.Z).Magnitude
 local hipTargetSeparation = (leftHipMotor.Transform.Position - rightHipMotor.Transform.Position).Magnitude
-local leftHipAngle = select(2, leftHipMotor.Transform:ToAxisAngle())
-local rightHipAngle = select(2, rightHipMotor.Transform:ToAxisAngle())
+local leftHipAngle = leftHipMotor.Transform.UpVector.Z
+local rightHipAngle = rightHipMotor.Transform.UpVector.Z
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f hipAngles=%.2f/%.2f",
     activeMoveDistance, activeDriveForce, activePelvisSpeed, leftHipAngle, rightHipAngle))
 expect(activeDriveForce > 0, "Active controller applied no pelvis drive force")
