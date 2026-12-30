@@ -1,6 +1,8 @@
 -- Physical ragdoll support for both legacy Motor6D rigs and Avatar Joint Upgrade rigs.
 -- AJU avatars already contain BallSocketConstraints; their AnimationConstraints must be
 -- switched from kinematic animation to force-free physical simulation.
+local RunService = game:GetService("RunService")
+
 local RagdollController = {}
 
 local function addFootContactCollider(character, foot)
@@ -249,6 +251,24 @@ function RagdollController.EnableRagdoll(character)
     humanoid.EvaluateStateMachine = false
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+
+    -- Humanoid/AJU setup can reapply default non-colliding limb flags during
+    -- the same spawn step. Reassert world collision after the physics state
+    -- transition, before advertising the ragdoll as ready.
+    RunService.Heartbeat:Wait()
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BasePart") then
+            local accessory = object:FindFirstAncestorOfClass("Accessory")
+            if accessory then
+                object.CanCollide = false
+                object.CanTouch = false
+            else
+                object.CollisionGroup = "Default"
+                object.CanCollide = object ~= root
+                object.CanTouch = true
+            end
+        end
+    end
     character:SetAttribute("MadWheelFootContactColliderCount", footColliderCount)
     character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
     character:SetAttribute("MadWheelCollidableBodyPartCount", collidableBodyPartCount)
