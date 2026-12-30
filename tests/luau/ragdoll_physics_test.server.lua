@@ -320,7 +320,7 @@ expect(collapseAngularSpeed > 0.5, "Spawn-collapse impulse did not put the ragdo
 -- Exercise the actual production active-on-foot controller in Roblox Engine.
 -- Reposition and settle the ragdoll over the test floor before starting the
 -- controller so ground probes and alternating foot impulses are measurable.
-rig:PivotTo(CFrame.new(0, 8, 35))
+rig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
 for _, bodyPart in ipairs(rig:GetDescendants()) do
     if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
         bodyPart.AssemblyLinearVelocity = Vector3.zero
@@ -333,6 +333,13 @@ local activeStarted = ragdollBridge:Invoke("activeStart", rig)
 expect(activeStarted == true, "Production active-ragdoll controller refused a valid ragdoll")
 expect(rig:GetAttribute("MadWheelRagdollMode") == "active",
     "Active ragdoll mode attribute was not set")
+local recoveryStartDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+task.wait(1.5)
+local recoveryEndDot = lowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
+    recoveryStartDot, recoveryEndDot))
+expect(recoveryEndDot > recoveryStartDot + 0.08,
+    "Active balance controller did not improve torso upright alignment after a deliberate tip")
 local activeDrive, activeBalance, activeWobble = nil, nil, nil
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("VectorForce") and item.Name == "MW_ActivePelvisDrive" then activeDrive = item end
@@ -366,6 +373,8 @@ local activeStopped = ragdollBridge:Invoke("activeStop", rig, "passive")
 expect(activeStopped == true, "Active controller did not stop cleanly")
 expect(rig:GetAttribute("MadWheelRagdollMode") == "passive",
     "Stopping active control did not restore passive mode")
+expect(rig:GetAttribute("MadWheelRagdoll") == true,
+    "Stopping active control unexpectedly removed the physical ragdoll")
 for _, item in ipairs(rig:GetDescendants()) do
     if item.Name == "MW_ActivePelvisDrive"
         or item.Name == "MW_ActiveImperfectBalance"
