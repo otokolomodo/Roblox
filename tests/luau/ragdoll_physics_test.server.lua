@@ -137,7 +137,7 @@ expect(productionFloor and productionFloor:IsA("BasePart") and productionFloor.C
     "Production ArenaCollisionFloor is missing or non-collidable")
 print(string.format("[PHYSICS TEST] Production arena floor: size=%s up=%s topY=%.2f",
     tostring(productionFloor.Size), tostring(productionFloor.CFrame.UpVector),
-    productionFloor.Position.Y + productionFloor.Size.X * 0.5))
+    productionFloor.Position.Y + productionFloor.Size.Y * 0.5))
 local arenaProbe = Instance.new("Part")
 arenaProbe.Name = "ProductionArenaCollisionProbe"
 arenaProbe.Anchored = false
@@ -153,7 +153,7 @@ expect(arenaProbeBottom > -0.5,
     "A normal collidable part fell through the production ArenaCollisionFloor")
 arenaProbe:Destroy()
 
--- Use the real production ArenaFloor for the full ragdoll physics test.
+-- Use the real production ArenaCollisionFloor for the full ragdoll physics test.
 
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
