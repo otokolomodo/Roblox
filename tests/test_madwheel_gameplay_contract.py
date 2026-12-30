@@ -345,7 +345,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
-        self.assertIn('foot.align.Enabled = false', active.split('if alpha >= 1 then', 1)[1].split('end', 1)[0])
+        self.assertIn('foot.landingPending = true', active)
+        self.assertIn('elseif foot.initialPlanting and isFootGrounded', active)
+        self.assertIn('foot.align.Enabled = false', active)
 
 if __name__ == "__main__":
     unittest.main()
