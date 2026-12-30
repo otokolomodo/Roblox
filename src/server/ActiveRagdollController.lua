@@ -216,43 +216,38 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
 end
 
 function ActiveRagdollController.Jump(character)
-    local state = activeStates[character]
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    print(string.format("[MadWheel] Jump entry: state=%s parent=%s health=%.1f",
-        tostring(state ~= nil), tostring(character and character.Parent ~= nil),
-        humanoid and humanoid.Health or -1))
-    if not state then return false end
+    if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
+        return false
+    end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then return false end
 
-    -- A ragdoll can be lying on its side with the pelvis well above the floor.
-    -- Use the same physical foot probes as gait/stance instead of pelvis-only
-    -- grounding, then fall back to the pelvis for belly/back contact.
-    local leftGrounded = footGrounded(state, state.leftFoot)
-    local rightGrounded = footGrounded(state, state.rightFoot)
-    local grounded = leftGrounded or rightGrounded
+    local state = activeStates[character]
+    local leftFoot = state and state.leftFoot or character:FindFirstChild("LeftFoot")
+    local rightFoot = state and state.rightFoot or character:FindFirstChild("RightFoot")
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    local bodyGroundedPart = nil
+
+    local function isNearGround(part, distance)
+        return part and workspace:Raycast(part.Position, Vector3.new(0, -distance, 0), params) ~= nil
+    end
+
+    -- A collapsed body may have both feet raised while its torso, hand, or
+    -- shoulder is on the floor. Jump from any actual body contact, not only
+    -- from a controller cache or the pelvis.
+    local grounded = isNearGround(leftFoot, 2.5) or isNearGround(rightFoot, 2.5)
     if not grounded then
-        -- A collapsed character may have both feet raised while its torso,
-        -- hand, or shoulder is in contact with the floor. Treat any physical
-        -- body segment close to the ground as a valid ragdoll jump contact.
         for _, part in ipairs(character:GetDescendants()) do
             if part:IsA("BasePart") and part.CanCollide
                 and not part:FindFirstAncestorOfClass("Accessory") then
-                if workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params) then
+                if isNearGround(part, 2.5) then
                     grounded = true
-                    bodyGroundedPart = part.Name
                     break
                 end
             end
         end
     end
-    local pelvisHit = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params)
-    if not grounded then grounded = pelvisHit ~= nil end
-    print(string.format("[MadWheel] Jump ground: left=%s right=%s body=%s pelvisY=%.2f pelvisHit=%s",
-        tostring(leftGrounded), tostring(rightGrounded), tostring(bodyGroundedPart),
-        state.pelvis.Position.Y, tostring(pelvisHit ~= nil)))
     if not grounded then return false end
 
     -- AJU BallSocket joints create multiple physical assemblies. Distribute the
