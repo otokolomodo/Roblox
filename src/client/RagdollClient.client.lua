@@ -109,10 +109,13 @@ local function getLocalMoveVector()
         -- Screen Y grows downward; invert it to obtain forward/back movement.
         return Vector3.new(touchVector.X, 0, touchVector.Y)
     end
-    local x = (keysDown[Enum.KeyCode.D] or keysDown[Enum.KeyCode.Right] and 1 or 0)
-        - (keysDown[Enum.KeyCode.A] or keysDown[Enum.KeyCode.Left] and 1 or 0)
-    local z = (keysDown[Enum.KeyCode.S] or keysDown[Enum.KeyCode.Down] and 1 or 0)
-        - (keysDown[Enum.KeyCode.W] or keysDown[Enum.KeyCode.Up] and 1 or 0)
+    local function pressed(first, second)
+        return (keysDown[first] and 1 or 0) + (keysDown[second] and 1 or 0) > 0
+    end
+    local x = (pressed(Enum.KeyCode.D, Enum.KeyCode.Right) and 1 or 0)
+        - (pressed(Enum.KeyCode.A, Enum.KeyCode.Left) and 1 or 0)
+    local z = (pressed(Enum.KeyCode.S, Enum.KeyCode.Down) and 1 or 0)
+        - (pressed(Enum.KeyCode.W, Enum.KeyCode.Up) and 1 or 0)
     local direction = Vector3.new(x, 0, z)
     return direction.Magnitude > 1 and direction.Unit or direction
 end
