@@ -196,7 +196,12 @@ for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") and item.Name == "MW_RagdollFootCollider" then
         footColliderCount += 1
         expect(item.Shape == Enum.PartType.Ball, "Foot contact collider must be rounded to avoid snagging")
-        expect(item.CanCollide and item.Massless and not item.CanTouch, "Foot contact collider has unsafe collision settings")
+        print(string.format("[PHYSICS TEST] FOOT COLLIDER %s collide=%s massless=%s touch=%s shape=%s",
+            item:GetFullName(), tostring(item.CanCollide), tostring(item.Massless),
+            tostring(item.CanTouch), tostring(item.Shape)))
+        expect(item.CanCollide, "Foot contact collider is not collidable")
+        expect(item.Massless, "Foot contact collider is not massless")
+        expect(not item.CanTouch, "Foot contact collider unexpectedly has touch enabled")
     end
     if item:IsA("BasePart") and item ~= root and item.Name ~= "MW_RagdollFootCollider"
         and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
