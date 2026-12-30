@@ -16,7 +16,7 @@ local STEP_INTERVAL = 0.42
 
 local function flatUnit(vector)
     local flat = Vector3.new(vector.X, 0, vector.Z)
-    if flat.Magnitude < 0.001 then return Vector3.zero end
+    if flat.Magnitude < 0.001 then return Vector3.new(0, 0, -1) end
     return flat.Unit
 end
 
