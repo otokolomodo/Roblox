@@ -243,6 +243,8 @@ print("[PHYSICS TEST] Humanoid state after activation: " .. tostring(stateAfterA
 expect(humanoid.PlatformStand == false,
     "AJU ragdoll must not use PlatformStand")
 expect(not humanoid:GetStateEnabled(Enum.HumanoidStateType.GettingUp), "GettingUp remained enabled")
+expect(humanoid.EvaluateStateMachine == false,
+    "Humanoid state machine must be disabled after ragdoll activation")
 for part in pairs(initialCollisionFlags) do
     local accessory = part:FindFirstAncestorOfClass("Accessory")
     if part == root or accessory then
