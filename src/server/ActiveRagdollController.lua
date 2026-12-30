@@ -8,8 +8,8 @@ local activeStates = {}
 
 local TETHER_RESPONSIVENESS = 7
 local TETHER_MAX_FORCE = 24000
-local UPRIGHT_RESPONSIVENESS = 9
-local UPRIGHT_MAX_TORQUE = 76000
+local UPRIGHT_RESPONSIVENESS = 16
+local UPRIGHT_MAX_TORQUE = 180000
 
 local function makeAttachment(parent, name, cframe)
     local attachment = Instance.new("Attachment")
@@ -181,7 +181,7 @@ local function createPelvisController(character, pelvis)
     orientation.RigidityEnabled = false
     orientation.Responsiveness = UPRIGHT_RESPONSIVENESS
     orientation.MaxTorque = UPRIGHT_MAX_TORQUE
-    orientation.MaxAngularVelocity = 7
+    orientation.MaxAngularVelocity = 12
     orientation.Parent = pelvis
 
     local heading = Instance.new("AlignOrientation")
