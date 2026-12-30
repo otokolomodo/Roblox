@@ -171,7 +171,7 @@ description:Destroy()
 expect(rig ~= nil, "Roblox Engine failed to generate an R15 test character")
 rig.Name = "MadWheelPhysicsTestRig"
 rig.Parent = Workspace
-rig:PivotTo(CFrame.new(0, 8, 0))
+rig:PivotTo(CFrame.new(0, 4.5, 0))
 
 local humanoid = rig:FindFirstChildOfClass("Humanoid")
 local root = rig:FindFirstChild("HumanoidRootPart")
