@@ -222,10 +222,13 @@ function ActiveRagdollController.Jump(character)
     -- A ragdoll can be lying on its side with the pelvis well above the floor.
     -- Use the same physical foot probes as gait/stance instead of pelvis-only
     -- grounding, then fall back to the pelvis for belly/back contact.
-    local grounded = footGrounded(state, state.leftFoot) or footGrounded(state, state.rightFoot)
+    local leftGrounded = footGrounded(state, state.leftFoot)
+    local rightGrounded = footGrounded(state, state.rightFoot)
+    local grounded = leftGrounded or rightGrounded
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
+    local bodyGroundedPart = nil
     if not grounded then
         -- A collapsed character may have both feet raised while its torso,
         -- hand, or shoulder is in contact with the floor. Treat any physical
@@ -235,14 +238,17 @@ function ActiveRagdollController.Jump(character)
                 and not part:FindFirstAncestorOfClass("Accessory") then
                 if workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params) then
                     grounded = true
+                    bodyGroundedPart = part.Name
                     break
                 end
             end
         end
     end
-    if not grounded then
-        grounded = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params) ~= nil
-    end
+    local pelvisHit = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params)
+    if not grounded then grounded = pelvisHit ~= nil end
+    print(string.format("[MadWheel] Jump ground: left=%s right=%s body=%s pelvisY=%.2f pelvisHit=%s",
+        tostring(leftGrounded), tostring(rightGrounded), tostring(bodyGroundedPart),
+        state.pelvis.Position.Y, tostring(pelvisHit ~= nil)))
     if not grounded then return false end
 
     -- AJU BallSocket joints create multiple physical assemblies. Distribute the
