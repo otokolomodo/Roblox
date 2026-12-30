@@ -10,8 +10,12 @@ local WALK_SPEED = 4.0
 local DRIVE_RESPONSE = 5.0
 local MAX_DRIVE_FORCE = 2500
 local GAIT_FREQUENCY = 1.65
-local MAX_LEG_ACCELERATION = 22
-local MAX_LEG_LIFT_ACCELERATION = 17
+local MAX_LEG_ACCELERATION = 10
+local MAX_LEG_LIFT_ACCELERATION = 5
+local HIP_SWING_ANGLE = math.rad(24)
+local KNEE_FLEX_ANGLE = math.rad(34)
+local JOINT_ANGULAR_STRENGTH = 28
+local JOINT_MAX_TORQUE = 1800
 
 local function makeForce(part, name)
     if not part or not part:IsA("BasePart") then return nil, nil end
@@ -38,16 +42,50 @@ local function addLegDrive(character, side)
     return { part = part, force = force, attachment = attachment }
 end
 
-local function updateLegDrive(leg, phase, direction)
-    if not leg or not leg.part.Parent then return end
-    -- Alternating half-cycles swing each thigh forward; the opposite leg
-    -- receives the opposite phase. No foot target, pose constraint, or weld.
-    local stride = math.sin(phase)
-    local swingLift = math.max(0, stride)
-    local mass = leg.part.AssemblyMass
-    local horizontal = direction * (stride * mass * MAX_LEG_ACCELERATION)
-    local vertical = Vector3.new(0, swingLift * mass * MAX_LEG_LIFT_ACCELERATION, 0)
-    leg.force.Force = horizontal + vertical
+local function indexActiveJoints(character)
+    local joints = {}
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("AnimationConstraint") then
+            joints[object.Name] = object
+        end
+    end
+    return joints
+end
+
+local function setJointTarget(joint, transform, strength)
+    if not joint then return end
+    joint.IsKinematic = false
+    joint.Transform = transform
+    joint.AngularStrength = strength
+    joint.AngularDamping = 5
+    joint.MaxTorque = JOINT_MAX_TORQUE
+    joint.MaxForce = 0
+end
+
+local function updateLegDrive(state, phase)
+    local left = math.sin(phase)
+    local right = math.sin(phase + math.pi)
+    local leftSwing = math.max(0, left)
+    local rightSwing = math.max(0, right)
+
+    setJointTarget(state.joints.LeftHip, CFrame.Angles(left * HIP_SWING_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.RightHip, CFrame.Angles(right * HIP_SWING_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.LeftKnee, CFrame.Angles(leftSwing * KNEE_FLEX_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
+    setJointTarget(state.joints.RightKnee, CFrame.Angles(rightSwing * KNEE_FLEX_ANGLE, 0, 0), JOINT_ANGULAR_STRENGTH)
+
+    local sway = math.sin(phase * 0.5) * math.rad(5)
+    setJointTarget(state.joints.Waist, CFrame.Angles(0, 0, -sway), JOINT_ANGULAR_STRENGTH * 0.45)
+
+    if state.leftLeg and state.leftLeg.part.Parent then
+        local mass = state.leftLeg.part.AssemblyMass
+        state.leftLeg.force.Force = state.direction * (left * mass * MAX_LEG_ACCELERATION)
+            + Vector3.new(0, leftSwing * mass * MAX_LEG_LIFT_ACCELERATION, 0)
+    end
+    if state.rightLeg and state.rightLeg.part.Parent then
+        local mass = state.rightLeg.part.AssemblyMass
+        state.rightLeg.force.Force = state.direction * (right * mass * MAX_LEG_ACCELERATION)
+            + Vector3.new(0, rightSwing * mass * MAX_LEG_LIFT_ACCELERATION, 0)
+    end
 end
 
 function ActiveRagdollController.Start(character)
@@ -75,6 +113,7 @@ function ActiveRagdollController.Start(character)
         drive = drive,
         leftLeg = leftLeg,
         rightLeg = rightLeg,
+        joints = indexActiveJoints(character),
         direction = Vector3.zero,
         gaitPhase = 0,
     }
@@ -102,11 +141,15 @@ function ActiveRagdollController.Start(character)
 
         if state.direction.Magnitude > 0.08 then
             state.gaitPhase = (state.gaitPhase + dt * GAIT_FREQUENCY * math.pi * 2) % (math.pi * 2)
-            updateLegDrive(leftLeg, state.gaitPhase, state.direction)
-            updateLegDrive(rightLeg, state.gaitPhase + math.pi, state.direction)
+            updateLegDrive(state, state.gaitPhase)
         else
             if leftLeg then leftLeg.force.Force = Vector3.zero end
             if rightLeg then rightLeg.force.Force = Vector3.zero end
+            for _, joint in pairs(state.joints) do
+                joint.Transform = CFrame.identity
+                joint.MaxTorque = 0
+                joint.AngularStrength = 0
+            end
         end
         character:SetAttribute("MadWheelActiveDriveForce", force.Magnitude)
     end)
