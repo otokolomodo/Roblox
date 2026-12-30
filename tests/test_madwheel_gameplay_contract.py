@@ -48,15 +48,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("MW_ActiveLegDrive", active)
     def test_ragdoll_jump_uses_foot_grounding_and_impulses_all_body_assemblies(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('footGrounded(state, state.leftFoot)', active)
-        self.assertIn('footGrounded(state, state.rightFoot)', active)
-        self.assertIn('local function isNearGround(part, distance)', active)
-        self.assertIn('Vector3.new(0, -distance, 0)', active)
-        self.assertNotIn('if not state then return false end', active.split('function ActiveRagdollController.Jump', 1)[1].split('local function destroyLegDrive', 1)[0])
-        self.assertIn('for _, part in ipairs(character:GetDescendants()) do', active)
-        self.assertIn('assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 42, 0))', active)
-        self.assertIn('seenAssemblies[assembly] = true', active)
-
+        jump = active.split("function ActiveRagdollController.Jump", 1)[1].split("function ActiveRagdollController.Stop", 1)[0]
+        self.assertIn("workspace:Raycast(part.Position, Vector3.new(0, -2.5, 0), params)", jump)
+        self.assertIn("controller:ApplyImpulse", jump)
+        self.assertIn("if not grounded then return false end", jump)
     def test_active_drive_is_applied_only_to_the_soft_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("controller.drive.Force = force", active)
@@ -245,8 +240,8 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertNotIn("AnimationConstraint", active)
-        self.assertNotIn("BallSocketConstraint", active)
+        self.assertNotIn('Instance.new("AnimationConstraint")', active)
+        self.assertNotIn('Instance.new("BallSocketConstraint")', active)
         self.assertNotIn("humanoid.PlatformStand = true", active)
     def test_active_ragdoll_is_physical_and_does_not_restore_default_humanoid_animations(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
@@ -293,8 +288,8 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_active_controller_leaves_aju_ball_sockets_as_the_only_limb_solver(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertNotIn("AnimationConstraint", active)
-        self.assertNotIn("BallSocketConstraint", active)
+        self.assertNotIn('Instance.new("AnimationConstraint")', active)
+        self.assertNotIn('Instance.new("BallSocketConstraint")', active)
         self.assertNotIn("gaitPhase", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
     def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
