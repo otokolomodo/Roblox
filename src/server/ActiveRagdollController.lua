@@ -342,6 +342,7 @@ function ActiveRagdollController.Start(character)
         maxObservedFootLift = 0,
         gaitEpoch = os.clock(),
         maxTorsoSwayDegrees = 0,
+        lastGroundedAt = os.clock(),
         totalMass = 0,
     }
     if not state.feet[1] or not state.feet[2]
@@ -400,6 +401,9 @@ function ActiveRagdollController.Start(character)
         for _, foot in ipairs(state.feet) do
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
         end
+        -- Track the stable pelvis controller as well as individual soles. A
+        -- short coyote window prevents one missed foot ray from eating a jump.
+        if isGrounded(character, root) then state.lastGroundedAt = now end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
@@ -481,14 +485,17 @@ function ActiveRagdollController.Jump(character)
 
     -- A nearby arm or torso is not a valid jump surface. Require an actual
     -- foot sole near the arena deck so jump cannot fire while the whole rig is airborne.
-    local grounded = false
-    for _, foot in ipairs(state.feet) do
-        if isFootGrounded(character, foot.part) then
-            grounded = true
-            break
+    local now = os.clock()
+    local grounded = isGrounded(character, state.controller.capsule)
+    if not grounded then
+        for _, foot in ipairs(state.feet) do
+            if isFootGrounded(character, foot.part) then
+                grounded = true
+                break
+            end
         end
     end
-    if not grounded then return false end
+    if not grounded and now - (state.lastGroundedAt or 0) > 0.14 then return false end
 
     -- A stance foot must release before takeoff; otherwise its world-space
     -- planted servo cancels the pelvis jump impulse and pins the rig to the floor.
@@ -500,7 +507,8 @@ function ActiveRagdollController.Jump(character)
         foot.planted = false
     end
     local controller = state.controller.capsule
-    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 38, 0))
+    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 46, 0))
+    state.lastGroundedAt = 0
     return true
 end
 
