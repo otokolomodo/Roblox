@@ -328,6 +328,16 @@ class PhysicalRagdollTests(unittest.TestCase):
             self.assertNotIn("Publish candidate", source, name)
             self.assertNotIn("Publish tested candidate", source, name)
 
+    def test_active_ragdoll_keeps_loose_limbs_and_damps_excessive_head_wobble(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("local JOINT_ANGULAR_STRENGTH = 8", active)
+        self.assertIn("local JOINT_MAX_TORQUE = 550", active)
+        self.assertIn("local BALANCE_STRENGTH = 5", active)
+        self.assertIn("MW_ActiveHeadDamping", active)
+        self.assertIn("damping.Responsiveness = 2.5", active)
+        self.assertIn("state.headDamping.CFrame = state.torso.CFrame.Rotation", active)
+        self.assertIn("state.headDamping:Destroy()", active)
+
     def test_active_ragdoll_has_physical_upright_balance_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn('Instance.new("AlignOrientation")', active)
