@@ -20,14 +20,14 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.58
-local STEP_DURATION = 0.48
-local STEP_LENGTH = 2.4
-local STEP_LIFT = 1.5
-local FOOT_SERVO_FORCE = 30000
+local STEP_INTERVAL = 0.54
+local STEP_DURATION = 0.42
+local STEP_LENGTH = 2.25
+local STEP_LIFT = 1.2
+local FOOT_SERVO_FORCE = 26000
 local STEP_IMPULSE_SPEED = 0.9
 local WALK_SPEED_LIMIT = 5.5
-local FOOT_SERVO_RESPONSE = 48
+local FOOT_SERVO_RESPONSE = 42
 local HEAD_DAMPING_RESPONSIVENESS = 4.5
 local HEAD_DAMPING_TORQUE = 4200
 local TORSO_UPRIGHT_RESPONSIVENESS = 8
@@ -60,7 +60,7 @@ local function createFootActuator(character, foot, side)
     align.RigidityEnabled = false
     align.Responsiveness = FOOT_SERVO_RESPONSE
     align.MaxForce = FOOT_SERVO_FORCE
-    align.MaxVelocity = 48
+    align.MaxVelocity = 42
     align.Enabled = false
     align.Parent = foot
 
@@ -149,9 +149,10 @@ local function updateFootSteps(state, now)
                 state.stepCount += 1
             end
         elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
-            -- Release only after the sole physically contacts the collidable deck.
-            foot.align.Enabled = false
+            -- Keep the landed sole servo-planted for the full stance phase.
+            -- Releasing here made both feet free between swings, removing support.
             foot.initialPlanting = false
+            foot.planted = true
             if foot.landingPending then
                 foot.landingPending = false
                 if state.direction.Magnitude > 0.08 then
@@ -160,8 +161,7 @@ local function updateFootSteps(state, now)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
-                        -- Propulsion is emitted only when the swinging sole
-                        -- actually reaches the floor, never from joystick input alone.
+                        -- Propulsion is emitted only after the sole contacts the floor.
                         root:ApplyImpulse(state.direction.Unit * state.totalMass
                             * STEP_IMPULSE_SPEED * speedScale)
                         state.stepImpulseCount += 1
