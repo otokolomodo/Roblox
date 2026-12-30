@@ -181,14 +181,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('jointPart0 = attachment0.Parent', source)
         self.assertIn('jointPart1 = attachment1.Parent', source)
 
-    def test_ragdoll_uses_welded_foot_contact_colliders(self):
+    def test_ragdoll_uses_rounded_low_profile_foot_contact_colliders(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertNotIn('MW_RagdollFootCollider', source)
-        self.assertNotIn('Instance.new("WeldConstraint")', source)
-        self.assertNotIn('addFootCollider(character, foot)', source)
-        self.assertNotIn('foot.Size.Y * 1.1', source)
-        self.assertNotIn('CFrame.new(0, -0.03, 0)', source)
-        self.assertIn('local collidableBodyPartCount = 0', source)
+        self.assertIn('function addFootContactCollider(character, foot)', source)
+        self.assertIn('collider.Shape = Enum.PartType.Ball', source)
+        self.assertIn('collider.Size = Vector3.new(1.05, 0.42, 1.05)', source)
+        self.assertIn('collider.CanCollide = true', source)
+        self.assertIn('collider.CanTouch = false', source)
+        self.assertIn('collider.Massless = true', source)
+        self.assertIn('Instance.new("WeldConstraint")', source)
+        self.assertIn('MadWheelFootContactColliderCount', source)
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
@@ -276,8 +278,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("MW_ActiveImperfectBalance", active)
         self.assertIn("MW_ActiveLegDrive", active)
         self.assertIn("MAX_LEG_ACCELERATION", active)
-        self.assertNotIn("MW_RagdollFootCollider", ragdoll)
-        self.assertNotIn("addFootCollider(character, foot)", ragdoll)
+        self.assertIn("MW_RagdollFootCollider", ragdoll)
+        self.assertIn("collider.Shape = Enum.PartType.Ball", ragdoll)
         self.assertIn("local MAX_DRIVE_FORCE = 2500", active)
         self.assertIn("local WALK_SPEED = 4.0", active)
 

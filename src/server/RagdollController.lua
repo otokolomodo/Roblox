@@ -3,6 +3,34 @@
 -- switched from kinematic animation to force-free physical simulation.
 local RagdollController = {}
 
+local function addFootContactCollider(character, foot)
+    if not foot or not foot:IsA("BasePart") then return false end
+
+    -- A low-profile sphere supplements the thin R15 foot collision mesh.
+    -- Its rounded profile avoids the sharp edges that made the old box proxies snag.
+    local collider = Instance.new("Part")
+    collider.Name = "MW_RagdollFootCollider"
+    collider.Shape = Enum.PartType.Ball
+    collider.Size = Vector3.new(1.05, 0.42, 1.05)
+    collider.CFrame = foot.CFrame * CFrame.new(0, -0.12, 0)
+    collider.Transparency = 1
+    collider.Anchored = false
+    collider.CanCollide = true
+    collider.CanTouch = false
+    collider.CanQuery = false
+    collider.Massless = true
+    collider.CollisionGroup = "Default"
+    collider.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.65, 0.02, 1, 1)
+    collider.Parent = character
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "MW_RagdollFootColliderWeld"
+    weld.Part0 = foot
+    weld.Part1 = collider
+    weld.Parent = collider
+    return true
+end
+
 local function jointLimits(name)
     local n = name:gsub("%s+", "")
     if n == "Neck" then return 65, -80, 80 end
@@ -201,6 +229,14 @@ function RagdollController.EnableRagdoll(character)
         physicalJointCount += 1
     end
 
+    local footColliderCount = 0
+    for _, footName in ipairs({"LeftFoot", "RightFoot"}) do
+        local foot = character:FindFirstChild(footName)
+        if addFootContactCollider(character, foot) then
+            footColliderCount += 1
+        end
+    end
+
     -- Each BallSocket-connected body segment is its own physics assembly.
     -- Keep every segment server-owned so server-applied forces and collisions
     -- are authoritative and consistent.
@@ -213,6 +249,7 @@ function RagdollController.EnableRagdoll(character)
     humanoid.EvaluateStateMachine = false
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
     humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+    character:SetAttribute("MadWheelFootContactColliderCount", footColliderCount)
     character:SetAttribute("MadWheelPhysicalJointCount", physicalJointCount)
     character:SetAttribute("MadWheelCollidableBodyPartCount", collidableBodyPartCount)
     character:SetAttribute("MadWheelRagdoll", true)
