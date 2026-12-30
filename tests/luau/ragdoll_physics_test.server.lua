@@ -195,6 +195,25 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
 
+for _, joint in ipairs(rig:GetDescendants()) do
+    if joint:IsA("AnimationConstraint") then
+        local part0 = joint.Attachment0 and joint.Attachment0.Parent
+        local part1 = joint.Attachment1 and joint.Attachment1.Parent
+        local matched = false
+        for _, socket in ipairs(rig:GetDescendants()) do
+            if socket:IsA("BallSocketConstraint") and socket.Attachment0 and socket.Attachment1 then
+                local s0, s1 = socket.Attachment0.Parent, socket.Attachment1.Parent
+                if (s0 == part0 and s1 == part1) or (s0 == part1 and s1 == part0) then
+                    matched = true
+                    break
+                end
+            end
+        end
+        print(string.format("[PHYSICS TEST] AJU PAIR %s %s<->%s matched=%s",
+            joint.Name, part0 and part0.Name or "nil", part1 and part1.Name or "nil", tostring(matched)))
+    end
+end
+
 local initialCollisionFlags = {}
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") then
