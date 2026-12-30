@@ -218,12 +218,32 @@ end
 function ActiveRagdollController.Jump(character)
     local state = activeStates[character]
     if not state then return false end
-    local params = RaycastParams.new()
-    params.FilterType = Enum.RaycastFilterType.Exclude
-    params.FilterDescendantsInstances = {character}
-    local grounded = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params) ~= nil
+
+    -- A ragdoll can be lying on its side with the pelvis well above the floor.
+    -- Use the same physical foot probes as gait/stance instead of pelvis-only
+    -- grounding, then fall back to the pelvis for belly/back contact.
+    local grounded = footGrounded(state, state.leftFoot) or footGrounded(state, state.rightFoot)
+    if not grounded then
+        local params = RaycastParams.new()
+        params.FilterType = Enum.RaycastFilterType.Exclude
+        params.FilterDescendantsInstances = {character}
+        grounded = workspace:Raycast(state.pelvis.Position, Vector3.new(0, -5, 0), params) ~= nil
+    end
     if not grounded then return false end
-    state.pelvis:ApplyImpulse(Vector3.new(0, state.pelvis.AssemblyMass * 18, 0))
+
+    -- AJU BallSocket joints create multiple physical assemblies. Distribute the
+    -- jump impulse so the whole floppy body lifts together rather than only the pelvis.
+    local seenAssemblies = {}
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") and part.CanCollide
+            and not part:FindFirstAncestorOfClass("Accessory") then
+            local assembly = part.AssemblyRootPart or part
+            if not seenAssemblies[assembly] then
+                seenAssemblies[assembly] = true
+                assembly:ApplyImpulse(Vector3.new(0, assembly.AssemblyMass * 18, 0))
+            end
+        end
+    end
     return true
 end
 
