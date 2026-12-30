@@ -60,7 +60,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.planted = true", active)
         self.assertNotIn("controller.drive.Force", active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
-        self.assertIn('root:ApplyImpulse(state.direction.Unit * root.AssemblyMass', active)
+        self.assertIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
         self.assertNotIn("gaitPhase", active)
