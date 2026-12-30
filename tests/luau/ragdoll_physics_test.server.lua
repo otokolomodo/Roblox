@@ -192,43 +192,11 @@ for _, item in ipairs(rig:GetDescendants()) do
 end
 print(string.format("[PHYSICS TEST] Generated rig: AJU=%d Motor6D=%d BallSocket=%d", animationCount, motorCount, socketCount))
 
-for _, socket in ipairs(rig:GetDescendants()) do
-    if socket:IsA("BallSocketConstraint") then
-        local p0 = socket.Attachment0 and socket.Attachment0.Parent
-        local p1 = socket.Attachment1 and socket.Attachment1.Parent
-        print(string.format("[PHYSICS TEST] AJU SOCKET %s %s<->%s enabled=%s limits=%s upper=%.1f twist=%s lower=%.1f upperTwist=%.1f friction=%.1f",
-            socket.Name, p0 and p0.Name or "nil", p1 and p1.Name or "nil",
-            tostring(socket.Enabled), tostring(socket.LimitsEnabled), socket.UpperAngle,
-            tostring(socket.TwistLimitsEnabled), socket.TwistLowerAngle,
-            socket.TwistUpperAngle, socket.MaxFrictionTorque))
-    end
-end
-for _, joint in ipairs(rig:GetDescendants()) do
-    if joint:IsA("AnimationConstraint") then
-        local part0 = joint.Attachment0 and joint.Attachment0.Parent
-        local part1 = joint.Attachment1 and joint.Attachment1.Parent
-        local matched = false
-        for _, socket in ipairs(rig:GetDescendants()) do
-            if socket:IsA("BallSocketConstraint") and socket.Attachment0 and socket.Attachment1 then
-                local s0, s1 = socket.Attachment0.Parent, socket.Attachment1.Parent
-                if (s0 == part0 and s1 == part1) or (s0 == part1 and s1 == part0) then
-                    matched = true
-                    break
-                end
-            end
-        end
-        print(string.format("[PHYSICS TEST] AJU PAIR %s %s<->%s matched=%s",
-            joint.Name, part0 and part0.Name or "nil", part1 and part1.Name or "nil", tostring(matched)))
-    end
-end
 
 local initialCollisionFlags = {}
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") then
         initialCollisionFlags[item] = item.CanCollide
-        if item ~= root then
-            print(string.format("[PHYSICS TEST] PRE-RAGDOLL COLLISION %s=%s", item.Name, tostring(item.CanCollide)))
-        end
     end
 end
 
@@ -256,13 +224,6 @@ for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BallSocketConstraint") and item.Enabled then activeSockets += 1 end
     if item:IsA("BasePart") and item.Name == "MW_RagdollFootCollider" then
         footColliderCount += 1
-        expect(item.Shape == Enum.PartType.Ball, "Foot contact collider must be rounded to avoid snagging")
-        print(string.format("[PHYSICS TEST] FOOT COLLIDER %s collide=%s massless=%s touch=%s shape=%s",
-            item:GetFullName(), tostring(item.CanCollide), tostring(item.Massless),
-            tostring(item.CanTouch), tostring(item.Shape)))
-        expect(item.CanCollide, "Foot contact collider is not collidable")
-        expect(item.Massless, "Foot contact collider is not massless")
-        expect(not item.CanTouch, "Foot contact collider unexpectedly has touch enabled")
     end
     if item:IsA("BasePart") and item ~= root
         and not item:FindFirstAncestorOfClass("Accessory") and item.CanCollide then
@@ -278,13 +239,6 @@ for _, item in ipairs(rig:GetDescendants()) do
     end
 end
 print(string.format("[PHYSICS TEST] Body part counts: activeSockets=%d physicalParts=%d footColliders=%d", activeSockets, physicalParts, footColliderCount))
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("BasePart") then
-        print(string.format("[PHYSICS TEST] PART %s CanCollide=%s root=%s accessory=%s massless=%s",
-            item.Name, tostring(item.CanCollide), tostring(item == root),
-            tostring(item:FindFirstAncestorOfClass("Accessory") ~= nil), tostring(item.Massless)))
-    end
-end
 expect(activeSockets >= 6, "Too few active BallSocketConstraints: " .. activeSockets)
 for _, socket in ipairs(rig:GetDescendants()) do
     if socket:IsA("BallSocketConstraint") and socket.Enabled then
@@ -319,18 +273,6 @@ expect(footColliderCount == 0, "AJU ragdoll must not add custom foot collision p
 -- Let the rig settle from the same low spawn height used by production.
 -- Check floor contact before applying artificial limb impulses.
 task.wait(1.8)
-for _, item in ipairs(rig:GetDescendants()) do
-    if item:IsA("BasePart") and item ~= root
-        and not item:FindFirstAncestorOfClass("Accessory") then
-        local touching = {}
-        for _, other in ipairs(item:GetTouchingParts()) do
-            table.insert(touching, other.Name)
-        end
-        print(string.format("[PHYSICS TEST] LANDED PART %s y=%.2f collide=%s group=%s touching=%s",
-            item.Name, item.Position.Y, tostring(item.CanCollide), item.CollisionGroup,
-            table.concat(touching, ",")))
-    end
-end
 local minY = math.huge
 for _, item in ipairs(rig:GetDescendants()) do
     if item:IsA("BasePart") and item.CanCollide
@@ -537,9 +479,6 @@ end
 print(string.format("[PHYSICS TEST] Idle leg drive force: %.2f", idleLegForce))
 expect(idleLegForce < 0.01,
     "Active ragdoll kept applying leg drive after movement input returned to zero")
-print(string.format("[PHYSICS TEST] Active rig after idle: parent=%s health=%.1f mode=%s",
-    tostring(activeRig.Parent ~= nil), activeHumanoid.Health,
-    tostring(activeRig:GetAttribute("MadWheelRagdollMode"))))
 task.wait(0.5)
 local activeGroundParams = RaycastParams.new()
 activeGroundParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -554,8 +493,6 @@ for _, part in ipairs(activeRig:GetDescendants()) do
         end
     end
 end
-print(string.format("[PHYSICS TEST] Active rig ground probe: part=%s lowerTorsoY=%.2f",
-    tostring(activeGroundedPart), activeLowerTorso.Position.Y))
 expect(activeGroundedPart ~= nil, "Active ragdoll test rig was not grounded before jump probe")
 
 local jumpStartY = activeLowerTorso.Position.Y
