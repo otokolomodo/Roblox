@@ -67,7 +67,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
-        self.assertNotIn("gaitPhase", active)
+        self.assertIn("gaitPhase", active)
+        self.assertIn("MW_SoftTorsoSway", active)
+        self.assertIn("TORSO_SWAY_TORQUE = 9000", active)
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
@@ -272,7 +274,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertIn("TETHER_RESPONSIVENESS = 7", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 5", active)
         self.assertNotIn("MW_ActiveFootStepGuide", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
