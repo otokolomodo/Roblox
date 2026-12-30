@@ -514,7 +514,7 @@ end
 local footTravel = math.max((leftFoot.Position - leftFootStart).Magnitude,
     (rightFoot.Position - rightFootStart).Magnitude)
 print(string.format("[PHYSICS TEST] Active on-foot drive: distance=%.2f force=%.1f speed=%.2f footTravel=%.2f leftServo=%s rightServo=%s",
-    activeMoveDistance, activeDriveForce, activePelvisSpeed, footTravel,
+    activeMoveDistance, activeLegForce, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
 expect(activeLegForce >= 6000, "Active controller applied no physical foot force")
 expect(activeMoveDistance > 0.2,
