@@ -168,7 +168,7 @@ local function updateFootSteps(state, now)
                         -- friction transfers the reaction through the articulated leg;
                         -- never accelerate the pelvis directly (that caused foot drag).
                         foot.part:ApplyImpulse(-state.direction.Unit * foot.part.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale)
+                            * STEP_IMPULSE_SPEED * speedScale * 0.08)
                         state.stepImpulseCount += 1
                     end
                 end
@@ -425,9 +425,9 @@ function ActiveRagdollController.Start(character)
         local travelSign = state.direction.Magnitude > 0.08
             and (state.direction:Dot(facing) >= 0 and 1 or -1) or 0
         local movingSway = state.direction.Magnitude > 0.08 and 1 or 0.22
-        local pitchSway = -travelSign * 0.10 * movingSway
-            + math.sin(gaitPhase) * 0.13 * movingSway
-        local rollSway = math.sin(gaitPhase + math.pi * 0.5) * 0.11 * movingSway
+        local pitchSway = -travelSign * 0.035 * movingSway
+            + math.sin(gaitPhase) * 0.075 * movingSway
+        local rollSway = math.sin(gaitPhase + math.pi * 0.5) * 0.07 * movingSway
         local balanceFrame = headingFrame * CFrame.Angles(pitchSway, 0, rollSway)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = balanceFrame
