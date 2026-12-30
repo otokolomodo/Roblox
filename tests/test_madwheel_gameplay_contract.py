@@ -59,7 +59,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.align.Position = foot.finish", active)
         self.assertIn("foot.planted = true", active)
         self.assertNotIn("controller.drive.Force", active)
-        self.assertNotIn('Instance.new("VectorForce")', active)
+        self.assertIn('drive.Name = "MW_" .. side .. "FootGroundPush"', active)
+        self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
         self.assertNotIn("gaitPhase", active)
     def test_server_owns_the_aju_root_assembly(self):
