@@ -99,6 +99,7 @@ function RagdollController.EnableRagdoll(character)
             joint.IsKinematic = false
             joint.MaxForce = 0
             joint.MaxTorque = 0
+            joint.Enabled = false
         end
 
         -- The stock AJU graph omits some cross-leg pairs. Their feet and
