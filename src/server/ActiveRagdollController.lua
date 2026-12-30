@@ -269,7 +269,7 @@ local function createPelvisController(character, pelvis)
     heading.Responsiveness = 12
     heading.MaxTorque = 90000
     heading.MaxAngularVelocity = 11
-    heading.CFrame = CFrame.lookAt(Vector3.zero, Vector3.new(0, 0, -1), Vector3.yAxis)
+    heading.CFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     heading.Parent = capsule
 
     return {
@@ -312,6 +312,10 @@ function ActiveRagdollController.Start(character)
     local headDamping = createSoftBodyStabilizer(
         head, "MW_SoftHeadDamping", HEAD_DAMPING_RESPONSIVENESS, HEAD_DAMPING_TORQUE)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
+    local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
+    controller.heading.CFrame = initialHeadingFrame
+    if torsoStabilizer then torsoStabilizer.align.CFrame = initialHeadingFrame end
+    if headDamping then headDamping.align.CFrame = initialHeadingFrame end
     local state = {
         character = character,
         pelvis = pelvis,
