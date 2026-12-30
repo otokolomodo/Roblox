@@ -372,23 +372,32 @@ print("[PHYSICS TEST] Active jump accepted while grounded: " .. tostring(activeJ
 expect(activeJumpAccepted == true,
     "Production active controller rejected jump despite a grounded foot probe")
 
--- Deliberately tip the active rig after locomotion and verify a measurable
--- physical balance-recovery attempt without restoring Humanoid animation.
-ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero)
-activeRig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
-for _, bodyPart in ipairs(activeRig:GetDescendants()) do
-    if bodyPart:IsA("BasePart") and not bodyPart.Anchored then
-        bodyPart.AssemblyLinearVelocity = Vector3.zero
-        bodyPart.AssemblyAngularVelocity = Vector3.zero
-    end
-end
-local recoveryStartDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+-- Verify balance recovery on a separate fresh rig so locomotion/jump
+-- impulses cannot contaminate the recovery measurement.
+local recoveryDescription = Instance.new("HumanoidDescription")
+local recoveryRig = Players:CreateHumanoidModelFromDescriptionAsync(
+    recoveryDescription, Enum.HumanoidRigType.R15)
+recoveryDescription:Destroy()
+expect(recoveryRig ~= nil, "Roblox Engine failed to generate a recovery test rig")
+recoveryRig.Name = "MadWheelRecoveryPhysicsTestRig"
+recoveryRig.Parent = Workspace
+recoveryRig:PivotTo(CFrame.new(0, 8, 35) * CFrame.Angles(0, 0, math.rad(80)))
+local recoveryLowerTorso = recoveryRig:FindFirstChild("LowerTorso")
+expect(recoveryLowerTorso ~= nil, "Recovery test rig is missing LowerTorso")
+expect(ragdollBridge:Invoke("ragdoll", recoveryRig) == true,
+    "Production ragdoll conversion failed for the recovery test rig")
+local recoveryStarted = ragdollBridge:Invoke("activeStart", recoveryRig)
+expect(recoveryStarted == true, "Active balance controller refused the tipped recovery rig")
+local recoveryStartDot = recoveryLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 task.wait(1.5)
-local recoveryEndDot = activeLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
+local recoveryEndDot = recoveryLowerTorso.CFrame.UpVector:Dot(Vector3.yAxis)
 print(string.format("[PHYSICS TEST] Active balance recovery: upright dot %.3f -> %.3f",
     recoveryStartDot, recoveryEndDot))
 expect(recoveryEndDot > recoveryStartDot + 0.08,
     "Active balance controller did not improve torso upright alignment after a deliberate tip")
+expect(ragdollBridge:Invoke("activeStop", recoveryRig, "passive") == true,
+    "Recovery controller did not stop cleanly")
+recoveryRig:Destroy()
 
 local activeStopped = ragdollBridge:Invoke("activeStop", activeRig, "passive")
 expect(activeStopped == true, "Active controller did not stop cleanly")
