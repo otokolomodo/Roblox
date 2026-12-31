@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 40
-local TETHER_MAX_FORCE = 1200000
+local TETHER_RESPONSIVENESS = 60
+local TETHER_MAX_FORCE = 2000000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 
