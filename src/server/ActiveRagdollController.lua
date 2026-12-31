@@ -314,7 +314,6 @@ function ActiveRagdollController.Start(character)
     local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     controller.heading.CFrame = initialHeadingFrame
     controller.orientation.CFrame = initialHeadingFrame
-    if torsoStabilizer then torsoStabilizer.spring.CFrame = upperTorso.CFrame.Rotation end
     local state = {
         character = character,
         pelvis = pelvis,
