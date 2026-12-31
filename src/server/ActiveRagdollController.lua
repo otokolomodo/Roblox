@@ -347,6 +347,7 @@ function ActiveRagdollController.Start(character)
         stepImpulseCount = 0,
         maxObservedFootLift = 0,
         gaitEpoch = os.clock(),
+        leanStartTime = os.clock() + 0.75,
         maxTorsoSwayDegrees = 0,
         lastGroundedAt = os.clock(),
         previousHorizontalVelocity = Vector3.zero,
@@ -432,7 +433,8 @@ function ActiveRagdollController.Start(character)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer and upperTorso then
-            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
+            local accelerationLean = now >= state.leanStartTime
+                and -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE or Vector3.zero
             local neutralLean = -facing * math.tan(math.rad(7))
             -- A small opposing lean follows the commanded travel direction;
             -- acceleration and momentum add the true inertial component.
