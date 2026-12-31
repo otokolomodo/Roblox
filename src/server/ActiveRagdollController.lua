@@ -31,7 +31,7 @@ local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
-local TORSO_MAX_SPRING_TORQUE = 1200000
+local TORSO_MAX_SPRING_TORQUE = 240000
 local TORSO_ACCEL_LEAN_SCALE = 0.028
 local TORSO_MAX_LEAN = math.rad(36)
 local TORSO_HARD_LIMIT = math.rad(42)
@@ -199,7 +199,7 @@ local function createSoftBodyStabilizer(part, name)
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 40
+    spring.Responsiveness = 24
     spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
     spring.MaxAngularVelocity = 8
     spring.CFrame = part.CFrame.Rotation
