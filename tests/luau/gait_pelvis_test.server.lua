@@ -148,13 +148,13 @@ local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
 groundParams.FilterDescendantsInstances = {rig}
 local floorHit = Workspace:Raycast(lowerTorso.Position + Vector3.new(0, 5, 0),
-    Vector3.new(0, -12, 0), groundParams)
+    Vector3.new(0, -12, 0), probeParams)
 expect(floorHit ~= nil, "Could not measure pelvis height above the arena floor")
 local pelvisGroundHeight = lowerTorso.Position.Y - floorHit.Position.Y
 local leftFloor = Workspace:Raycast(leftFoot.Position + Vector3.new(0, 2, 0),
-    Vector3.new(0, -5, 0), groundParams)
+    Vector3.new(0, -5, 0), probeParams)
 local rightFloor = Workspace:Raycast(rightFoot.Position + Vector3.new(0, 2, 0),
-    Vector3.new(0, -5, 0), RaycastParams.new())
+    Vector3.new(0, -5, 0), probeParams)
 local leftClearance = leftFloor and (leftFoot.Position.Y - leftFoot.Size.Y * 0.5 - leftFloor.Position.Y) or math.huge
 local rightClearance = rightFloor and (rightFoot.Position.Y - rightFoot.Size.Y * 0.5 - rightFloor.Position.Y) or math.huge
 print(string.format("[GAIT POSTURE TEST] pelvisGroundHeight=%.2f leftFootClearance=%.2f rightFootClearance=%.2f",
