@@ -455,7 +455,17 @@ function ActiveRagdollController.Start(character)
             elseif observedTilt < 34 then
                 state.torsoStabilizer.spring.RigidityEnabled = false
             end
-            local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)
+            -- Build an explicit orthonormal basis so the desiredUp vector
+            -- retains its fore/aft component when facing follows travel direction.
+            local targetRight = facing:Cross(desiredUp)
+            if targetRight.Magnitude < 0.001 then
+                targetRight = Vector3.xAxis
+            else
+                targetRight = targetRight.Unit
+            end
+            local targetForward = desiredUp:Cross(targetRight).Unit
+            local targetFrame = CFrame.fromMatrix(
+                Vector3.zero, targetRight, desiredUp, -targetForward)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
         end
         for _, leg in ipairs(state.legs) do
