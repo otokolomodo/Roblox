@@ -301,7 +301,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('Instance.new("AnimationConstraint")', active)
         self.assertNotIn('Instance.new("BallSocketConstraint")', active)
         self.assertIn("MW_SoftTorsoSway", active)
-        self.assertIn("Instance.new(\"Torque\")", active)
+        self.assertIn('Instance.new("AlignOrientation")', active)
+        self.assertIn("spring.Responsiveness = 3.5", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
     def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
@@ -381,18 +382,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit', active)
         self.assertIn('local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)', active)
         self.assertIn('state.torsoStabilizer.spring.CFrame = targetFrame.Rotation', active)
-        self.assertIn('- tiltAngularVelocity * TORSO_SPRING_DAMPING', active)
-        self.assertIn('TORSO_HARD_LIMIT = math.rad(42)', active)
-        self.assertIn('TORSO_LIMIT_STIFFNESS = 45000', active)
-        self.assertIn('TORSO_LIMIT_DAMPING = 2200', active)
-        self.assertIn('if actualTilt > TORSO_HARD_LIMIT then', active)
-        self.assertIn('local excess = actualTilt - TORSO_HARD_LIMIT', active)
-        self.assertNotIn('local limitAxis = currentUp:Cross(Vector3.yAxis)', active)
-        self.assertIn('springTorque += limitTorque', active)
-        self.assertLess(
-            active.index('if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE'),
-            active.index('local limitTorque = limitAxis')
-        )
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
