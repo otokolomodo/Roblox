@@ -473,7 +473,7 @@ local bestPelvisFraction = 0
 local bestTargetError = math.huge
 local bestLateralSpan = 0
 local bestRearProjection, bestFrontProjection, bestPelvisProjection, bestTargetProjection = 0, 0, 0, 0
-for _ = 1, 14 do
+for _ = 1, 30 do
     task.wait(0.05)
     local leftProjection = gaitLeftFoot.Position:Dot(forwardAxis)
     local rightProjection = gaitRightFoot.Position:Dot(forwardAxis)
@@ -486,10 +486,11 @@ for _ = 1, 14 do
         local targetProjection = controllerAttachment.WorldPosition:Dot(forwardAxis)
         bestPelvisFraction = (pelvisProjection - rearProjection) / footSpan
         bestTargetError = math.abs(pelvisProjection - targetProjection)
-        bestLateralSpan = math.abs(gaitLeftFoot.Position.Z - gaitRightFoot.Position.Z)
         bestRearProjection, bestFrontProjection = rearProjection, frontProjection
         bestPelvisProjection, bestTargetProjection = pelvisProjection, targetProjection
     end
+    bestLateralSpan = math.max(bestLateralSpan,
+        math.abs(gaitLeftFoot.Position.Z - gaitRightFoot.Position.Z))
 end
 print(string.format("[PHYSICS TEST] Lateral stance width: %.2f studs", bestLateralSpan))
 print(string.format("[PHYSICS TEST] Pelvis foot-span position: fraction=%.3f target=0.400 span=%.2f pelvisX=%.2f rearX=%.2f frontX=%.2f",
