@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 25
-local TETHER_MAX_FORCE = 700000
+local TETHER_RESPONSIVENESS = 30
+local TETHER_MAX_FORCE = 800000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 
@@ -22,14 +22,14 @@ end
 
 local STEP_INTERVAL = 0.32
 local STEP_DURATION = 0.28
-local STEP_LENGTH = 3.5
+local STEP_LENGTH = 4.0
 local STEP_STANCE_WIDTH = 0.84
 local STEP_LIFT = 1.25
-local FOOT_SERVO_FORCE = 32000
+local FOOT_SERVO_FORCE = 48000
 local STEP_IMPULSE_SPEED = 5.0
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 12.5
-local FOOT_SERVO_RESPONSE = 36
+local FOOT_SERVO_RESPONSE = 44
 local HIP_STANCE_SPLAY = math.rad(12)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
@@ -287,7 +287,7 @@ local function createPelvisController(character, pelvis)
     tether.RigidityEnabled = false
     tether.Responsiveness = TETHER_RESPONSIVENESS
     tether.MaxForce = TETHER_MAX_FORCE
-    tether.MaxVelocity = 70
+    tether.MaxVelocity = 80
     tether.Parent = pelvis
 
     local orientation = Instance.new("AlignOrientation")
@@ -530,7 +530,7 @@ function ActiveRagdollController.Start(character)
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
-            local angle = leg.segment == "Upper" and math.rad(24) or math.rad(58)
+            local angle = leg.segment == "Upper" and math.rad(32) or math.rad(58)
             local flexMultiplier = leg.segment == "Lower" and 1.65 or 1
             local travelSign = state.direction.Magnitude > 0.08
                 and (state.direction:Dot(facing) >= 0 and 1 or -1) or 1
