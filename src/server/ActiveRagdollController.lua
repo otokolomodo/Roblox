@@ -456,7 +456,7 @@ function ActiveRagdollController.Start(character)
             -- This remains a torque-based physical correction, not a pose lock.
             local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
             if actualTilt > math.rad(30) then
-                local excess = actualTilt - TORSO_HARD_LIMIT
+                local excess = actualTilt - math.rad(30)
                 local limitTorque = currentUp:Cross(Vector3.yAxis)
                     * (TORSO_LIMIT_STIFFNESS * excess)
                     - tiltAngularVelocity * TORSO_LIMIT_DAMPING
