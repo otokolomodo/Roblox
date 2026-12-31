@@ -9,6 +9,8 @@ on:
       - "src/**"
       - "assets/**"
       - "tests/luau/rustudio_visual_probe.server.lua"
+      - "tests/luau/ragdoll_physics_test.server.lua"
+      - "tests/test_madwheel_gameplay_contract.py"
   workflow_dispatch:
 
 permissions:
