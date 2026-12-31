@@ -80,6 +80,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local targetRight = facing:Cross(desiredUp).Unit", active)
         self.assertIn("local targetBack = targetRight:Cross(desiredUp).Unit", active)
         self.assertIn("CFrame.fromMatrix(", active)
+        self.assertIn("upperTorso:ApplyAngularImpulse(", active)
+        self.assertIn("local tiltAxis = currentUp:Cross(desiredUp)", active)
         self.assertIn("math.tan(math.rad(18))", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
