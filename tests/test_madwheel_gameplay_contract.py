@@ -474,9 +474,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("weapon.Massless = false", combat)
         self.assertIn("weapon.CustomPhysicalProperties = PhysicalProperties.new", combat)
         self.assertIn("WEAPON_MASS_DENSITY", combat)
-        self.assertIn('DualSwords = {Density =', combat)
-        self.assertIn('DualAxes = {Density =', combat)
-        self.assertIn('Staff = {Density =', combat)
+        self.assertIn('DualSwords = 1.2', combat)
+        self.assertIn('DualAxes = 3.8', combat)
+        self.assertIn('Staff = 2.8', combat)
         self.assertNotIn("leftWeld.Part0 = left", combat)
         self.assertNotIn("leftWeld.Part1 = staff", combat)
 
