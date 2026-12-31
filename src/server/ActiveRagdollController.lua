@@ -20,15 +20,16 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.38
-local STEP_DURATION = 0.30
+local STEP_INTERVAL = 0.32
+local STEP_DURATION = 0.28
 local STEP_LENGTH = 2.55
+local STEP_STANCE_WIDTH = 0.84
 local STEP_LIFT = 1.25
-local FOOT_SERVO_FORCE = 26000
-local STEP_IMPULSE_SPEED = 3.5
+local FOOT_SERVO_FORCE = 32000
+local STEP_IMPULSE_SPEED = 4.5
 local TURN_RESPONSIVENESS = 5
-local WALK_SPEED_LIMIT = 8.5
-local FOOT_SERVO_RESPONSE = 32
+local WALK_SPEED_LIMIT = 11
+local FOOT_SERVO_RESPONSE = 36
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
 local TORSO_MAX_SPRING_TORQUE = 420000
@@ -104,7 +105,7 @@ local function beginFootStep(state, footState, now)
         or Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
     if direction.Magnitude < 0.01 then return end
     local side = footState.side == "Left" and -1 or 1
-    local lateral = direction:Cross(Vector3.yAxis) * side * 0.42
+    local lateral = direction:Cross(Vector3.yAxis) * side * STEP_STANCE_WIDTH
     local start = footState.part.Position
     local desired = root.Position + direction * STEP_LENGTH + lateral
     local hit = findGround(state.character, desired)
@@ -378,7 +379,7 @@ function ActiveRagdollController.Start(character)
     local initialRight = initialFacing.Unit:Cross(Vector3.yAxis).Unit
     for _, foot in ipairs(state.feet) do
         local side = foot.side == "Left" and -1 or 1
-        local stancePoint = controller.capsule.Position + initialFacing.Unit * 0.2 + initialRight * side * 0.42
+        local stancePoint = controller.capsule.Position + initialFacing.Unit * 0.2 + initialRight * side * STEP_STANCE_WIDTH
         local hit = findGround(character, stancePoint)
         local plantedPosition = hit
             and (hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5, 0))
