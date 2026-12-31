@@ -250,10 +250,10 @@ local function createPelvisController(character, pelvis)
     -- heading frame below that made this hidden support lie sideways and
     -- destabilize the ragdoll. Use an upright rounded-proxy block instead.
     capsule.Shape = Enum.PartType.Block
-    capsule.Size = Vector3.new(1.0, 1.6, 1.0)
+    capsule.Size = Vector3.new(1.0, 1.0, 1.0)
     capsule.Transparency = 1
     capsule.CastShadow = false
-    capsule.CanCollide = false
+    capsule.CanCollide = true
     capsule.CanTouch = false
     capsule.CanQuery = false
     capsule.CollisionGroup = "Default"
@@ -269,6 +269,7 @@ local function createPelvisController(character, pelvis)
     local standingHeight = upperLeg and lowerLeg and foot
         and (upperLeg.Size.Y + lowerLeg.Size.Y + foot.Size.Y * 0.5 + pelvis.Size.Y * 0.5 + 0.12)
         or 3.15
+    capsule.Size = Vector3.new(1.0, standingHeight * 2, 1.0)
     local controllerPosition = ground and (ground.Position + Vector3.new(0, standingHeight, 0)) or pelvis.Position
     capsule.CFrame = CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)
     capsule.Parent = character
