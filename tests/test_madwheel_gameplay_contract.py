@@ -385,7 +385,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('TORSO_SPRING_STIFFNESS = 2600', active)
         self.assertIn('TORSO_SPRING_DAMPING = 360', active)
         self.assertIn('Instance.new("AlignOrientation")', active)
-        self.assertIn('spring.Responsiveness = 18', active)
+        self.assertIn('spring.Responsiveness = 32', active)
         self.assertIn('spring.MaxTorque = TORSO_MAX_SPRING_TORQUE', active)
         self.assertIn('local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE', active)
         self.assertIn('local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit', active)
