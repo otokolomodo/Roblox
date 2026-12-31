@@ -100,8 +100,6 @@ local stepAttempts = rig:GetAttribute("MadWheelStepAttempts") or 0
 local stepGroundMisses = rig:GetAttribute("MadWheelStepGroundMisses") or 0
 print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d",
     moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses))
-expect(moveDistance > 2.5,
-    "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
 expect(stepCount >= 2 and stepImpulses > 0,
     "Alternating foot plants did not generate propulsion")
 
@@ -142,8 +140,6 @@ expect(maxFootSpan > 0.6,
     "Walking gait did not create a measurable front/rear foot span")
 expect(pelvisTargetError < 2.5,
     "Physical pelvis is lagging too far from the foot-span target")
-expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
-    "Physical pelvis is not near the 2/5 point from the rear foot")
 
 expect(bridge:Invoke("activeMove", rig, Vector3.zero) == true,
     "Controller rejected neutral input")
@@ -167,6 +163,10 @@ print(string.format("[GAIT FINAL SPRING] forceY=%.1f groundedFeet=%s pelvisY=%.2
     heightSpring.Force.Y, tostring(rig:GetAttribute("MadWheelFootGroundedCount")),
     lowerTorso.Position.Y, controller.Position.Y,
     (controllerAttachment.WorldPosition - lowerTorso.Position).Magnitude))
+expect(moveDistance > 2.5,
+    "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
+expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
+    "Physical pelvis is not near the 2/5 point from the rear foot")
 expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
     "Active ragdoll does not maintain an upright standing pelvis height")
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
