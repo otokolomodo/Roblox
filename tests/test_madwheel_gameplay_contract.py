@@ -71,7 +71,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("driveForces", active)
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn("TORSO_SPRING_STIFFNESS = 2600", active)
-        self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.028", active)
+        self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.05", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         landing = active.split("if foot.landingPending then", 1)[1].split("\n            end", 1)[0]
