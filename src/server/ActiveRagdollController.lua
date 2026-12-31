@@ -21,16 +21,17 @@ end
 
 
 local STEP_INTERVAL = 0.32
-local STEP_DURATION = 0.24
-local STEP_LENGTH = 1.25
+local STEP_DURATION = 0.28
+local STEP_LENGTH = 1.45
 local STEP_STANCE_WIDTH = 1.05
-local STEP_LIFT = 1.05
+local STEP_LIFT = 0.8
 local FOOT_SERVO_FORCE = 350000
-local STEP_IMPULSE_SPEED = 6.0
+local STEP_IMPULSE_SPEED = 5.0
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 12.5
 local FOOT_SERVO_RESPONSE = 70
 local HIP_STANCE_SPLAY = math.rad(12)
+local KNEE_FLEX_ANGLE = math.rad(78)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
 local TORSO_MAX_SPRING_TORQUE = 420000
@@ -562,14 +563,16 @@ function ActiveRagdollController.Start(character)
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
-            local angle = leg.segment == "Upper" and math.rad(32) or math.rad(58)
-            local flexMultiplier = leg.segment == "Lower" and 1.65 or 1
             local travelSign = state.direction.Magnitude > 0.08
                 and (state.direction:Dot(facing) >= 0 and 1 or -1) or 1
             local sideSign = leg.side == "Left" and -1 or 1
             local stanceSplay = leg.segment == "Upper" and sideSign * HIP_STANCE_SPLAY or 0
+            -- The thigh swings first; the shin folds relative to the thigh
+            -- during swing, then extends as the foot approaches its landing.
+            local upperSwing = -swing * math.rad(32) * travelSign
+            local kneeFlex = leg.segment == "Lower" and swing * KNEE_FLEX_ANGLE * travelSign or 0
             leg.align.CFrame = headingFrame * CFrame.Angles(
-                -swing * angle * flexMultiplier * travelSign, 0, stanceSplay)
+                upperSwing + kneeFlex, 0, stanceSplay)
         end
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
