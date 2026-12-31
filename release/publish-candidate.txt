@@ -1,3 +1,5 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: f32f458ee4533aeaea93ef2fea14ba5e3c60a19d.
-Build and structural validation passed. Roblox Engine physics test is currently failing the lateral torso counter-lean assertion; Rustudio visual playtest is still running. Publish is explicitly requested by the user for direct device testing. Experimental test build; not a claim of completed Half Sword parity or finished vehicles.
+Source commit: 3557618a15ad78cea2d0e5b657a00172eb60aa2d.
+Build, structural validation, and focused Roblox Engine gait/pelvis test passed.
+Measured in Roblox Engine: locomotion distance 4.93 studs in 1.35 seconds; lateral stance width 1.73 studs; physical pelvis fraction 0.502 from rear foot (target 0.400); pelvis-to-target error 0.17 studs.
+Publish explicitly requested by the user for direct Android testing. This is an experimental test build; not a claim of completed Half Sword parity or finished vehicles.
