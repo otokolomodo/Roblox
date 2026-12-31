@@ -167,10 +167,10 @@ local function updateFootSteps(state, now)
                         -- The planted foot's counter-impulse is deliberately smaller:
                         -- the pelvis must receive net forward momentum, not cancel itself.
                         pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 4.0)
+                            * STEP_IMPULSE_SPEED * speedScale * 2.0)
                         local root = state.controller.capsule
                         root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
+                            * STEP_IMPULSE_SPEED * speedScale * 4.0)
                         state.stepImpulseCount += 1
                     end
                 end
@@ -284,7 +284,7 @@ local function createPelvisController(character, pelvis)
     tether.Attachment0 = pelvisAttachment
     tether.Attachment1 = controllerAttachment
     tether.ApplyAtCenterOfMass = true
-    tether.RigidityEnabled = true
+    tether.RigidityEnabled = false
     tether.Responsiveness = TETHER_RESPONSIVENESS
     tether.MaxForce = TETHER_MAX_FORCE
     tether.MaxVelocity = 70
