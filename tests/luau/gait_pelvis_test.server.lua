@@ -62,8 +62,10 @@ local moveDistance = (Vector3.new(lowerTorso.Position.X, 0, lowerTorso.Position.
     - Vector3.new(startPosition.X, 0, startPosition.Z)).Magnitude
 local stepImpulses = rig:GetAttribute("MadWheelStepImpulseCount") or 0
 local stepCount = rig:GetAttribute("MadWheelFootStepCount") or 0
-print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d",
-    moveDistance, stepCount, stepImpulses))
+local stepAttempts = rig:GetAttribute("MadWheelStepAttempts") or 0
+local stepGroundMisses = rig:GetAttribute("MadWheelStepGroundMisses") or 0
+print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d",
+    moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses))
 expect(moveDistance > 2.5,
     "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
 expect(stepCount >= 2 and stepImpulses > 0,
