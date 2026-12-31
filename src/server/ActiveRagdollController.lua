@@ -193,6 +193,7 @@ end
 
 
 local PELVIS_FOOT_SPAN_FRACTION = 0.4
+local PELVIS_TRACKING_LEAD_TIME = 0.15
 
 local function updatePelvisTetherTarget(state)
     local leftFoot = state.feet[1] and state.feet[1].part
@@ -216,6 +217,12 @@ local function updatePelvisTetherTarget(state)
     -- the rear foot toward the front foot (closer to the rear foot).
     local spanTarget = rearFoot.Position:Lerp(
         frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
+    -- Counter the physical tether's forward momentum so the actual pelvis,
+    -- not merely its attachment target, stays at the rear-biased 2/5 point.
+    local forwardSpeed = math.max(state.pelvis.AssemblyLinearVelocity:Dot(travel), 0)
+    local trackingLead = math.clamp(
+        forwardSpeed * PELVIS_TRACKING_LEAD_TIME, 0, 1.0)
+    spanTarget -= travel * trackingLead
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
     state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)
