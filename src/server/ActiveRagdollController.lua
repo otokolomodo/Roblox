@@ -28,11 +28,14 @@ local FOOT_SERVO_FORCE = 26000
 local STEP_IMPULSE_SPEED = 1.25
 local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
-local TORSO_SPRING_STIFFNESS = 2200
-local TORSO_SPRING_DAMPING = 260
-local TORSO_MAX_SPRING_TORQUE = 4200
-local TORSO_ACCEL_LEAN_SCALE = 0.055
-local TORSO_MAX_LEAN = math.rad(24)
+local TORSO_SPRING_STIFFNESS = 2600
+local TORSO_SPRING_DAMPING = 360
+local TORSO_MAX_SPRING_TORQUE = 6200
+local TORSO_ACCEL_LEAN_SCALE = 0.028
+local TORSO_MAX_LEAN = math.rad(40)
+local TORSO_HARD_LIMIT = math.rad(42)
+local TORSO_LIMIT_STIFFNESS = 9000
+local TORSO_LIMIT_DAMPING = 520
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -444,6 +447,16 @@ function ActiveRagdollController.Start(character)
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
             local springTorque = currentUp:Cross(desiredUp) * TORSO_SPRING_STIFFNESS
                 - tiltAngularVelocity * TORSO_SPRING_DAMPING
+            -- Keep the physical torso inside the requested 40-45 degree envelope.
+            -- This is a soft emergency restoring torque, not a pose lock: the
+            -- torso remains free to sway in every horizontal direction below it.
+            local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
+            if actualTilt > TORSO_HARD_LIMIT then
+                local excess = actualTilt - TORSO_HARD_LIMIT
+                springTorque += currentUp:Cross(Vector3.yAxis)
+                    * (TORSO_LIMIT_STIFFNESS * excess)
+                    - tiltAngularVelocity * TORSO_LIMIT_DAMPING
+            end
             if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
                 springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
             end
