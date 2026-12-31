@@ -193,7 +193,7 @@ local function createSoftBodyStabilizer(part, name)
     local attachment = makeAttachment(part, name .. "Attachment")
     -- Apply a damped physical torque instead of an orientation servo. The
     -- controller permits a bounded lean while resisting accumulated roll.
-    local spring = Instance.new("VectorTorque")
+    local spring = Instance.new("Torque")
     spring.Name = name
     spring.Attachment0 = attachment
     spring.RelativeTo = Enum.ActuatorRelativeTo.World
