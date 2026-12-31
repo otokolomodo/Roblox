@@ -161,8 +161,13 @@ local function updateFootSteps(state, now)
                         local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
                         foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)
                         local pelvis = state.pelvis
+                        -- The planted foot's counter-impulse is deliberately smaller:
+                        -- the pelvis must receive net forward momentum, not cancel itself.
                         pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 0.8)
+                            * STEP_IMPULSE_SPEED * speedScale * 2.4)
+                        local root = state.controller.capsule
+                        root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
+                            * STEP_IMPULSE_SPEED * speedScale * 1.2)
                         state.stepImpulseCount += 1
                     end
                 end
