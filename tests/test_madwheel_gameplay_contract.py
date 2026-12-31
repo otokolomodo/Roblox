@@ -382,6 +382,11 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('TORSO_HARD_LIMIT = math.rad(42)', active)
         self.assertIn('TORSO_LIMIT_STIFFNESS = 9000', active)
         self.assertIn('currentUp:Cross(Vector3.yAxis)', active)
+        self.assertIn('springTorque += limitTorque', active)
+        self.assertLess(
+            active.index('if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE'),
+            active.index('local limitTorque = currentUp:Cross(Vector3.yAxis)')
+        )
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
