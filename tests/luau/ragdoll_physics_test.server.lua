@@ -611,8 +611,8 @@ print(string.format("[PHYSICS TEST] Active on-foot gait: distance=%.2f stepImpul
     activeMoveDistance, activeStepImpulseCount, activePelvisSpeed, footTravel,
     tostring(leftStepObserved), tostring(rightStepObserved)))
 expect(activeStepImpulseCount > 0, "Active controller produced no foot-plant propulsion impulse")
-expect(activeMoveDistance > 0.5,
-    "Leg-driven locomotion produced insufficient forward body displacement")
+expect(activeMoveDistance > 1.5,
+    "Leg-driven locomotion is too weak: forward body displacement must exceed 1.5 studs in 1.35 seconds")
 local activeHumanoid = activeRig:FindFirstChildOfClass("Humanoid")
 expect(activeHumanoid and activeHumanoid.Health > 0,
     "Active ragdoll Humanoid died during movement; neck/rig state was lost")
