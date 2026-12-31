@@ -432,47 +432,47 @@ function ActiveRagdollController.Start(character)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer and upperTorso then
-            -- Acceleration in ANY horizontal direction pushes the torso the
-            -- opposite way. This gives forward/back pitch and left/right roll
-            -- from the same physical spring, rather than a scripted gait pose.
+            -- Acceleration in ANY horizontal direction pushes the torso
+            -- toward the opposite lean. Build a world-space target from the
+            -- full horizontal acceleration vector so diagonal input is smooth.
             local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
+            local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
+            if accelerationLean.Magnitude > maxLeanSlope then
+                accelerationLean = accelerationLean.Unit * maxLeanSlope
+            end
+            local neutralLean = -facing * math.tan(math.rad(7))
+            local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
             local currentUp = upperTorso.CFrame.UpVector
             local angularVelocity = upperTorso.AssemblyAngularVelocity
             local tiltAngularVelocity = angularVelocity
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
-            -- Use the shortest-arc restoring axis. The cross product order is
-            -- deliberate: world-up crossed with current-up produces a torque
-            -- that rotates a tilted torso back toward vertical.
-            local restoringAxis = Vector3.yAxis:Cross(currentUp)
-            local tiltAngle = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
-            if restoringAxis.Magnitude < 0.05 and tiltAngle > math.rad(30) then
-                -- At the inverted singularity, choose a horizontal axis from
-                -- the torso's local right vector and keep it deterministic.
-                restoringAxis = upperTorso.CFrame.RightVector
-                restoringAxis = Vector3.new(restoringAxis.X, 0, restoringAxis.Z)
-                if restoringAxis.Magnitude < 0.05 then
-                    restoringAxis = Vector3.xAxis
-                else
-                    restoringAxis = restoringAxis.Unit
-                end
-            elseif restoringAxis.Magnitude >= 0.05 then
+            -- currentUp x desiredUp is the right-hand torque axis that
+            -- rotates the torso toward its target orientation.
+            local restoringAxis = currentUp:Cross(desiredUp)
+            local targetAngle = math.acos(math.clamp(currentUp:Dot(desiredUp), -1, 1))
+            if restoringAxis.Magnitude >= 0.001 then
                 restoringAxis = restoringAxis.Unit
+            else
+                restoringAxis = Vector3.zero
             end
-            local springTorque = restoringAxis * (TORSO_SPRING_STIFFNESS * tiltAngle)
+            local springTorque = restoringAxis * (TORSO_SPRING_STIFFNESS * targetAngle)
                 - tiltAngularVelocity * TORSO_SPRING_DAMPING
             if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
                 springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
             end
-            -- Emergency physical envelope: apply after the ordinary spring
-            -- clamp so the torso cannot accumulate enough angular momentum
-            -- to roll past the allowed sway range.
-            local actualTilt = tiltAngle
-            if actualTilt > math.rad(30) then
-                local excess = actualTilt - math.rad(30)
-                local limitTorque = restoringAxis
-                    * (TORSO_LIMIT_STIFFNESS * excess)
-                    - tiltAngularVelocity * TORSO_LIMIT_DAMPING
-                springTorque += limitTorque
+            -- Keep the physical torso inside the requested 42-degree
+            -- envelope even when an impact injects excess angular momentum.
+            local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
+            if actualTilt > TORSO_HARD_LIMIT then
+                local limitAxis = currentUp:Cross(Vector3.yAxis)
+                if limitAxis.Magnitude > 0.001 then
+                    limitAxis = limitAxis.Unit
+                    local excess = actualTilt - TORSO_HARD_LIMIT
+                    local limitTorque = limitAxis
+                        * (TORSO_LIMIT_STIFFNESS * excess)
+                        - tiltAngularVelocity * TORSO_LIMIT_DAMPING
+                    springTorque += limitTorque
+                end
             end
             state.torsoStabilizer.spring.Torque = springTorque
         end
