@@ -476,6 +476,23 @@ function ActiveRagdollController.Start(character)
             local targetFrame = CFrame.fromMatrix(
                 Vector3.zero, targetRight, desiredUp, targetBack)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
+
+            -- Apply a bounded physical counter-lean impulse directly to the
+            -- torso assembly. AlignOrientation supplies the compliant pose
+            -- target; this inertial term ensures the articulated torso follows
+            -- lateral gait input instead of remaining upright behind the waist
+            -- socket when the spring solver is underpowered.
+            local currentUp = upperTorso.CFrame.UpVector
+            local tiltAxis = currentUp:Cross(desiredUp)
+            local tiltError = math.acos(math.clamp(currentUp:Dot(desiredUp), -1, 1))
+            if tiltAxis.Magnitude > 0.001 and tiltError > math.rad(1) then
+                local axis = tiltAxis.Unit
+                local angularAlongAxis = upperTorso.AssemblyAngularVelocity:Dot(axis)
+                local angularAcceleration = math.clamp(
+                    tiltError * 24 - angularAlongAxis * 9, -18, 18)
+                upperTorso:ApplyAngularImpulse(
+                    axis * upperTorso.AssemblyMass * angularAcceleration * safeDelta)
+            end
         end
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
