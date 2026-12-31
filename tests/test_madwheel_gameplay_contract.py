@@ -471,3 +471,13 @@ class PhysicalRagdollTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_weapons_have_physical_mass_and_do_not_rigidly_lock_both_hands(self):
+        combat = (SERVER / "CombatController.lua").read_text()
+        self.assertIn("weapon.Massless = false", combat)
+        self.assertIn("weapon.CustomPhysicalProperties = PhysicalProperties.new", combat)
+        self.assertIn("WEAPON_MASS_DENSITY", combat)
+        self.assertIn('DualSwords = {Density =', combat)
+        self.assertIn('DualAxes = {Density =', combat)
+        self.assertIn('Staff = {Density =', combat)
+        self.assertNotIn("leftWeld.Part0 = left", combat)
+        self.assertNotIn("leftWeld.Part1 = staff", combat)
