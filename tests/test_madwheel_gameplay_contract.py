@@ -76,7 +76,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TURN_RESPONSIVENESS = 5", active)
         self.assertIn("local turnAngle = math.atan2(", active)
         self.assertIn("CFrame.fromAxisAngle(Vector3.yAxis, turnStep)", active)
-        self.assertIn("local forwardLean = math.atan(-desiredLean:Dot(facing))", active)
+        self.assertIn("local forwardLean = math.atan(desiredLean:Dot(facing))", active)
         self.assertIn("local lateralLean = -math.atan(desiredLean:Dot(baseFrame.RightVector))", active)
         self.assertIn("CFrame.Angles(forwardLean, 0, lateralLean)", active)
         self.assertIn("math.tan(math.rad(18))", active)
