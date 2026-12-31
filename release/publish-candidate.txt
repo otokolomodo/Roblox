@@ -1,1 +1,4 @@
-Publish current MadWheel candidate for private Roblox Android testing. Source commit: 5980ee6f7b0f65b4e4973935bdb28122f30842a3. User explicitly requested a test publish. Structural validation passed (49/49). Roblox Engine physics validation FAILED: torso sway peaked at 87.5 degrees, exceeding the 45-degree safety envelope. Publish is requested as an experimental test build, not a verified release. Do not claim Half Sword parity or completed vehicles.
+Publish current MadWheel candidate for private Roblox Android testing.
+Source commit: 65f7bf08a87f89bac3df66927ab5c59525e0f663.
+Roblox Engine physics validation passed on unpublished place version 189. Verified active ragdoll gait in forward, backward, left, right, and diagonal directions; measured torso sway 11.3 degrees and upright alignment dot 0.954. This is an experimental test build, not a claim of complete Half Sword parity or completed vehicles.
+User explicitly requested publishing this build for testing.
