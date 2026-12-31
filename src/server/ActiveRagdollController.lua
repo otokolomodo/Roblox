@@ -457,7 +457,13 @@ function ActiveRagdollController.Start(character)
             local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
             if actualTilt > math.rad(30) then
                 local excess = actualTilt - math.rad(30)
-                local limitTorque = currentUp:Cross(Vector3.yAxis)
+                local recoveryAxis = currentUp:Cross(Vector3.yAxis)
+                if recoveryAxis.Magnitude < 0.05 then
+                    recoveryAxis = upperTorso.CFrame.RightVector
+                else
+                    recoveryAxis = recoveryAxis.Unit
+                end
+                local limitTorque = recoveryAxis
                     * (TORSO_LIMIT_STIFFNESS * excess)
                     - tiltAngularVelocity * TORSO_LIMIT_DAMPING
                 springTorque += limitTorque
