@@ -390,8 +390,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))", active)
         self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
-        self.assertIn('footState.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)', active)
-        self.assertIn('controller:ApplyImpulse(state.direction.Unit * controller.AssemblyMass', active)
+        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)', active)
+        self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
         self.assertNotIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
 
     def test_jump_uses_coyote_grounding_and_rejected_taps_do_not_consume_cooldown(self):
