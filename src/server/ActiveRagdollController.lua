@@ -175,7 +175,14 @@ local function updateFootSteps(state, now)
                         -- Push the stance foot backward against the floor. Ground
                         -- friction transfers the reaction through the articulated leg;
                         -- never accelerate the pelvis directly (that caused foot drag).
-                        foot.part:ApplyImpulse(-state.direction.Unit * foot.part.AssemblyMass
+                        -- The planted foot pushes backward against the floor. Apply the
+                        -- matching forward ground-reaction impulse to the pelvis controller;
+                        -- its compliant tether then carries the actual pelvis and torso forward.
+                        -- This is a step-timed stance reaction, not continuous joystick drive.
+                        local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
+                        foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)
+                        local controller = state.controller.capsule
+                        controller:ApplyImpulse(state.direction.Unit * controller.AssemblyMass
                             * STEP_IMPULSE_SPEED * speedScale * 0.8)
                         state.stepImpulseCount += 1
                     end
