@@ -430,6 +430,13 @@ function ActiveRagdollController.Start(character)
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
+            -- Engage a temporary physical hard stop before the torso can roll
+            -- beyond the 42-degree envelope; release with hysteresis for sway.
+            if observedTilt > math.deg(TORSO_HARD_LIMIT) then
+                state.torsoStabilizer.spring.RigidityEnabled = true
+            elseif observedTilt < 34 then
+                state.torsoStabilizer.spring.RigidityEnabled = false
+            end
             local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
         end
