@@ -21,15 +21,15 @@ end
 
 
 local STEP_INTERVAL = 0.32
-local STEP_DURATION = 0.28
-local STEP_LENGTH = 1.45
+local STEP_DURATION = 0.24
+local STEP_LENGTH = 1.25
 local STEP_STANCE_WIDTH = 1.05
-local STEP_LIFT = 0.8
-local FOOT_SERVO_FORCE = 30000
-local STEP_IMPULSE_SPEED = 5.0
+local STEP_LIFT = 1.05
+local FOOT_SERVO_FORCE = 120000
+local STEP_IMPULSE_SPEED = 6.0
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 12.5
-local FOOT_SERVO_RESPONSE = 28
+local FOOT_SERVO_RESPONSE = 55
 local HIP_STANCE_SPLAY = math.rad(12)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
@@ -116,7 +116,7 @@ local function beginFootStep(state, footState, now)
         return false
     end
     footState.start = start
-    footState.finish = hit.Position + Vector3.new(0, footState.part.Size.Y * 0.5, 0)
+    footState.finish = hit.Position + Vector3.new(0, math.max(0.04, footState.part.Size.Y * 0.5 - 0.10), 0)
     footState.groundName = hit.Instance.Name
     footState.groundY = hit.Position.Y
     footState.started = now
@@ -171,10 +171,10 @@ local function updateFootSteps(state, now)
                         -- The planted foot's counter-impulse is deliberately smaller:
                         -- the pelvis must receive net forward momentum, not cancel itself.
                         pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 1.0)
+                            * STEP_IMPULSE_SPEED * speedScale * 1.15)
                         local root = state.controller.capsule
                         root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
+                            * STEP_IMPULSE_SPEED * speedScale * 3.5)
                         state.stepImpulseCount += 1
                     end
                 end
@@ -435,7 +435,7 @@ function ActiveRagdollController.Start(character)
         local stancePoint = controller.capsule.Position + initialFacing.Unit * 0.2 + initialRight * side * STEP_STANCE_WIDTH
         local hit = findGround(character, stancePoint)
         local plantedPosition = hit
-            and (hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5, 0))
+            and (hit.Position + Vector3.new(0, math.max(0.04, foot.part.Size.Y * 0.5 - 0.10), 0))
             or foot.part.Position
         foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0, 1, 1)
         foot.align.Position = plantedPosition
