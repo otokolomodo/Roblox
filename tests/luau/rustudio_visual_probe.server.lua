@@ -1,5 +1,32 @@
 local Players = game:GetService("Players")
 
+local function watchCharacter(player, character)
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    print(string.format("[RUSTUDIO HEALTH] attached player=%s character=%s health=%.1f max=%.1f state=%s",
+        player.Name, character.Name, humanoid.Health, humanoid.MaxHealth, tostring(humanoid:GetState())))
+    humanoid.HealthChanged:Connect(function(health)
+        local body = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
+        local pos = body and body.Position or Vector3.zero
+        print(string.format("[RUSTUDIO HEALTH] changed player=%s health=%.2f body=(%.2f,%.2f,%.2f)",
+            player.Name, health, pos.X, pos.Y, pos.Z))
+    end)
+    humanoid.Died:Connect(function()
+        local body = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
+        local pos = body and body.Position or Vector3.zero
+        print(string.format("[RUSTUDIO HEALTH] DIED player=%s body=(%.2f,%.2f,%.2f) radial=%.2f",
+            player.Name, pos.X, pos.Y, pos.Z, Vector3.new(pos.X, 0, pos.Z).Magnitude))
+    end)
+end
+
+for _, player in ipairs(Players:GetPlayers()) do
+    if player.Character then watchCharacter(player, player.Character) end
+    player.CharacterAdded:Connect(function(character) watchCharacter(player, character) end)
+end
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character) watchCharacter(player, character) end)
+end)
+
 local function partState(character, name)
     local part = character:FindFirstChild(name)
     if not part or not part:IsA("BasePart") then return "missing" end
