@@ -392,7 +392,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('Enum.OrientationAlignmentMode.OneAttachment', active)
         self.assertIn('leg.align.CFrame = headingFrame * CFrame.Angles(', active)
         self.assertIn('KNEE_FLEX_ANGLE = math.rad(78)', active)
-        self.assertIn('local kneeFlex = leg.segment == "Lower" and swing * KNEE_FLEX_ANGLE or 0', active)
+        self.assertIn('local kneeFlex = leg.segment == "Lower" and swing * KNEE_FLEX_ANGLE * travelSign or 0', active)
         self.assertIn('upperSwing + kneeFlex', active)
         self.assertIn('flexMultiplier * travelSign', active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
