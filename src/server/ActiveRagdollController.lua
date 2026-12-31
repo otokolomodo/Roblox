@@ -126,6 +126,7 @@ local function beginFootStep(state, footState, now)
     footState.landingPending = false
     footState.planted = false
     footState.align.Enabled = true
+    footState.align.RigidityEnabled = false
     footState.part:ApplyImpulse(Vector3.new(0, footState.part.AssemblyMass * 3.5, 0))
     return true
 end
@@ -145,6 +146,7 @@ local function updateFootSteps(state, now)
             if alpha >= 1 then
                 foot.align.Position = foot.finish
                 foot.align.Enabled = true
+                foot.align.RigidityEnabled = true
                 foot.stepping = false
                 foot.stepAlpha = 0
                 foot.planted = true
@@ -219,7 +221,7 @@ local function updatePelvisTetherTarget(state)
     -- Keep the pelvis inside the support span, 2/5 of the way from
     -- the rear foot toward the front foot (closer to the rear foot).
     local spanTarget = rearFoot.Position:Lerp(
-        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
+        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION) - travel * 0.15
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
     state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)
@@ -439,6 +441,7 @@ function ActiveRagdollController.Start(character)
             or foot.part.Position
         foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0, 1, 1)
         foot.align.Position = plantedPosition
+        foot.align.RigidityEnabled = true
         foot.align.Enabled = true
         foot.planted = true
         foot.stepping = false
