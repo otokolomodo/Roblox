@@ -210,8 +210,11 @@ end
 local function createPelvisController(character, pelvis)
     local capsule = Instance.new("Part")
     capsule.Name = "MW_HalfSwordPelvisController"
-    capsule.Shape = Enum.PartType.Cylinder
-    capsule.Size = Vector3.new(0.9, 2.4, 0.9)
+    -- Roblox cylinders have their long axis along local X. With the
+    -- heading frame below that made this hidden support lie sideways and
+    -- destabilize the ragdoll. Use an upright rounded-proxy block instead.
+    capsule.Shape = Enum.PartType.Block
+    capsule.Size = Vector3.new(1.2, 2.4, 1.2)
     capsule.Transparency = 1
     capsule.CastShadow = false
     capsule.CanCollide = true
