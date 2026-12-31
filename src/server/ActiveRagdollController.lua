@@ -287,8 +287,24 @@ local function createPelvisController(character, pelvis)
     heading.CFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     heading.Parent = capsule
 
+    -- The feet-only prototype animated the legs but never translated the
+    -- physical pelvis controller. Consequently the legs stepped in place while
+    -- torso, arms and head had no locomotion impulse to react to. Drive the
+    -- hidden pelvis capsule horizontally; its compliant tether carries that
+    -- movement into the articulated ragdoll through the real AJU joints.
+    local driveAttachment = makeAttachment(capsule, "MW_ControllerDriveAttachment")
+    local driveForce = Instance.new("VectorForce")
+    driveForce.Name = "MW_ControllerDriveForce"
+    driveForce.Attachment0 = driveAttachment
+    driveForce.RelativeTo = Enum.ActuatorRelativeTo.World
+    driveForce.ApplyAtCenterOfMass = true
+    driveForce.Force = Vector3.zero
+    driveForce.Parent = capsule
+
     return {
         capsule = capsule,
+        driveAttachment = driveAttachment,
+        driveForce = driveForce,
         attachment = controllerAttachment,
         tether = tether,
         orientation = orientation,
@@ -424,6 +440,23 @@ function ActiveRagdollController.Start(character)
         if isGrounded(character, root) then state.lastGroundedAt = now end
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+
+        -- A physical horizontal drive moves the pelvis controller instead of
+        -- merely posing the feet. The target is camera-relative world input
+        -- supplied by the mobile thumbstick; braking is also physical.
+        local inputMagnitude = math.clamp(state.direction.Magnitude, 0, 1)
+        local moveDirection = inputMagnitude > 0.001 and state.direction.Unit or Vector3.zero
+        local desiredVelocity = moveDirection * WALK_SPEED_LIMIT * inputMagnitude
+        local driveAcceleration = (desiredVelocity - horizontal) * 7.5
+        if driveAcceleration.Magnitude > 48 then
+            driveAcceleration = driveAcceleration.Unit * 48
+        end
+        controller.driveForce.Force = Vector3.new(
+            driveAcceleration.X * root.AssemblyMass,
+            0,
+            driveAcceleration.Z * root.AssemblyMass
+        )
+
         local safeDelta = math.max(math.min(deltaTime, 0.05), 1 / 240)
         local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
         state.previousHorizontalVelocity = horizontal
@@ -561,6 +594,8 @@ function ActiveRagdollController.Stop(character, nextMode)
             end
             if controller.orientation then controller.orientation:Destroy() end
             if controller.heading then controller.heading:Destroy() end
+            if controller.driveForce then controller.driveForce:Destroy() end
+            if controller.driveAttachment then controller.driveAttachment:Destroy() end
             if controller.tether then controller.tether:Destroy() end
             if controller.attachment then controller.attachment:Destroy() end
             for _, pair in ipairs(controller.noCollision or {}) do
