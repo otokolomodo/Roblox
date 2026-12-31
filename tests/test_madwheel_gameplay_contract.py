@@ -319,7 +319,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('function beginFootStep', active)
         self.assertIn('function updateFootSteps', active)
         self.assertIn('Vector3.new(0, -1.15, 0)', active)
-        self.assertIn('Ragdoll feet can pitch and roll freely', active)
+        self.assertIn('local soleOrigin = foot.Position - Vector3.new(0, 0.1, 0)', active)
         self.assertIn('workspace:Raycast(point + Vector3.new(0, 3, 0)', active)
         self.assertIn('params.RespectCanCollide = true', active)
         self.assertIn('STEP_LIFT', active)
