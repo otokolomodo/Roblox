@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 20
-local TETHER_MAX_FORCE = 500000
+local TETHER_RESPONSIVENESS = 35
+local TETHER_MAX_FORCE = 1000000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 
@@ -30,6 +30,7 @@ local STEP_IMPULSE_SPEED = 4.5
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 11
 local FOOT_SERVO_RESPONSE = 36
+local HIP_STANCE_SPLAY = math.rad(12)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
 local TORSO_MAX_SPRING_TORQUE = 420000
@@ -286,7 +287,7 @@ local function createPelvisController(character, pelvis)
     tether.RigidityEnabled = false
     tether.Responsiveness = TETHER_RESPONSIVENESS
     tether.MaxForce = TETHER_MAX_FORCE
-    tether.MaxVelocity = 60
+    tether.MaxVelocity = 90
     tether.Parent = pelvis
 
     local orientation = Instance.new("AlignOrientation")
@@ -533,8 +534,10 @@ function ActiveRagdollController.Start(character)
             local flexMultiplier = leg.segment == "Lower" and 1.65 or 1
             local travelSign = state.direction.Magnitude > 0.08
                 and (state.direction:Dot(facing) >= 0 and 1 or -1) or 1
+            local sideSign = leg.side == "Left" and -1 or 1
+            local stanceSplay = leg.segment == "Upper" and sideSign * HIP_STANCE_SPLAY or 0
             leg.align.CFrame = headingFrame * CFrame.Angles(
-                -swing * angle * flexMultiplier * travelSign, 0, 0)
+                -swing * angle * flexMultiplier * travelSign, 0, stanceSplay)
         end
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
