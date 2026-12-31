@@ -475,8 +475,7 @@ function ActiveRagdollController.Start(character)
         local heightAcceleration = math.clamp(
             heightError * 90 - pelvis.AssemblyLinearVelocity.Y * 22,
             -workspace.Gravity, 420)
-        local controllerGrounded = isGrounded(character, root)
-        controller.heightSpring.Force = controllerGrounded and now > (state.heightSpringDisabledUntil or 0)
+        controller.heightSpring.Force = now > (state.heightSpringDisabledUntil or 0)
             and Vector3.new(0, pelvis.AssemblyMass * (workspace.Gravity + heightAcceleration), 0)
             or Vector3.zero
         local velocity = root.AssemblyLinearVelocity
