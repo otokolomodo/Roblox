@@ -10,7 +10,7 @@ on:
       - src/server/AvatarRagdollFactory.lua
       - src/server/main.server.lua
       - tests/luau/physics_test_bridge.server.lua
-      - tests/luau/ragdoll_physics_test.server.lua
+      - tests/luau/gait_pelvis_test.server.lua
       - tests/test_madwheel_gameplay_contract.py
       - tests/test_madwheel_structure.py
       - physics-test.project.json
@@ -132,7 +132,7 @@ jobs:
           JOB_ID: ${{ steps.server.outputs.job_id }}
         run: |
           set -euo pipefail
-          task_body="$(jq -n --rawfile script tests/luau/ragdoll_physics_test.server.lua '{script: $script, timeoutSeconds: 120}')"
+          task_body="$(jq -n --rawfile script tests/luau/gait_pelvis_test.server.lua '{script: $script, timeoutSeconds: 120}')"
           task_file="$(mktemp)"
           task_status="$(curl --silent --show-error --location \
             --output "$task_file" --write-out "%{http_code}" \
@@ -179,8 +179,8 @@ jobs:
           echo "===== Roblox Engine physics logs ====="
           printf '%s\\n' "$logs_text"
           echo "===== End physics logs ====="
-          printf '%s' "$logs_text" | grep -Fq '[PHYSICS TEST PASS]' || {
-            echo "::error::Roblox Engine did not emit the physics-test pass marker"
+          printf '%s' "$logs_text" | grep -Fq '[GAIT PELVIS TEST PASS]' || {
+            echo "::error::Roblox Engine did not emit the gait/pelvis test pass marker"
             jq '.error // .output' "$task_file"
             exit 1
           }
@@ -189,7 +189,7 @@ jobs:
             jq '.error' "$task_file"
             exit 1
           fi
-          echo "Active ragdoll passed on unpublished Roblox place version ${PLACE_VERSION}"
+          echo "Gait width, speed and pelvis placement passed on unpublished Roblox place version ${PLACE_VERSION}"
 
       # Deliberately no publish step: physics tests must never publish a place.
       - name: Clean up Roblox TEAM_TEST server
