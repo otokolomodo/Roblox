@@ -9,6 +9,16 @@ function AvatarRagdollFactory.Create(player)
         "AvatarRagdollFactory requires a valid player UserId")
 
     local description = Players:GetHumanoidDescriptionFromUserIdAsync(player.UserId)
+    -- Preserve each player's avatar identity, clothing and accessories, but
+    -- normalize body proportions so short/minimum-scale Roblox avatars do not
+    -- become visibly undersized in the ragdoll arena.
+    description.HeightScale = 1.05
+    description.WidthScale = 0.9
+    description.DepthScale = 0.9
+    description.HeadScale = 0.9
+    description.BodyTypeScale = 1
+    description.ProportionScale = 1
+
     local ok, characterOrError = pcall(function()
         return Players:CreateHumanoidModelFromDescriptionAsync(
             description,
