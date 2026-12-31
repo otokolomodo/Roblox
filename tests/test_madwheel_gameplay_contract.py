@@ -310,7 +310,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('Instance.new("BallSocketConstraint")', active)
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn('Instance.new("AlignOrientation")', active)
-        self.assertIn("spring.Responsiveness = 18", active)
+        self.assertIn("spring.Responsiveness = 32", active)
+        self.assertIn("TORSO_MAX_SPRING_TORQUE = 1200000", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
     def test_active_controller_has_soft_upright_capsule_and_cleans_it_up(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
