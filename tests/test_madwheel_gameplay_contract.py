@@ -388,7 +388,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('springTorque += limitTorque', active)
         self.assertLess(
             active.index('if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE'),
-            active.index('local limitTorque = currentUp:Cross(Vector3.yAxis)')
+            active.index('local limitTorque = recoveryAxis')
         )
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
