@@ -25,7 +25,7 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 2.55
 local STEP_LIFT = 1.25
 local FOOT_SERVO_FORCE = 26000
-local STEP_IMPULSE_SPEED = 1.25
+local STEP_IMPULSE_SPEED = 1.5
 local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
 local TORSO_SPRING_STIFFNESS = 2600
@@ -164,10 +164,10 @@ local function updateFootSteps(state, now)
                         -- The planted foot's counter-impulse is deliberately smaller:
                         -- the pelvis must receive net forward momentum, not cancel itself.
                         pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 2.4)
+                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
                         local root = state.controller.capsule
                         root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 1.2)
+                            * STEP_IMPULSE_SPEED * speedScale * 1.8)
                         state.stepImpulseCount += 1
                     end
                 end
