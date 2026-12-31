@@ -507,6 +507,28 @@ local backwardTravel = backwardDelta:Dot(backwardDirection)
 print(string.format("[PHYSICS TEST] Backward gait travel: %.2f studs", backwardTravel))
 expect(backwardTravel > 0.25,
     "Pulling the movement input backward did not move the character backward")
+
+-- Verify lateral and diagonal joystick vectors also produce physical travel.
+local facingNow = Vector3.new(reverseFacing.CFrame.LookVector.X, 0,
+    reverseFacing.CFrame.LookVector.Z).Unit
+local rightDirection = facingNow:Cross(Vector3.yAxis).Unit
+for _, sample in ipairs({
+    {name = "right", direction = rightDirection},
+    {name = "left", direction = -rightDirection},
+    {name = "forward-right", direction = (facingNow + rightDirection).Unit},
+    {name = "backward-left", direction = (-facingNow - rightDirection).Unit},
+}) do
+    local start = activeLowerTorso.Position
+    expect(ragdollBridge:Invoke("activeMove", activeRig, sample.direction) == true,
+        "Active controller rejected " .. sample.name .. " input")
+    task.wait(0.9)
+    local delta = Vector3.new(activeLowerTorso.Position.X - start.X, 0,
+        activeLowerTorso.Position.Z - start.Z)
+    local travel = delta:Dot(sample.direction)
+    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs", sample.name, travel))
+    expect(travel > 0.12,
+        "Physical gait did not travel in " .. sample.name .. " direction")
+end
 expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
     "Active controller rejected neutral input after backward movement")
 local footGroundDeadline = os.clock() + 1.5
