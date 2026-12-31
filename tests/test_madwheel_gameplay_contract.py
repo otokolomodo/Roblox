@@ -313,7 +313,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertIn("TETHER_RESPONSIVENESS = 10", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 20", active)
         self.assertNotIn("MW_ActiveFootStepGuide", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
