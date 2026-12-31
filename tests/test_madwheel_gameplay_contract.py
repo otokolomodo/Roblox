@@ -75,6 +75,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("STEP_IMPULSE_SPEED = 3.5", active)
         self.assertIn("TURN_RESPONSIVENESS = 5", active)
         self.assertIn("state.facing:Lerp(targetFacing, turnAlpha)", active)
+        self.assertIn("CFrame.fromMatrix(", active)
+        self.assertIn("local targetForward = desiredUp:Cross(targetRight).Unit", active)
         self.assertIn("math.tan(math.rad(18))", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
