@@ -483,7 +483,7 @@ function ActiveRagdollController.Start(character)
             -- lateral gait input instead of remaining upright behind the waist
             -- socket when the spring solver is underpowered.
             local currentUp = upperTorso.CFrame.UpVector
-            local tiltAxis = desiredUp:Cross(currentUp)
+            local tiltAxis = currentUp:Cross(desiredUp)
             local tiltError = math.acos(math.clamp(currentUp:Dot(desiredUp), -1, 1))
             if tiltAxis.Magnitude > 0.001 and tiltError > math.rad(1) then
                 local axis = tiltAxis.Unit
