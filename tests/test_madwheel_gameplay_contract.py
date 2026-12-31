@@ -270,6 +270,18 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('MW_HalfSwordPelvisController', active)
         self.assertIn('ApplyImpulse', active)
         self.assertIn('function ActiveRagdollController.Stop', active)
+
+    def test_active_pelvis_tracks_between_rear_and_front_foot_positions(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("PELVIS_FOOT_SPAN_FRACTION = 0.4", active)
+        self.assertIn("local function updatePelvisTetherTarget(state)", active)
+        self.assertIn("leftFoot.Position:Dot(travel)", active)
+        self.assertIn("rightFoot.Position:Dot(travel)", active)
+        self.assertIn("rearFoot.Position:Lerp(", active)
+        self.assertIn("frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)", active)
+        self.assertIn("state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)", active)
+        self.assertIn("updatePelvisTetherTarget(state)", active)
+
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
