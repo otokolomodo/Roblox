@@ -417,8 +417,10 @@ expect(pelvisOrientation and pelvisOrientation:IsA("AlignOrientation"),
     "Active controller did not create the pelvis orientation motor")
 expect(controllerCapsule and controllerCapsule:IsA("BasePart") and controllerCapsule.CanCollide,
     "Active controller capsule is missing or cannot contact the arena floor")
-expect(controllerCapsule.Size == Vector3.new(0.9, 2.4, 0.9),
-    "Pelvis controller cylinder dimensions are not aligned for vertical support")
+expect(controllerCapsule:IsA("Part") and controllerCapsule.Shape == Enum.PartType.Block,
+    "Pelvis controller must use an upright block proxy, not a sideways cylinder")
+expect(controllerCapsule.Size == Vector3.new(1.2, 2.4, 1.2),
+    "Pelvis controller block dimensions are not aligned for vertical support")
 expect(controllerCapsule.CFrame.UpVector:Dot(Vector3.yAxis) > 0.8,
     "Pelvis controller cylinder axis is not vertical")
 expect(pelvisOrientation.Attachment0.Parent == activeLowerTorso,
