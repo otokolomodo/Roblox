@@ -525,9 +525,15 @@ for _, sample in ipairs({
     local delta = Vector3.new(activeLowerTorso.Position.X - start.X, 0,
         activeLowerTorso.Position.Z - start.Z)
     local travel = delta:Dot(sample.direction)
-    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs", sample.name, travel))
+    local activeUpperTorso = activeRig:FindFirstChild("UpperTorso")
+    expect(activeUpperTorso ~= nil, "Active torso missing during directional lean probe")
+    local opposingLean = activeUpperTorso.CFrame.UpVector:Dot(sample.direction)
+    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs opposingLean=%.3f",
+        sample.name, travel, opposingLean))
     expect(travel > 0.12,
         "Physical gait did not travel in " .. sample.name .. " direction")
+    expect(opposingLean < -0.015,
+        "Torso did not physically lean opposite " .. sample.name .. " movement")
 end
 expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
     "Active controller rejected neutral input after backward movement")
