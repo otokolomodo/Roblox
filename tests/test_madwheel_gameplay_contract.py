@@ -469,8 +469,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('character:SetAttribute("MadWheelSpawnStarted", true)', server)
         self.assertIn('character:SetAttribute("MadWheelSpawnReady", true)', server)
 
-if __name__ == "__main__":
-    unittest.main()
     def test_weapons_have_physical_mass_and_do_not_rigidly_lock_both_hands(self):
         combat = (SERVER / "CombatController.lua").read_text()
         self.assertIn("weapon.Massless = false", combat)
@@ -481,3 +479,6 @@ if __name__ == "__main__":
         self.assertIn('Staff = {Density =', combat)
         self.assertNotIn("leftWeld.Part0 = left", combat)
         self.assertNotIn("leftWeld.Part1 = staff", combat)
+
+if __name__ == "__main__":
+    unittest.main()
