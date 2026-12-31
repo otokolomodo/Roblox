@@ -393,7 +393,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('Instance.new("AlignOrientation")', active)
         self.assertIn('state.torsoStabilizer.spring.CFrame = targetFrame.Rotation', active)
         self.assertIn('local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE', active)
-        self.assertIn('local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit', active)
+        self.assertIn('local movementLean = state.direction.Magnitude > 0.08', active)
+        self.assertIn('local desiredLean = accelerationLean + neutralLean + movementLean', active)
+        self.assertIn('local desiredUp = (Vector3.yAxis + desiredLean).Unit', active)
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
