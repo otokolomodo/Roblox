@@ -65,7 +65,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("controller.drive.Force", active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
         self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8', active)
-        self.assertIn('controller:ApplyImpulse(state.direction.Unit * controller.AssemblyMass', active)
+        self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
         self.assertIn('step-timed stance reaction, not continuous joystick drive', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
         self.assertNotIn("driveForces", active)
