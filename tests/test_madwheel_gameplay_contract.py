@@ -81,7 +81,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local targetBack = targetRight:Cross(desiredUp).Unit", active)
         self.assertIn("CFrame.fromMatrix(", active)
         self.assertIn("upperTorso:ApplyAngularImpulse(", active)
-        self.assertIn("tiltError * 52 - angularAlongAxis * 13, -36, 36", active)
+        self.assertIn("tiltError * 110 - angularAlongAxis * 20, -90, 90", active)
         self.assertIn("local tiltAxis = currentUp:Cross(desiredUp)", active)
         self.assertIn("math.tan(math.rad(18))", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
@@ -325,7 +325,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('Instance.new("BallSocketConstraint")', active)
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn('Instance.new("AlignOrientation")', active)
-        self.assertIn("spring.Responsiveness = 32", active)
+        self.assertIn("spring.Responsiveness = 24", active)
         self.assertIn("spring.MaxAngularVelocity = 8", active)
         self.assertIn("TORSO_MAX_SPRING_TORQUE = 420000", active)
         self.assertNotIn("MW_ActiveHeadDamping", active)
