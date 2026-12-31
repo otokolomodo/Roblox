@@ -76,7 +76,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         landing = active.split("if foot.landingPending then", 1)[1].split("\n            end", 1)[0]
         self.assertIn("pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass", landing)
-        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 2.4", landing)
+        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 3.0", landing)
         self.assertIn("root:ApplyImpulse(state.direction.Unit * root.AssemblyMass", landing)
 
     def test_server_owns_the_aju_root_assembly(self):
