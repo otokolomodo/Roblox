@@ -119,6 +119,12 @@ local function spawnRagdoll(player, character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
     if not humanoid or not root or player.Character ~= character then return end
+    -- Character is assigned manually from a generated avatar model. Run this
+    -- pipeline explicitly after assignment instead of relying only on
+    -- CharacterAdded (which is not emitted consistently by alternate engines).
+    -- The guard also prevents duplicate setup if Roblox emits CharacterAdded.
+    if character:GetAttribute("MadWheelSpawnStarted") then return end
+    character:SetAttribute("MadWheelSpawnStarted", true)
     humanoid.BreakJointsOnDeath = false
     humanoid.RequiresNeck = false
     humanoid.MaxHealth = 100
@@ -132,15 +138,20 @@ local function spawnRagdoll(player, character)
     groundParams.FilterDescendantsInstances = {character}
     local groundHit = Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)
     if not groundHit or groundHit.Instance ~= arenaCollisionFloor then
+        character:SetAttribute("MadWheelSpawnStarted", false)
         warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaCollisionFloor.")
         return
     end
 
     if RagdollController.EnableRagdoll(character) then
         RagdollController.ApplySpawnCollapse(character, player.UserId)
-        if not ActiveRagdollController.Start(character) then
+        if ActiveRagdollController.Start(character) then
+            character:SetAttribute("MadWheelSpawnReady", true)
+        else
             warn("[MadWheel] Active on-foot ragdoll controller could not start for " .. player.Name)
         end
+    else
+        warn("[MadWheel] Physical ragdoll activation failed for " .. player.Name)
     end
 
     humanoid.Died:Connect(function()
@@ -176,6 +187,9 @@ loadAvatarRagdollCharacter = function(player)
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     character.Parent = Workspace
     player.Character = character
+    -- Explicit activation is required for this manually-created Character;
+    -- CharacterAdded remains as a safe secondary path on Roblox.
+    task.spawn(spawnRagdoll, player, character)
     print(string.format("[MadWheel] Replaced default spawn with player avatar ragdoll model: %s (%d)",
         player.Name, player.UserId))
 end
