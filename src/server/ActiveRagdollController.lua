@@ -109,8 +109,12 @@ local function beginFootStep(state, footState, now)
     local lateral = direction:Cross(Vector3.yAxis) * side * STEP_STANCE_WIDTH
     local start = footState.part.Position
     local desired = root.Position + direction * STEP_LENGTH + lateral
+    state.stepAttempts = (state.stepAttempts or 0) + 1
     local hit = findGround(state.character, desired)
-    if not hit then return false end
+    if not hit then
+        state.stepGroundMisses = (state.stepGroundMisses or 0) + 1
+        return false
+    end
     footState.start = start
     footState.finish = hit.Position + Vector3.new(0, footState.part.Size.Y * 0.5, 0)
     footState.groundName = hit.Instance.Name
@@ -386,6 +390,8 @@ function ActiveRagdollController.Start(character)
         nextStep = os.clock() + 0.15,
         stepCount = 0,
         stepImpulseCount = 0,
+        stepAttempts = 0,
+        stepGroundMisses = 0,
         maxObservedFootLift = 0,
         gaitEpoch = os.clock(),
         leanStartTime = os.clock() + 0.75,
@@ -551,6 +557,8 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelStepImpulseCount", state.stepImpulseCount)
         character:SetAttribute("MadWheelFootGroundedCount", groundedFootCount)
         character:SetAttribute("MadWheelFootStepCount", state.stepCount)
+        character:SetAttribute("MadWheelStepAttempts", state.stepAttempts)
+        character:SetAttribute("MadWheelStepGroundMisses", state.stepGroundMisses)
         character:SetAttribute("MadWheelMaxObservedFootLift", state.maxObservedFootLift)
         character:SetAttribute("MadWheelLeftFootGroundName", state.feet[1].groundName or "none")
         character:SetAttribute("MadWheelRightFootGroundName", state.feet[2].groundName or "none")
