@@ -91,7 +91,7 @@ end
 
 local function findGround(character, point)
     local params = makeGroundParams(character)
-    return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0), params)
+    return workspace:Raycast(point + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), params)
 end
 
 local function isFootGrounded(character, foot)
@@ -334,7 +334,7 @@ local function isGrounded(character, part)
     local params = RaycastParams.new()
     params.FilterType = Enum.RaycastFilterType.Exclude
     params.FilterDescendantsInstances = {character}
-    return workspace:Raycast(part.Position, Vector3.new(0, -3.2, 0), params) ~= nil
+    return workspace:Raycast(part.Position, Vector3.new(0, -6.0, 0), params) ~= nil
 end
 
 function ActiveRagdollController.Start(character)
