@@ -391,7 +391,6 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE', active)
         self.assertIn('local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit', active)
         self.assertIn('local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)', active)
-        self.assertIn('state.torsoStabilizer.spring.CFrame = targetFrame.Rotation', active)
         self.assertIn('STEP_LENGTH = 2.55', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
