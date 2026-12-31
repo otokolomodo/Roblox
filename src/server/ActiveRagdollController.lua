@@ -25,14 +25,15 @@ local STEP_DURATION = 0.30
 local STEP_LENGTH = 2.55
 local STEP_LIFT = 1.25
 local FOOT_SERVO_FORCE = 26000
-local STEP_IMPULSE_SPEED = 1.5
+local STEP_IMPULSE_SPEED = 3.5
+local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
 local TORSO_MAX_SPRING_TORQUE = 1200000
 local TORSO_ACCEL_LEAN_SCALE = 0.028
-local TORSO_MAX_LEAN = math.rad(28)
+local TORSO_MAX_LEAN = math.rad(36)
 local TORSO_HARD_LIMIT = math.rad(42)
 local TORSO_LIMIT_STIFFNESS = 45000
 local TORSO_LIMIT_DAMPING = 2200
@@ -159,15 +160,15 @@ local function updateFootSteps(state, now)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
                         local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
-                        foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)
+                        foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)
                         local pelvis = state.pelvis
                         -- The planted foot's counter-impulse is deliberately smaller:
                         -- the pelvis must receive net forward momentum, not cancel itself.
                         pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
+                            * STEP_IMPULSE_SPEED * speedScale * 4.0)
                         local root = state.controller.capsule
                         root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 1.8)
+                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
                         state.stepImpulseCount += 1
                     end
                 end
@@ -418,6 +419,14 @@ function ActiveRagdollController.Start(character)
         local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
         state.previousHorizontalVelocity = horizontal
 
+        if state.direction.Magnitude > 0.08 then
+            local targetFacing = state.direction.Unit
+            local turnAlpha = 1 - math.exp(-TURN_RESPONSIVENESS * safeDelta)
+            local turnedFacing = state.facing:Lerp(targetFacing, turnAlpha)
+            if turnedFacing.Magnitude > 0.001 then
+                state.facing = turnedFacing.Unit
+            end
+        end
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
         controller.heading.CFrame = headingFrame
@@ -428,7 +437,7 @@ function ActiveRagdollController.Start(character)
             -- A small opposing lean follows the commanded travel direction;
             -- acceleration and momentum add the true inertial component.
             local movementLean = state.direction.Magnitude > 0.08
-                and -state.direction.Unit * math.tan(math.rad(12)) or Vector3.zero
+                and -state.direction.Unit * math.tan(math.rad(18)) or Vector3.zero
             local desiredLean = accelerationLean + neutralLean + movementLean
             local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
             if desiredLean.Magnitude > maxLeanSlope then
