@@ -200,7 +200,6 @@ local function createSoftBodyStabilizer(part, name)
     spring.Name = name
     spring.Attachment0 = attachment
     spring.RelativeTo = Enum.ActuatorRelativeTo.World
-    spring.ApplyAtCenterOfMass = true
     spring.Torque = Vector3.zero
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
