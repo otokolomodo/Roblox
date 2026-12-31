@@ -190,6 +190,36 @@ local function updateFootSteps(state, now)
     end
 end
 
+
+local PELVIS_FOOT_SPAN_FRACTION = 0.4
+
+local function updatePelvisTetherTarget(state)
+    local leftFoot = state.feet[1] and state.feet[1].part
+    local rightFoot = state.feet[2] and state.feet[2].part
+    if not leftFoot or not rightFoot then return end
+
+    local travel = state.direction.Magnitude > 0.08 and state.direction.Unit
+        or state.facing
+    if travel.Magnitude < 0.01 then return end
+
+    local leftProjection = leftFoot.Position:Dot(travel)
+    local rightProjection = rightFoot.Position:Dot(travel)
+    local rearFoot, frontFoot
+    if leftProjection <= rightProjection then
+        rearFoot, frontFoot = leftFoot, rightFoot
+    else
+        rearFoot, frontFoot = rightFoot, leftFoot
+    end
+
+    -- Keep the pelvis inside the support span, 2/5 of the way from
+    -- the rear foot toward the front foot (closer to the rear foot).
+    local spanTarget = rearFoot.Position:Lerp(
+        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
+    local capsule = state.controller.capsule
+    local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
+    state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)
+end
+
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
@@ -412,6 +442,7 @@ function ActiveRagdollController.Start(character)
             head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))
         end
         updateFootSteps(state, now)
+        updatePelvisTetherTarget(state)
         local groundedFootCount = 0
         for _, foot in ipairs(state.feet) do
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
