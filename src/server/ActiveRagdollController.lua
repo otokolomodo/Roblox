@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 10
-local TETHER_MAX_FORCE = 120000
+local TETHER_RESPONSIVENESS = 20
+local TETHER_MAX_FORCE = 500000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 
@@ -286,7 +286,7 @@ local function createPelvisController(character, pelvis)
     tether.RigidityEnabled = false
     tether.Responsiveness = TETHER_RESPONSIVENESS
     tether.MaxForce = TETHER_MAX_FORCE
-    tether.MaxVelocity = 36
+    tether.MaxVelocity = 60
     tether.Parent = pelvis
 
     local orientation = Instance.new("AlignOrientation")
