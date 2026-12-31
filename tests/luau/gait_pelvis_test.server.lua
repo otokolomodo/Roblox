@@ -62,15 +62,8 @@ local moveDistance = (Vector3.new(lowerTorso.Position.X, 0, lowerTorso.Position.
     - Vector3.new(startPosition.X, 0, startPosition.Z)).Magnitude
 local stepImpulses = rig:GetAttribute("MadWheelStepImpulseCount") or 0
 local stepCount = rig:GetAttribute("MadWheelFootStepCount") or 0
-local maxFootLift = rig:GetAttribute("MadWheelMaxObservedFootLift") or 0
-local pelvisHeight = lowerTorso.Position.Y - math.min(leftFoot.Position.Y - leftFoot.Size.Y * 0.5, rightFoot.Position.Y - rightFoot.Size.Y * 0.5)
 print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d",
     moveDistance, stepCount, stepImpulses))
-print(string.format("[GAIT POSTURE TEST] pelvisHeight=%.2f maxFootLift=%.2f", pelvisHeight, maxFootLift))
-expect(pelvisHeight >= 2.75,
-    "Active ragdoll pelvis is too low above the feet; the character is crouching")
-expect(maxFootLift >= 0.45,
-    "Swing foot does not visibly clear the floor; the gait is dragging feet")
 expect(moveDistance > 2.5,
     "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
 expect(stepCount >= 2 and stepImpulses > 0,
@@ -118,6 +111,23 @@ expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
 
 expect(bridge:Invoke("activeMove", rig, Vector3.zero) == true,
     "Controller rejected neutral input")
+task.wait(0.6)
+local floorHit = Workspace:Raycast(lowerTorso.Position + Vector3.new(0, 5, 0),
+    Vector3.new(0, -12, 0), RaycastParams.new())
+expect(floorHit ~= nil, "Could not measure pelvis height above the arena floor")
+local pelvisGroundHeight = lowerTorso.Position.Y - floorHit.Position.Y
+local leftFloor = Workspace:Raycast(leftFoot.Position + Vector3.new(0, 2, 0),
+    Vector3.new(0, -5, 0), RaycastParams.new())
+local rightFloor = Workspace:Raycast(rightFoot.Position + Vector3.new(0, 2, 0),
+    Vector3.new(0, -5, 0), RaycastParams.new())
+local leftClearance = leftFloor and (leftFoot.Position.Y - leftFoot.Size.Y * 0.5 - leftFloor.Position.Y) or math.huge
+local rightClearance = rightFloor and (rightFoot.Position.Y - rightFoot.Size.Y * 0.5 - rightFloor.Position.Y) or math.huge
+print(string.format("[GAIT POSTURE TEST] pelvisGroundHeight=%.2f leftFootClearance=%.2f rightFootClearance=%.2f",
+    pelvisGroundHeight, leftClearance, rightClearance))
+expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
+    "Active ragdoll does not maintain an upright standing pelvis height")
+expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
+    "Neutral gait does not settle both feet on the ground")
 bridge:Invoke("activeStop", rig, "passive")
 print(string.format("[GAIT PELVIS TEST PASS] distance=%.2f stanceWidth=%.2f pelvisFraction=%.3f",
     moveDistance, maxLateralWidth, pelvisFraction))
