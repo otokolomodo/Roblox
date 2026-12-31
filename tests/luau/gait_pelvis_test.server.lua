@@ -64,9 +64,13 @@ expect(rig:FindFirstChild("MW_LeftFootStepServo", true) ~= nil
     "Physical foot-step servos were not created")
 local pelvisTether = rig:FindFirstChild("MW_PelvisSoftTether", true)
 expect(pelvisTether ~= nil, "Pelvis tether was not created")
+local heightSpring = rig:FindFirstChild("MW_PelvisHeightSpring", true)
+expect(heightSpring ~= nil, "Pelvis height spring was not created")
 print(string.format("[GAIT TETHER TEST] pelvisY=%.2f targetY=%.2f enabled=%s maxForce=%.0f response=%.0f",
     lowerTorso.Position.Y, controllerAttachment.WorldPosition.Y,
     tostring(pelvisTether.Enabled), pelvisTether.MaxForce, pelvisTether.Responsiveness))
+print(string.format("[GAIT HEIGHT SPRING] forceY=%.1f groundedFeet=%s",
+    heightSpring.Force.Y, tostring(rig:GetAttribute("MadWheelFootGroundedCount"))))
 
 task.wait(0.5)
 local arena = Workspace:FindFirstChild("GeneratedArena")
