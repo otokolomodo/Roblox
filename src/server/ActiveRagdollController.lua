@@ -457,17 +457,13 @@ function ActiveRagdollController.Start(character)
             elseif observedTilt < 34 then
                 state.torsoStabilizer.spring.RigidityEnabled = false
             end
-            -- Build an explicit orthonormal basis so the desiredUp vector
-            -- retains its fore/aft component when facing follows travel direction.
-            local targetRight = facing:Cross(desiredUp)
-            if targetRight.Magnitude < 0.001 then
-                targetRight = Vector3.xAxis
-            else
-                targetRight = targetRight.Unit
-            end
-            local targetForward = desiredUp:Cross(targetRight).Unit
-            local targetFrame = CFrame.fromMatrix(
-                Vector3.zero, targetRight, desiredUp, -targetForward)
+            -- Convert the world-space lean vector into pitch/roll around the
+            -- current heading. A lookAt up-vector would discard the fore/aft
+            -- component when it is parallel to the movement direction.
+            local baseFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
+            local forwardLean = math.atan(-desiredLean:Dot(facing))
+            local lateralLean = -math.atan(desiredLean:Dot(baseFrame.RightVector))
+            local targetFrame = baseFrame * CFrame.Angles(forwardLean, 0, lateralLean)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
         end
         for _, leg in ipairs(state.legs) do
