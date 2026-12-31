@@ -435,7 +435,8 @@ function ActiveRagdollController.Start(character)
             -- Acceleration in ANY horizontal direction pushes the torso the
             -- opposite way. This gives forward/back pitch and left/right roll
             -- from the same physical spring, rather than a scripted gait pose.
-            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE            local currentUp = upperTorso.CFrame.UpVector
+            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
+            local currentUp = upperTorso.CFrame.UpVector
             local angularVelocity = upperTorso.AssemblyAngularVelocity
             local tiltAngularVelocity = angularVelocity
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
@@ -474,6 +475,7 @@ function ActiveRagdollController.Start(character)
                 springTorque += limitTorque
             end
             state.torsoStabilizer.spring.Torque = springTorque
+        end
         -- Active hip/knee orientation motors straighten the physical legs in
         -- stance and flex them only while the corresponding foot is swinging.
         for _, leg in ipairs(state.legs) do
