@@ -489,7 +489,7 @@ function ActiveRagdollController.Start(character)
                 local axis = tiltAxis.Unit
                 local angularAlongAxis = upperTorso.AssemblyAngularVelocity:Dot(axis)
                 local angularAcceleration = math.clamp(
-                    tiltError * 24 - angularAlongAxis * 9, -18, 18)
+                    tiltError * 52 - angularAlongAxis * 13, -36, 36)
                 upperTorso:ApplyAngularImpulse(
                     axis * upperTorso.AssemblyMass * angularAcceleration * safeDelta)
             end
