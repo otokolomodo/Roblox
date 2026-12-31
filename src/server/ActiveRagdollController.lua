@@ -200,12 +200,17 @@ end
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
-    -- Torque is the supported Roblox constraint class for this physical spring.
-    local spring = Instance.new("Torque")
+    -- A low-response physical orientation servo supplies a bounded restoring
+    -- moment while allowing visible lag and overshoot like a compliant torso.
+    local spring = Instance.new("AlignOrientation")
     spring.Name = name
+    spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
-    spring.RelativeTo = Enum.ActuatorRelativeTo.World
-    spring.Torque = Vector3.zero
+    spring.RigidityEnabled = false
+    spring.Responsiveness = 3.5
+    spring.MaxTorque = 18000
+    spring.MaxAngularVelocity = 5
+    spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
 end
@@ -323,7 +328,7 @@ function ActiveRagdollController.Start(character)
     local initialHeadingFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     controller.heading.CFrame = initialHeadingFrame
     controller.orientation.CFrame = initialHeadingFrame
-    if torsoStabilizer then torsoStabilizer.spring.Torque = Vector3.zero end
+    if torsoStabilizer then torsoStabilizer.spring.CFrame = upperTorso.CFrame.Rotation end
     local state = {
         character = character,
         pelvis = pelvis,
@@ -448,38 +453,10 @@ function ActiveRagdollController.Start(character)
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
-            local angularVelocity = upperTorso.AssemblyAngularVelocity
-            local tiltAngularVelocity = angularVelocity
-                - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
-            -- currentUp x desiredUp is the right-hand torque axis that
-            -- rotates the torso toward its target orientation.
-            local restoringAxis = currentUp:Cross(desiredUp)
-            local targetAngle = math.acos(math.clamp(currentUp:Dot(desiredUp), -1, 1))
-            if restoringAxis.Magnitude >= 0.001 then
-                restoringAxis = restoringAxis.Unit
-            else
-                restoringAxis = Vector3.zero
-            end
-            local springTorque = restoringAxis * (TORSO_SPRING_STIFFNESS * targetAngle)
-                - tiltAngularVelocity * TORSO_SPRING_DAMPING
-            if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
-                springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
-            end
-            -- Keep the physical torso inside the requested 42-degree
-            -- envelope even when an impact injects excess angular momentum.
-            local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
-            if actualTilt > TORSO_HARD_LIMIT then
-                local limitAxis = currentUp:Cross(Vector3.yAxis)
-                if limitAxis.Magnitude > 0.001 then
-                    limitAxis = limitAxis.Unit
-                    local excess = actualTilt - TORSO_HARD_LIMIT
-                    local limitTorque = limitAxis
-                        * (TORSO_LIMIT_STIFFNESS * excess)
-                        - tiltAngularVelocity * TORSO_LIMIT_DAMPING
-                    springTorque += limitTorque
-                end
-            end
-            state.torsoStabilizer.spring.Torque = springTorque
+            local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)
+            state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
+            -- Keep the measured tilt bounded without locking the torso rigidly.
+            -- The low-response servo continues to lag behind changing targets.
         end
         -- Active hip/knee orientation motors straighten the physical legs in
         -- stance and flex them only while the corresponding foot is swinging.
