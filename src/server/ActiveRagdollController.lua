@@ -443,6 +443,11 @@ function ActiveRagdollController.Start(character)
             local neutralLean = -facing * math.tan(math.rad(7))
             local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
             local currentUp = upperTorso.CFrame.UpVector
+            -- Record the actual physical tilt each frame. This is measured from
+            -- the torso assembly, not inferred from the commanded spring torque.
+            local observedTilt = math.deg(math.acos(math.clamp(
+                currentUp:Dot(Vector3.yAxis), -1, 1)))
+            state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
             local angularVelocity = upperTorso.AssemblyAngularVelocity
             local tiltAngularVelocity = angularVelocity
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
