@@ -208,7 +208,7 @@ local function createSoftBodyStabilizer(part, name)
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
     spring.Responsiveness = 8
-    spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
+    spring.MaxTorque = 50000
     spring.MaxAngularVelocity = 12
     spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
