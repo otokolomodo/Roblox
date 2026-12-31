@@ -172,17 +172,14 @@ local function updateFootSteps(state, now)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
-                        -- Push the stance foot backward against the floor. Ground
-                        -- friction transfers the reaction through the articulated leg;
-                        -- never accelerate the pelvis directly (that caused foot drag).
-                        -- The planted foot pushes backward against the floor. Apply the
-                        -- matching forward ground-reaction impulse to the pelvis controller;
-                        -- its compliant tether then carries the actual pelvis and torso forward.
-                        -- This is a step-timed stance reaction, not continuous joystick drive.
+                        -- Apply equal-and-opposite stance impulses to the planted sole
+                        -- and the physical pelvis assembly. Driving only the hidden controller
+                        -- leaves the articulated body waiting for its soft tether to catch up;
+                        -- the pelvis must receive the ground-reaction impulse itself.
                         local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
                         foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)
-                        local controller = state.controller.capsule
-                        controller:ApplyImpulse(state.direction.Unit * controller.AssemblyMass
+                        local pelvis = state.pelvis
+                        pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
                             * STEP_IMPULSE_SPEED * speedScale * 0.8)
                         state.stepImpulseCount += 1
                     end
