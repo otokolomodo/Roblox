@@ -42,7 +42,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("MW_HalfSwordPelvisController", active)
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertIn("tether.RigidityEnabled = true", active)
+        self.assertIn("tether.RigidityEnabled = false", active)
         self.assertIn("MW_PelvisSoftOrientation", active)
         self.assertIn("orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment", active)
         self.assertIn("controller.orientation.CFrame = headingFrame", active)
@@ -89,7 +89,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         landing = active.split("if foot.landingPending then", 1)[1].split("\n            end", 1)[0]
         self.assertIn("pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass", landing)
-        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 4.0", landing)
+        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 2.0", landing)
         self.assertIn("root:ApplyImpulse(state.direction.Unit * root.AssemblyMass", landing)
 
     def test_server_owns_the_aju_root_assembly(self):
