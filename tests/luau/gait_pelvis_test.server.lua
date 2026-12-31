@@ -163,6 +163,10 @@ local leftClearance = leftFloor and (leftFoot.Position.Y - leftFoot.Size.Y * 0.5
 local rightClearance = rightFloor and (rightFoot.Position.Y - rightFoot.Size.Y * 0.5 - rightFloor.Position.Y) or math.huge
 print(string.format("[GAIT POSTURE TEST] pelvisGroundHeight=%.2f leftFootClearance=%.2f rightFootClearance=%.2f",
     pelvisGroundHeight, leftClearance, rightClearance))
+print(string.format("[GAIT FINAL SPRING] forceY=%.1f groundedFeet=%s pelvisY=%.2f controllerY=%.2f tetherError=%.2f",
+    heightSpring.Force.Y, tostring(rig:GetAttribute("MadWheelFootGroundedCount")),
+    lowerTorso.Position.Y, controller.Position.Y,
+    (controllerAttachment.WorldPosition - lowerTorso.Position).Magnitude))
 expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
     "Active ragdoll does not maintain an upright standing pelvis height")
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
