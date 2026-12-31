@@ -468,6 +468,8 @@ print(string.format("[PHYSICS TEST] Posture and gait: forwardLean=%.1fdeg maxFoo
     measuredForwardLean, measuredFootLift, measuredTorsoSway, measuredHeadSpeed))
 expect(measuredTorsoSway > 3,
     "Torso did not show measurable dynamic sway during active gait")
+expect(measuredTorsoSway <= 45,
+    "Torso exceeded the 45-degree physical sway safety envelope")
 expect(math.abs(measuredForwardLean) < 45,
     "Upper torso is folding too far forward during sustained movement")
 expect(measuredFootLift > 0.35,
