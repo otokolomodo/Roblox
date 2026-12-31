@@ -422,11 +422,17 @@ function ActiveRagdollController.Start(character)
 
         if state.direction.Magnitude > 0.08 then
             local targetFacing = state.direction.Unit
-            local turnAlpha = 1 - math.exp(-TURN_RESPONSIVENESS * safeDelta)
-            local turnedFacing = state.facing:Lerp(targetFacing, turnAlpha)
-            if turnedFacing.Magnitude > 0.001 then
-                state.facing = turnedFacing.Unit
-            end
+            local turnAngle = math.atan2(
+                state.facing:Cross(targetFacing).Y,
+                math.clamp(state.facing:Dot(targetFacing), -1, 1)
+            )
+            local turnStep = math.clamp(
+                turnAngle,
+                -TURN_RESPONSIVENESS * safeDelta,
+                TURN_RESPONSIVENESS * safeDelta
+            )
+            state.facing = CFrame.fromAxisAngle(Vector3.yAxis, turnStep)
+                :VectorToWorldSpace(state.facing).Unit
         end
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
