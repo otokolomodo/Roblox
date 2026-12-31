@@ -278,7 +278,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("HIP_STANCE_SPLAY = math.rad(12)", active)
         self.assertIn("local stanceSplay = leg.segment == \"Upper\" and sideSign * HIP_STANCE_SPLAY or 0", active)
         self.assertIn("TETHER_RESPONSIVENESS = 40", active)
-        self.assertIn("TETHER_MAX_FORCE = 800000", active)
+        self.assertIn("TETHER_MAX_FORCE = 1200000", active)
         self.assertIn("tether.MaxVelocity = 80", active)
         self.assertIn("local function updatePelvisTetherTarget(state)", active)
         self.assertIn("leftFoot.Position:Dot(travel)", active)
