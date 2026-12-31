@@ -349,7 +349,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.planted = true', active)
     def test_active_locomotion_is_leg_driven_and_not_capsule_sliding(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn('capsule.Size = Vector3.new(0.9, 2.4, 0.9)', active)
+        self.assertIn('capsule.Shape = Enum.PartType.Block', active)
+        self.assertIn('capsule.Size = Vector3.new(1.2, 2.4, 1.2)', active)
         self.assertIn('CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)', active)
         self.assertIn('ground.Position + Vector3.new(0, 2.65, 0)', active)
         self.assertNotIn('capsule.CFrame = pelvis.CFrame * CFrame.Angles', active)
