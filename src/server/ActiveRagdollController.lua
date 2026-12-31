@@ -199,9 +199,9 @@ local function createSoftBodyStabilizer(part, name)
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 32
+    spring.Responsiveness = 24
     spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
-    spring.MaxAngularVelocity = 8
+    spring.MaxAngularVelocity = 12
     spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
@@ -489,7 +489,7 @@ function ActiveRagdollController.Start(character)
                 local axis = tiltAxis.Unit
                 local angularAlongAxis = upperTorso.AssemblyAngularVelocity:Dot(axis)
                 local angularAcceleration = math.clamp(
-                    tiltError * 52 - angularAlongAxis * 13, -36, 36)
+                    tiltError * 110 - angularAlongAxis * 20, -90, 90)
                 upperTorso:ApplyAngularImpulse(
                     axis * upperTorso.AssemblyMass * angularAcceleration * safeDelta)
             end
