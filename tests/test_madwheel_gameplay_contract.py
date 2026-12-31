@@ -420,5 +420,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("if ActiveRagdollController.Jump(character) then", server)
         self.assertNotIn("jumpTimes[player] = now\n        ActiveRagdollController.Jump(character)", server)
 
+    def test_manual_avatar_assignment_explicitly_runs_idempotent_spawn_pipeline(self):
+        server = (SERVER / "main.server.lua").read_text()
+        assignment = server.index("player.Character = character")
+        explicit_spawn = server.index("task.spawn(spawnRagdoll, player, character)", assignment)
+        self.assertGreater(explicit_spawn, assignment)
+        self.assertIn('if character:GetAttribute("MadWheelSpawnStarted") then return end', server)
+        self.assertIn('character:SetAttribute("MadWheelSpawnStarted", true)', server)
+        self.assertIn('character:SetAttribute("MadWheelSpawnReady", true)', server)
+
 if __name__ == "__main__":
     unittest.main()
