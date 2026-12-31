@@ -531,10 +531,15 @@ for _, sample in ipairs({
     local activeUpperTorso = activeRig:FindFirstChild("UpperTorso")
     expect(activeUpperTorso ~= nil, "Active torso missing during directional lean probe")
     local opposingLean = activeUpperTorso.CFrame.UpVector:Dot(sample.direction)
-    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs opposingLean=%.3f",
-        sample.name, travel, opposingLean))
-    expect(travel > 0.12,
-        "Physical gait did not travel in " .. sample.name .. " direction")
+    local controllerCapsule = activeRig:FindFirstChild("MW_HalfSwordPelvisController")
+    expect(controllerCapsule ~= nil, "Active pelvis controller missing during " .. sample.name)
+    local facingDot = controllerCapsule.CFrame.LookVector:Dot(sample.direction)
+    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs opposingLean=%.3f facingDot=%.3f",
+        sample.name, travel, opposingLean, facingDot))
+    expect(travel > 0.4,
+        "Physical gait did not travel sufficiently in " .. sample.name .. " direction")
+    expect(facingDot > 0.65,
+        "Character heading did not turn into " .. sample.name .. " movement")
     expect(opposingLean < -0.015,
         "Torso did not physically lean opposite " .. sample.name .. " movement")
 end
