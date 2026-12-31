@@ -475,7 +475,8 @@ function ActiveRagdollController.Start(character)
         local heightAcceleration = math.clamp(
             heightError * 90 - pelvis.AssemblyLinearVelocity.Y * 22,
             -workspace.Gravity, 420)
-        controller.heightSpring.Force = groundedFootCount > 0
+        local controllerGrounded = isGrounded(character, root)
+        controller.heightSpring.Force = controllerGrounded and now > (state.heightSpringDisabledUntil or 0)
             and Vector3.new(0, pelvis.AssemblyMass * (workspace.Gravity + heightAcceleration), 0)
             or Vector3.zero
         local velocity = root.AssemblyLinearVelocity
@@ -634,6 +635,7 @@ function ActiveRagdollController.Jump(character)
         foot.planted = false
     end
     local controller = state.controller.capsule
+    state.heightSpringDisabledUntil = now + 0.5
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 46, 0))
     state.lastGroundedAt = 0
     return true
