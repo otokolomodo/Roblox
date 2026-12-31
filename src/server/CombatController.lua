@@ -13,6 +13,14 @@ local WeaponNames = {
     Lasso = true,
 }
 
+-- Density is applied to real BaseParts. Geometry then determines each weapon's
+-- assembly mass and inertia; these are not cosmetic loadout statistics.
+local WEAPON_MASS_DENSITY = {
+    DualSwords = 1.2,
+    DualAxes = 3.8,
+    Staff = 2.8,
+}
+
 local function getHand(character, right)
     local names = right and {"RightHand", "Right Arm"} or {"LeftHand", "Left Arm"}
     for _, name in ipairs(names) do
@@ -24,7 +32,7 @@ local function getHand(character, right)
     return nil
 end
 
-local function weldWeapon(hand, name, size, offset, color, material)
+local function weldWeapon(hand, name, size, offset, color, material, density)
     local weapon = Instance.new("Part")
     weapon.Name = name
     weapon.Size = size
@@ -33,7 +41,9 @@ local function weldWeapon(hand, name, size, offset, color, material)
     weapon.Anchored = false
     weapon.CanCollide = false
     weapon.CanTouch = true
-    weapon.Massless = true
+    weapon.Massless = false
+    weapon.CustomPhysicalProperties = PhysicalProperties.new(
+        density or WEAPON_MASS_DENSITY.DualSwords, 0.65, 0.02, 1, 1)
     weapon.CFrame = hand.CFrame * CFrame.new(offset)
     weapon.Parent = hand.Parent
 
@@ -114,25 +124,36 @@ function CombatController.Equip(player, character, weaponName)
 
     if weaponName == "DualSwords" then
         for _, hand in ipairs({right, left}) do
-            local sword = weldWeapon(hand, "Sword", Vector3.new(0.22, 0.22, 4), Vector3.new(0, -1.5, -0.2), Color3.fromRGB(205, 215, 225))
+            local sword = weldWeapon(hand, "Sword", Vector3.new(0.22, 0.22, 4), Vector3.new(0, -1.5, -0.2), Color3.fromRGB(205, 215, 225), nil, WEAPON_MASS_DENSITY.DualSwords)
             sword.Parent = folder
             bindWeaponHit(sword, player, character)
         end
     elseif weaponName == "DualAxes" then
         for _, hand in ipairs({right, left}) do
-            local handle = weldWeapon(hand, "AxeHandle", Vector3.new(0.25, 0.25, 2.5), Vector3.new(0, -1, 0), Color3.fromRGB(105, 70, 42), Enum.Material.Wood)
+            local handle = weldWeapon(hand, "AxeHandle", Vector3.new(0.25, 0.25, 2.5), Vector3.new(0, -1, 0), Color3.fromRGB(105, 70, 42), Enum.Material.Wood, WEAPON_MASS_DENSITY.DualAxes)
             handle.Parent = folder
-            local blade = weldWeapon(hand, "AxeBlade", Vector3.new(1.2, 0.2, 0.9), Vector3.new(0, -2, -0.1), Color3.fromRGB(180, 190, 200))
+            local blade = weldWeapon(hand, "AxeBlade", Vector3.new(1.2, 0.2, 0.9), Vector3.new(0, -2, -0.1), Color3.fromRGB(180, 190, 200), nil, WEAPON_MASS_DENSITY.DualAxes * 1.25)
             blade.Parent = folder
             bindWeaponHit(blade, player, character)
         end
     elseif weaponName == "Staff" then
-        local staff = weldWeapon(right, "TwoHandedStaff", Vector3.new(0.3, 0.3, 7), Vector3.new(0, -1.2, 0), Color3.fromRGB(125, 83, 48), Enum.Material.Wood)
+        local staff = weldWeapon(right, "TwoHandedStaff", Vector3.new(0.3, 0.3, 7), Vector3.new(0, -1.2, 0), Color3.fromRGB(125, 83, 48), Enum.Material.Wood, WEAPON_MASS_DENSITY.Staff)
         staff.Parent = folder
-        local leftWeld = Instance.new("WeldConstraint")
-        leftWeld.Part0 = left
-        leftWeld.Part1 = staff
-        leftWeld.Parent = staff
+        -- The second hand uses a physical ball socket, not a weld. Both arms
+        -- stay ragdoll-driven while sharing the staff's real mass and inertia.
+        local handGrip = Instance.new("Attachment")
+        handGrip.Name = "MW_StaffLeftHandGrip"
+        handGrip.Parent = left
+        local staffGrip = Instance.new("Attachment")
+        staffGrip.Name = "MW_StaffLeftWeaponGrip"
+        staffGrip.Position = Vector3.new(0, 0, 1.55)
+        staffGrip.Parent = staff
+        local gripJoint = Instance.new("BallSocketConstraint")
+        gripJoint.Name = "MW_StaffLeftGripJoint"
+        gripJoint.Attachment0 = handGrip
+        gripJoint.Attachment1 = staffGrip
+        gripJoint.LimitsEnabled = false
+        gripJoint.Parent = staff
         bindWeaponHit(staff, player, character)
     end
     character:SetAttribute("WeaponLoadout", weaponName)
