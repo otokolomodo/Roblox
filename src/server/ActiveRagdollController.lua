@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 30
-local TETHER_MAX_FORCE = 800000
+local TETHER_RESPONSIVENESS = 40
+local TETHER_MAX_FORCE = 1200000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 
@@ -22,14 +22,14 @@ end
 
 local STEP_INTERVAL = 0.32
 local STEP_DURATION = 0.28
-local STEP_LENGTH = 4.0
-local STEP_STANCE_WIDTH = 0.84
-local STEP_LIFT = 1.25
-local FOOT_SERVO_FORCE = 48000
+local STEP_LENGTH = 1.45
+local STEP_STANCE_WIDTH = 1.05
+local STEP_LIFT = 0.8
+local FOOT_SERVO_FORCE = 30000
 local STEP_IMPULSE_SPEED = 5.0
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 12.5
-local FOOT_SERVO_RESPONSE = 44
+local FOOT_SERVO_RESPONSE = 28
 local HIP_STANCE_SPLAY = math.rad(12)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
@@ -246,10 +246,10 @@ local function createPelvisController(character, pelvis)
     -- heading frame below that made this hidden support lie sideways and
     -- destabilize the ragdoll. Use an upright rounded-proxy block instead.
     capsule.Shape = Enum.PartType.Block
-    capsule.Size = Vector3.new(1.2, 2.4, 1.2)
+    capsule.Size = Vector3.new(1.0, 1.6, 1.0)
     capsule.Transparency = 1
     capsule.CastShadow = false
-    capsule.CanCollide = true
+    capsule.CanCollide = false
     capsule.CanTouch = false
     capsule.CanQuery = false
     capsule.CollisionGroup = "Default"
@@ -259,7 +259,13 @@ local function createPelvisController(character, pelvis)
     local initialFacing = Vector3.new(pelvis.CFrame.LookVector.X, 0, pelvis.CFrame.LookVector.Z)
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
     local ground = findGround(character, pelvis.Position)
-    local controllerPosition = ground and (ground.Position + Vector3.new(0, 2.65, 0)) or pelvis.Position
+    local upperLeg = character:FindFirstChild("LeftUpperLeg")
+    local lowerLeg = character:FindFirstChild("LeftLowerLeg")
+    local foot = character:FindFirstChild("LeftFoot")
+    local standingHeight = upperLeg and lowerLeg and foot
+        and (upperLeg.Size.Y + lowerLeg.Size.Y + foot.Size.Y * 0.5 + pelvis.Size.Y * 0.5 + 0.12)
+        or 3.15
+    local controllerPosition = ground and (ground.Position + Vector3.new(0, standingHeight, 0)) or pelvis.Position
     capsule.CFrame = CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)
     capsule.Parent = character
 
