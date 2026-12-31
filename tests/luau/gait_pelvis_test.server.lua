@@ -62,8 +62,15 @@ local moveDistance = (Vector3.new(lowerTorso.Position.X, 0, lowerTorso.Position.
     - Vector3.new(startPosition.X, 0, startPosition.Z)).Magnitude
 local stepImpulses = rig:GetAttribute("MadWheelStepImpulseCount") or 0
 local stepCount = rig:GetAttribute("MadWheelFootStepCount") or 0
+local maxFootLift = rig:GetAttribute("MadWheelMaxObservedFootLift") or 0
+local pelvisHeight = lowerTorso.Position.Y - math.min(leftFoot.Position.Y - leftFoot.Size.Y * 0.5, rightFoot.Position.Y - rightFoot.Size.Y * 0.5)
 print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d",
     moveDistance, stepCount, stepImpulses))
+print(string.format("[GAIT POSTURE TEST] pelvisHeight=%.2f maxFootLift=%.2f", pelvisHeight, maxFootLift))
+expect(pelvisHeight >= 2.75,
+    "Active ragdoll pelvis is too low above the feet; the character is crouching")
+expect(maxFootLift >= 0.45,
+    "Swing foot does not visibly clear the floor; the gait is dragging feet")
 expect(moveDistance > 2.5,
     "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
 expect(stepCount >= 2 and stepImpulses > 0,
