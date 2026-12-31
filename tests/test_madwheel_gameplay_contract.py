@@ -380,7 +380,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local springTorque = currentUp:Cross(desiredUp) * TORSO_SPRING_STIFFNESS', active)
         self.assertIn('- tiltAngularVelocity * TORSO_SPRING_DAMPING', active)
         self.assertIn('TORSO_HARD_LIMIT = math.rad(42)', active)
-        self.assertIn('TORSO_LIMIT_STIFFNESS = 9000', active)
+        self.assertIn('TORSO_LIMIT_STIFFNESS = 45000', active)
+        self.assertIn('TORSO_LIMIT_DAMPING = 2200', active)
+        self.assertIn('if actualTilt > math.rad(30) then', active)
+        self.assertIn('local excess = actualTilt - math.rad(30)', active)
         self.assertIn('currentUp:Cross(Vector3.yAxis)', active)
         self.assertIn('springTorque += limitTorque', active)
         self.assertLess(
