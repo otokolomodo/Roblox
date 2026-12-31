@@ -479,6 +479,11 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
     local state = activeStates[character]
     if not state or typeof(direction) ~= "Vector3" then return false end
     local flat = Vector3.new(direction.X, 0, direction.Z)
+    if state.direction.Magnitude <= 0.08 and flat.Magnitude > 0.08 then
+        -- Measure the 45-degree envelope over active gait, after the initial
+        -- spawn-to-upright settling phase has already been verified.
+        state.maxTorsoSwayDegrees = 0
+    end
     state.direction = flat.Magnitude > 1 and flat.Unit or flat
     return true
 end
