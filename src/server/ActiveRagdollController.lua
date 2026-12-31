@@ -30,7 +30,7 @@ local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
-local TORSO_MAX_SPRING_TORQUE = 50000
+local TORSO_MAX_SPRING_TORQUE = 180000
 local TORSO_ACCEL_LEAN_SCALE = 0.028
 local TORSO_MAX_LEAN = math.rad(28)
 local TORSO_HARD_LIMIT = math.rad(42)
@@ -77,8 +77,6 @@ local function makeGroundParams(character)
     local arena = workspace:FindFirstChild("GeneratedArena")
     local floor = arena and arena:FindFirstChild("ArenaCollisionFloor")
     if floor and floor:IsA("BasePart") then
-        -- MadWheel's current arena is a single flat collision deck. Trace only
-        -- that deck so spawn markers and other queryable helper parts are ignored.
         params.FilterType = Enum.RaycastFilterType.Include
         params.FilterDescendantsInstances = {floor}
     else
@@ -95,9 +93,6 @@ end
 
 local function isFootGrounded(character, foot)
     local params = makeGroundParams(character)
-    -- Ragdoll feet can pitch and roll freely, so the unrotated half-height
-    -- estimate is not a reliable sole position. Start just below the foot
-    -- center and use a longer vertical probe to detect the actual floor.
     local soleOrigin = foot.Position - Vector3.new(0, 0.1, 0)
     return workspace:Raycast(soleOrigin, Vector3.new(0, -1.15, 0), params) ~= nil
 end
@@ -124,20 +119,13 @@ local function beginFootStep(state, footState, now)
     footState.landingPending = false
     footState.planted = false
     footState.align.Enabled = true
-    -- Give the swing foot a small physical lift impulse as well as its
-    -- traced arc target; the AJU joint chain otherwise absorbs most of the
-    -- target motion and the sole barely clears the floor.
-    footState.part:ApplyImpulse(Vector3.new(
-        0, footState.part.AssemblyMass * 3.5, 0))
+    footState.part:ApplyImpulse(Vector3.new(0, footState.part.AssemblyMass * 3.5, 0))
     return true
 end
 
 local function updateFootSteps(state, now)
     local moving = state.direction.Magnitude > 0.08
 
-    -- The stance foot stays servo-planted at its world-space landing point.
-    -- The opposite foot swings forward; locomotion force is transmitted through
-    -- the physical leg chain and floor contact, not a hidden pelvis drive force.
     for _, foot in ipairs(state.feet) do
         if foot.stepping then
             local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
@@ -160,8 +148,6 @@ local function updateFootSteps(state, now)
                 state.stepCount += 1
             end
         elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
-            -- Keep the landed sole servo-planted for the full stance phase.
-            -- Releasing here made both feet free between swings, removing support.
             foot.initialPlanting = false
             foot.planted = true
             if foot.landingPending then
@@ -172,10 +158,6 @@ local function updateFootSteps(state, now)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
                     local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
                     if speedScale > 0.05 then
-                        -- Apply equal-and-opposite stance impulses to the planted sole
-                        -- and the physical pelvis assembly. Driving only the hidden controller
-                        -- leaves the articulated body waiting for its soft tether to catch up;
-                        -- the pelvis must receive the ground-reaction impulse itself.
                         local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
                         foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)
                         local pelvis = state.pelvis
@@ -204,16 +186,17 @@ end
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
-    -- A low-response physical orientation servo supplies a bounded restoring
-    -- moment while allowing visible lag and overshoot like a compliant torso.
+    -- The torso is a physical spring, not a pose animation. Its restoring
+    -- authority must exceed the accumulated torque from the articulated limbs;
+    -- otherwise the torso can roll through the safety envelope before recovery.
     local spring = Instance.new("AlignOrientation")
     spring.Name = name
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 8
-    spring.MaxTorque = 50000
-    spring.MaxAngularVelocity = 12
+    spring.Responsiveness = 18
+    spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
+    spring.MaxAngularVelocity = 20
     spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
@@ -243,8 +226,6 @@ local function createPelvisController(character, pelvis)
     local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
     local pelvisAttachment = makeAttachment(pelvis, "MW_PelvisTetherAttachment")
 
-    -- The capsule is the sole stable ground-contact body. Suppress collisions
-    -- against every ragdoll segment so it cannot act as a body-part bumper.
     local noCollision = {}
     for _, part in ipairs(character:GetDescendants()) do
         if part:IsA("BasePart") and part ~= capsule then
@@ -414,8 +395,6 @@ function ActiveRagdollController.Start(character)
 
         local now = os.clock()
         local root = controller.capsule
-        -- Keep the head physically loose, but dissipate accumulated spin so
-        -- small collisions do not become rapid, self-sustaining wobble.
         if head and head.Parent then
             head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))
         end
@@ -424,14 +403,7 @@ function ActiveRagdollController.Start(character)
         for _, foot in ipairs(state.feet) do
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
         end
-        -- Track the stable pelvis controller as well as individual soles. A
-        -- short coyote window prevents one missed foot ray from eating a jump.
         if isGrounded(character, root) then state.lastGroundedAt = now end
-        local velocity = root.AssemblyLinearVelocity
-        local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
-
-        -- Translation and momentum come from alternating foot-ground impulses;
-        -- the pelvis tether transmits the reaction through the physical AJU chain.
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
@@ -439,18 +411,11 @@ function ActiveRagdollController.Start(character)
         local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
         state.previousHorizontalVelocity = horizontal
 
-        -- The pelvis follows the walking controller, but the upper torso is a
-        -- physical spring: acceleration throws it opposite travel; braking
-        -- throws it forward. When acceleration ends, spring torque returns it
-        -- toward a slightly forward-leaning neutral pose with damped overshoot.
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer and upperTorso then
-            -- Acceleration in ANY horizontal direction pushes the torso
-            -- toward the opposite lean. Build a world-space target from the
-            -- full horizontal acceleration vector so diagonal input is smooth.
             local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
             local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
             if accelerationLean.Magnitude > maxLeanSlope then
@@ -459,18 +424,12 @@ function ActiveRagdollController.Start(character)
             local neutralLean = -facing * math.tan(math.rad(7))
             local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
             local currentUp = upperTorso.CFrame.UpVector
-            -- Record the actual physical tilt each frame. This is measured from
-            -- the torso assembly, not inferred from the commanded spring torque.
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
             local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
-            -- Keep the measured tilt bounded without locking the torso rigidly.
-            -- The low-response servo continues to lag behind changing targets.
         end
-        -- Active hip/knee orientation motors straighten the physical legs in
-        -- stance and flex them only while the corresponding foot is swinging.
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
@@ -520,8 +479,6 @@ function ActiveRagdollController.Jump(character)
     local humanoid = state.humanoid
     if not humanoid or humanoid.Health <= 0 then return false end
 
-    -- A nearby arm or torso is not a valid jump surface. Require an actual
-    -- foot sole near the arena deck so jump cannot fire while the whole rig is airborne.
     local now = os.clock()
     local grounded = isGrounded(character, state.controller.capsule)
     if not grounded then
@@ -534,8 +491,6 @@ function ActiveRagdollController.Jump(character)
     end
     if not grounded and now - (state.lastGroundedAt or 0) > 0.14 then return false end
 
-    -- A stance foot must release before takeoff; otherwise its world-space
-    -- planted servo cancels the pelvis jump impulse and pins the rig to the floor.
     for _, foot in ipairs(state.feet) do
         foot.align.Enabled = false
         foot.stepping = false
