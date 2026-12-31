@@ -379,7 +379,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
-        self.assertIn('STEP_LENGTH = 2.55', active)
+        self.assertIn('STEP_LENGTH = 3.5', active)
         self.assertIn('STEP_LIFT = 1.25', active)
         self.assertIn('footState.part:ApplyImpulse', active)
         self.assertNotIn('controller.drive.Force = force', active)
@@ -435,7 +435,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local movementLean = state.direction.Magnitude > 0.08', active)
         self.assertIn('local desiredLean = accelerationLean + neutralLean + movementLean', active)
         self.assertIn('local desiredUp = (Vector3.yAxis + desiredLean).Unit', active)
-        self.assertIn('STEP_LENGTH = 2.55', active)
+        self.assertIn('STEP_LENGTH = 3.5', active)
         self.assertIn('STEP_LIFT = 1.25', active)
 
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
