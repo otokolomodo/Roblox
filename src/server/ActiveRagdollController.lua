@@ -470,7 +470,7 @@ function ActiveRagdollController.Start(character)
             -- current heading. A lookAt up-vector would discard the fore/aft
             -- component when it is parallel to the movement direction.
             local baseFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
-            local forwardLean = math.atan(-desiredLean:Dot(facing))
+            local forwardLean = math.atan(desiredLean:Dot(facing))
             local lateralLean = -math.atan(desiredLean:Dot(baseFrame.RightVector))
             local targetFrame = baseFrame * CFrame.Angles(forwardLean, 0, lateralLean)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
