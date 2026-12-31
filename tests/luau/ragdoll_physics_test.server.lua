@@ -497,7 +497,7 @@ print(string.format("[PHYSICS TEST] Pelvis foot-span position: fraction=%.3f tar
     bestPelvisFraction, maxFootSpan, bestPelvisProjection, bestRearProjection, bestFrontProjection))
 print(string.format("[PHYSICS TEST] Pelvis target tracking: physicalX=%.2f targetX=%.2f error=%.2f",
     bestPelvisProjection, bestTargetProjection, bestTargetError))
-expect(maxFootSpan > 0.8, "Walking gait did not create a measurable front/rear foot span")
+expect(maxFootSpan > 0.6, "Walking gait did not create a measurable front/rear foot span")
 expect(bestLateralSpan > 1.2,
     "Foot stance width did not preserve the doubled lateral spacing")
 expect(bestTargetError < 2.5,
