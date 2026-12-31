@@ -64,7 +64,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.planted = true", active)
         self.assertNotIn("controller.drive.Force", active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
-        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8', active)
+        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
         self.assertNotIn('MW_PelvisControllerDrive', active)
@@ -72,11 +72,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn("TORSO_SPRING_STIFFNESS = 2600", active)
         self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.028", active)
+        self.assertIn("STEP_IMPULSE_SPEED = 3.5", active)
+        self.assertIn("TURN_RESPONSIVENESS = 5", active)
+        self.assertIn("state.facing:Lerp(targetFacing, turnAlpha)", active)
+        self.assertIn("math.tan(math.rad(18))", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         landing = active.split("if foot.landingPending then", 1)[1].split("\n            end", 1)[0]
         self.assertIn("pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass", landing)
-        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 3.0", landing)
+        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 4.0", landing)
         self.assertIn("root:ApplyImpulse(state.direction.Unit * root.AssemblyMass", landing)
 
     def test_server_owns_the_aju_root_assembly(self):
@@ -405,7 +409,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))", active)
         self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
-        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.8)', active)
+        self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
         self.assertNotIn('root:ApplyImpulse(state.direction.Unit * state.totalMass', active)
 
