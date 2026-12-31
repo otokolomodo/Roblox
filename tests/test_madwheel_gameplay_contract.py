@@ -72,6 +72,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn("TORSO_SPRING_STIFFNESS = 2600", active)
         self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.028", active)
+    def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        landing = active.split("if foot.landingPending then", 1)[1].split("\n            end", 1)[0]
+        self.assertIn("pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass", landing)
+        self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 2.4", landing)
+        self.assertIn("root:ApplyImpulse(state.direction.Unit * root.AssemblyMass", landing)
+
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('root:SetNetworkOwner(nil)', ragdoll)
