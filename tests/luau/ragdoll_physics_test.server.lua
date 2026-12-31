@@ -518,6 +518,9 @@ for _, sample in ipairs({
     {name = "forward-right", direction = (facingNow + rightDirection).Unit},
     {name = "backward-left", direction = (-facingNow - rightDirection).Unit},
 }) do
+    expect(ragdollBridge:Invoke("activeMove", activeRig, Vector3.zero) == true,
+        "Active controller rejected neutral input before " .. sample.name .. " probe")
+    task.wait(0.45)
     local start = activeLowerTorso.Position
     expect(ragdollBridge:Invoke("activeMove", activeRig, sample.direction) == true,
         "Active controller rejected " .. sample.name .. " input")
