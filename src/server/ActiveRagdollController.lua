@@ -34,8 +34,8 @@ local TORSO_MAX_SPRING_TORQUE = 6200
 local TORSO_ACCEL_LEAN_SCALE = 0.028
 local TORSO_MAX_LEAN = math.rad(40)
 local TORSO_HARD_LIMIT = math.rad(42)
-local TORSO_LIMIT_STIFFNESS = 9000
-local TORSO_LIMIT_DAMPING = 520
+local TORSO_LIMIT_STIFFNESS = 45000
+local TORSO_LIMIT_DAMPING = 2200
 
 local function createLegPoseActuator(part, side, segment)
     if not part or not part:IsA("BasePart") then return nil end
@@ -455,7 +455,7 @@ function ActiveRagdollController.Start(character)
             -- allowing high angular momentum to carry the torso past 45 deg.
             -- This remains a torque-based physical correction, not a pose lock.
             local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
-            if actualTilt > TORSO_HARD_LIMIT then
+            if actualTilt > math.rad(30) then
                 local excess = actualTilt - TORSO_HARD_LIMIT
                 local limitTorque = currentUp:Cross(Vector3.yAxis)
                     * (TORSO_LIMIT_STIFFNESS * excess)
