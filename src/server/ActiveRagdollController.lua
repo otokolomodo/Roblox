@@ -435,47 +435,45 @@ function ActiveRagdollController.Start(character)
             -- Acceleration in ANY horizontal direction pushes the torso the
             -- opposite way. This gives forward/back pitch and left/right roll
             -- from the same physical spring, rather than a scripted gait pose.
-            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
-            if accelerationLean.Magnitude > TORSO_MAX_LEAN then
-                accelerationLean = accelerationLean.Unit * TORSO_MAX_LEAN
-            end
-            local neutralForwardLean = facing * 0.08
-            local desiredUp = (Vector3.yAxis + neutralForwardLean + accelerationLean).Unit
-            local currentUp = upperTorso.CFrame.UpVector
+            local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE            local currentUp = upperTorso.CFrame.UpVector
             local angularVelocity = upperTorso.AssemblyAngularVelocity
             local tiltAngularVelocity = angularVelocity
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
-            local springTorque = currentUp:Cross(desiredUp) * TORSO_SPRING_STIFFNESS
+            -- Use the shortest-arc restoring axis. The cross product order is
+            -- deliberate: world-up crossed with current-up produces a torque
+            -- that rotates a tilted torso back toward vertical.
+            local restoringAxis = Vector3.yAxis:Cross(currentUp)
+            local tiltAngle = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
+            if restoringAxis.Magnitude < 0.05 and tiltAngle > math.rad(30) then
+                -- At the inverted singularity, choose a horizontal axis from
+                -- the torso's local right vector and keep it deterministic.
+                restoringAxis = upperTorso.CFrame.RightVector
+                restoringAxis = Vector3.new(restoringAxis.X, 0, restoringAxis.Z)
+                if restoringAxis.Magnitude < 0.05 then
+                    restoringAxis = Vector3.xAxis
+                else
+                    restoringAxis = restoringAxis.Unit
+                end
+            elseif restoringAxis.Magnitude >= 0.05 then
+                restoringAxis = restoringAxis.Unit
+            end
+            local springTorque = restoringAxis * (TORSO_SPRING_STIFFNESS * tiltAngle)
                 - tiltAngularVelocity * TORSO_SPRING_DAMPING
             if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
                 springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
             end
-            -- Apply the emergency limit AFTER the normal spring clamp. The
-            -- previous combined clamp capped the safety correction at 6200,
-            -- allowing high angular momentum to carry the torso past 45 deg.
-            -- This remains a torque-based physical correction, not a pose lock.
-            local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
+            -- Emergency physical envelope: apply after the ordinary spring
+            -- clamp so the torso cannot accumulate enough angular momentum
+            -- to roll past the allowed sway range.
+            local actualTilt = tiltAngle
             if actualTilt > math.rad(30) then
                 local excess = actualTilt - math.rad(30)
-                local recoveryAxis = currentUp:Cross(Vector3.yAxis)
-                if recoveryAxis.Magnitude < 0.05 then
-                    recoveryAxis = upperTorso.CFrame.RightVector
-                else
-                    recoveryAxis = recoveryAxis.Unit
-                end
-                local limitTorque = recoveryAxis
+                local limitTorque = restoringAxis
                     * (TORSO_LIMIT_STIFFNESS * excess)
                     - tiltAngularVelocity * TORSO_LIMIT_DAMPING
                 springTorque += limitTorque
             end
             state.torsoStabilizer.spring.Torque = springTorque
-        end
-        if upperTorso then
-            local upDot = math.clamp(upperTorso.CFrame.UpVector:Dot(Vector3.yAxis), -1, 1)
-            state.maxTorsoSwayDegrees = math.max(
-                state.maxTorsoSwayDegrees, math.deg(math.acos(upDot)))
-        end
-
         -- Active hip/knee orientation motors straighten the physical legs in
         -- stance and flex them only while the corresponding foot is swinging.
         for _, leg in ipairs(state.legs) do
