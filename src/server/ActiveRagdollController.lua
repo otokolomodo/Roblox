@@ -289,6 +289,14 @@ local function createPelvisController(character, pelvis)
         end
     end
 
+    local heightSpring = Instance.new("VectorForce")
+    heightSpring.Name = "MW_PelvisHeightSpring"
+    heightSpring.Attachment0 = pelvisAttachment
+    heightSpring.RelativeTo = Enum.ActuatorRelativeTo.World
+    heightSpring.ApplyAtCenterOfMass = true
+    heightSpring.Force = Vector3.zero
+    heightSpring.Parent = pelvis
+
     local tether = Instance.new("AlignPosition")
     tether.Name = "MW_PelvisSoftTether"
     tether.Mode = Enum.PositionAlignmentMode.TwoAttachment
@@ -328,6 +336,7 @@ local function createPelvisController(character, pelvis)
         capsule = capsule,
         attachment = controllerAttachment,
         tether = tether,
+        heightSpring = heightSpring,
         orientation = orientation,
         heading = heading,
         noCollision = noCollision,
@@ -462,6 +471,13 @@ function ActiveRagdollController.Start(character)
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
         end
         if isGrounded(character, root) then state.lastGroundedAt = now end
+        local heightError = root.Position.Y - pelvis.Position.Y
+        local heightAcceleration = math.clamp(
+            heightError * 90 - pelvis.AssemblyLinearVelocity.Y * 22,
+            -workspace.Gravity, 420)
+        controller.heightSpring.Force = groundedFootCount > 0
+            and Vector3.new(0, pelvis.AssemblyMass * (workspace.Gravity + heightAcceleration), 0)
+            or Vector3.zero
         local velocity = root.AssemblyLinearVelocity
         local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
 
@@ -647,6 +663,7 @@ function ActiveRagdollController.Stop(character, nextMode)
             if controller.orientation then controller.orientation:Destroy() end
             if controller.heading then controller.heading:Destroy() end
             if controller.tether then controller.tether:Destroy() end
+            if controller.heightSpring then controller.heightSpring:Destroy() end
             if controller.attachment then controller.attachment:Destroy() end
             for _, pair in ipairs(controller.noCollision or {}) do
                 if pair.Parent then pair:Destroy() end
