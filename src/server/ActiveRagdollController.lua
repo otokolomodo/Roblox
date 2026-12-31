@@ -420,12 +420,17 @@ function ActiveRagdollController.Start(character)
         controller.orientation.CFrame = headingFrame
         if state.torsoStabilizer and upperTorso then
             local accelerationLean = -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE
-            local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
-            if accelerationLean.Magnitude > maxLeanSlope then
-                accelerationLean = accelerationLean.Unit * maxLeanSlope
-            end
             local neutralLean = -facing * math.tan(math.rad(7))
-            local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
+            -- A small opposing lean follows the commanded travel direction;
+            -- acceleration and momentum add the true inertial component.
+            local movementLean = state.direction.Magnitude > 0.08
+                and -state.direction.Unit * math.tan(math.rad(12)) or Vector3.zero
+            local desiredLean = accelerationLean + neutralLean + movementLean
+            local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
+            if desiredLean.Magnitude > maxLeanSlope then
+                desiredLean = desiredLean.Unit * maxLeanSlope
+            end
+            local desiredUp = (Vector3.yAxis + desiredLean).Unit
             local currentUp = upperTorso.CFrame.UpVector
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
