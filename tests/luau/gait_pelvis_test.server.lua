@@ -62,6 +62,11 @@ expect(controllerAttachment ~= nil, "Controller attachment is missing")
 expect(rig:FindFirstChild("MW_LeftFootStepServo", true) ~= nil
     and rig:FindFirstChild("MW_RightFootStepServo", true) ~= nil,
     "Physical foot-step servos were not created")
+local pelvisTether = rig:FindFirstChild("MW_PelvisSoftTether", true)
+expect(pelvisTether ~= nil, "Pelvis tether was not created")
+print(string.format("[GAIT TETHER TEST] pelvisY=%.2f targetY=%.2f enabled=%s maxForce=%.0f response=%.0f",
+    lowerTorso.Position.Y, controllerAttachment.WorldPosition.Y,
+    tostring(pelvisTether.Enabled), pelvisTether.MaxForce, pelvisTether.Responsiveness))
 
 task.wait(0.5)
 local arena = Workspace:FindFirstChild("GeneratedArena")
