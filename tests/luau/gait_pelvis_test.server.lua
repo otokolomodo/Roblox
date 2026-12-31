@@ -36,7 +36,14 @@ expect(lowerTorso and leftFoot and rightFoot and humanoid,
 
 expect(bridge:Invoke("ragdoll", rig) == true,
     "Production ragdoll conversion failed")
+print(string.format("[GAIT COLLISION TEST] floorCollide=%s floorGroup=%s torsoCollide=%s torsoAnchored=%s footCollide=%s footAnchored=%s",
+    tostring(arenaFloor.CanCollide), arenaFloor.CollisionGroup,
+    tostring(lowerTorso.CanCollide), tostring(lowerTorso.Anchored),
+    tostring(leftFoot.CanCollide), tostring(leftFoot.Anchored)))
 task.wait(1.8)
+print(string.format("[GAIT SETTLE TEST] pelvisY=%.2f leftFootY=%.2f rightFootY=%.2f rootY=%.2f",
+    lowerTorso.Position.Y, leftFoot.Position.Y, rightFoot.Position.Y,
+    rig:FindFirstChild("HumanoidRootPart").Position.Y))
 for _, part in ipairs(rig:GetDescendants()) do
     if part:IsA("BasePart") and not part.Anchored then
         part.AssemblyLinearVelocity = Vector3.zero
