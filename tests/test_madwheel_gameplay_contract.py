@@ -72,7 +72,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn("TORSO_SPRING_STIFFNESS = 2600", active)
         self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.028", active)
-        self.assertIn("STEP_IMPULSE_SPEED = 3.5", active)
+        self.assertIn("STEP_IMPULSE_SPEED = 4.5", active)
         self.assertIn("TURN_RESPONSIVENESS = 5", active)
         self.assertIn("local turnAngle = math.atan2(", active)
         self.assertIn("CFrame.fromAxisAngle(Vector3.yAxis, turnStep)", active)
