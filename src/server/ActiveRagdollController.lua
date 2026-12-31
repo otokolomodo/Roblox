@@ -447,18 +447,20 @@ function ActiveRagdollController.Start(character)
                 - Vector3.yAxis * angularVelocity:Dot(Vector3.yAxis)
             local springTorque = currentUp:Cross(desiredUp) * TORSO_SPRING_STIFFNESS
                 - tiltAngularVelocity * TORSO_SPRING_DAMPING
-            -- Keep the physical torso inside the requested 40-45 degree envelope.
-            -- This is a soft emergency restoring torque, not a pose lock: the
-            -- torso remains free to sway in every horizontal direction below it.
+            if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
+                springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
+            end
+            -- Apply the emergency limit AFTER the normal spring clamp. The
+            -- previous combined clamp capped the safety correction at 6200,
+            -- allowing high angular momentum to carry the torso past 45 deg.
+            -- This remains a torque-based physical correction, not a pose lock.
             local actualTilt = math.acos(math.clamp(currentUp:Dot(Vector3.yAxis), -1, 1))
             if actualTilt > TORSO_HARD_LIMIT then
                 local excess = actualTilt - TORSO_HARD_LIMIT
-                springTorque += currentUp:Cross(Vector3.yAxis)
+                local limitTorque = currentUp:Cross(Vector3.yAxis)
                     * (TORSO_LIMIT_STIFFNESS * excess)
                     - tiltAngularVelocity * TORSO_LIMIT_DAMPING
-            end
-            if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
-                springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
+                springTorque += limitTorque
             end
             state.torsoStabilizer.spring.Torque = springTorque
         end
