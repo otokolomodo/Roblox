@@ -386,6 +386,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("spring.RigidityEnabled = true", active)
         self.assertIn("observedTilt < 34", active)
         self.assertIn("state.maxTorsoSwayDegrees = 0", active)
+        self.assertIn("torsoStabilizer.spring.RigidityEnabled = true", active)
+        self.assertIn("torsoStabilizer.spring.CFrame = initialHeadingFrame.Rotation", active)
         self.assertIn("state.direction.Magnitude <= 0.08 and flat.Magnitude > 0.08", active)
         self.assertNotIn('MW_SoftHeadDamping', active)
         self.assertIn('TORSO_SPRING_STIFFNESS = 2600', active)
