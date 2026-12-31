@@ -112,12 +112,15 @@ expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
 expect(bridge:Invoke("activeMove", rig, Vector3.zero) == true,
     "Controller rejected neutral input")
 task.wait(0.6)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.FilterDescendantsInstances = {rig}
 local floorHit = Workspace:Raycast(lowerTorso.Position + Vector3.new(0, 5, 0),
-    Vector3.new(0, -12, 0), RaycastParams.new())
+    Vector3.new(0, -12, 0), groundParams)
 expect(floorHit ~= nil, "Could not measure pelvis height above the arena floor")
 local pelvisGroundHeight = lowerTorso.Position.Y - floorHit.Position.Y
 local leftFloor = Workspace:Raycast(leftFoot.Position + Vector3.new(0, 2, 0),
-    Vector3.new(0, -5, 0), RaycastParams.new())
+    Vector3.new(0, -5, 0), groundParams)
 local rightFloor = Workspace:Raycast(rightFoot.Position + Vector3.new(0, 2, 0),
     Vector3.new(0, -5, 0), RaycastParams.new())
 local leftClearance = leftFloor and (leftFoot.Position.Y - leftFoot.Size.Y * 0.5 - leftFloor.Position.Y) or math.huge
