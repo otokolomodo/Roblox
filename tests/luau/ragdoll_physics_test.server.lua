@@ -534,8 +534,13 @@ for _, sample in ipairs({
     local controllerCapsule = activeRig:FindFirstChild("MW_HalfSwordPelvisController")
     expect(controllerCapsule ~= nil, "Active pelvis controller missing during " .. sample.name)
     local facingDot = controllerCapsule.CFrame.LookVector:Dot(sample.direction)
-    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs opposingLean=%.3f facingDot=%.3f",
-        sample.name, travel, opposingLean, facingDot))
+    local torsoSpring = activeRig:FindFirstChild("MW_SoftTorsoSway", true)
+    expect(torsoSpring ~= nil, "Torso spring missing during " .. sample.name)
+    local targetOpposingLean = torsoSpring.CFrame.UpVector:Dot(sample.direction)
+    print(string.format("[PHYSICS TEST] %s gait travel: %.2f studs opposingLean=%.3f targetLean=%.3f facingDot=%.3f",
+        sample.name, travel, opposingLean, targetOpposingLean, facingDot))
+    expect(targetOpposingLean < -0.12,
+        "Torso spring target did not lean opposite " .. sample.name .. " movement")
     expect(travel > 0.4,
         "Physical gait did not travel sufficiently in " .. sample.name .. " direction")
     expect(facingDot > 0.65,
