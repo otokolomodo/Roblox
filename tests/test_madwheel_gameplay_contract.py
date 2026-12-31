@@ -394,7 +394,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('KNEE_FLEX_ANGLE = math.rad(78)', active)
         self.assertIn('local kneeFlex = leg.segment == "Lower" and swing * KNEE_FLEX_ANGLE * travelSign or 0', active)
         self.assertIn('upperSwing + kneeFlex', active)
-        self.assertIn('flexMultiplier * travelSign', active)
+        self.assertIn('local upperSwing = -swing * math.rad(32) * travelSign', active)
         self.assertIn('STEP_IMPULSE_SPEED', active)
         self.assertIn('state.stepImpulseCount += 1', active)
         self.assertIn('createLegPoseActuator(character:FindFirstChild("LeftUpperLeg")', active)
