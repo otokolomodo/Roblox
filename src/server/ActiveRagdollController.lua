@@ -207,9 +207,9 @@ local function createSoftBodyStabilizer(part, name)
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 8
-    spring.MaxTorque = 50000
-    spring.MaxAngularVelocity = 8
+    spring.Responsiveness = 24
+    spring.MaxTorque = 150000
+    spring.MaxAngularVelocity = 12
     spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
