@@ -466,13 +466,15 @@ function ActiveRagdollController.Start(character)
             elseif observedTilt < 34 then
                 state.torsoStabilizer.spring.RigidityEnabled = false
             end
-            -- Convert the world-space lean vector into pitch/roll around the
-            -- current heading. A lookAt up-vector would discard the fore/aft
-            -- component when it is parallel to the movement direction.
-            local baseFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
-            local forwardLean = math.atan(desiredLean:Dot(facing))
-            local lateralLean = -math.atan(desiredLean:Dot(baseFrame.RightVector))
-            local targetFrame = baseFrame * CFrame.Angles(forwardLean, 0, lateralLean)
+            -- Build the target basis directly from the desired world-space up
+            -- vector. Euler pitch/roll signs depend on the current heading and
+            -- can invert lateral lean after a turn; this basis preserves the
+            -- commanded counter-lean for every joystick direction.
+            local desiredUp = (Vector3.yAxis + desiredLean).Unit
+            local targetRight = facing:Cross(desiredUp).Unit
+            local targetBack = targetRight:Cross(desiredUp).Unit
+            local targetFrame = CFrame.fromMatrix(
+                Vector3.zero, targetRight, desiredUp, targetBack)
             state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
         end
         for _, leg in ipairs(state.legs) do
