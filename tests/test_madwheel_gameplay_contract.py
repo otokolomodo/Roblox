@@ -250,6 +250,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("CreateHumanoidModelFromDescriptionAsync", factory)
         self.assertIn("Enum.HumanoidRigType.R15", factory)
         self.assertIn("MadWheelRagdollModel", factory)
+        self.assertIn("description.HeightScale = 1.05", factory)
+        self.assertIn("description.BodyTypeScale = 1", factory)
+        self.assertIn("description.ProportionScale = 1", factory)
 
 
     def test_on_foot_uses_a_separate_active_physics_controller(self):
