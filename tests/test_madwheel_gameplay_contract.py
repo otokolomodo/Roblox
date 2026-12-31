@@ -274,6 +274,9 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_active_pelvis_tracks_between_rear_and_front_foot_positions(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("PELVIS_FOOT_SPAN_FRACTION = 0.4", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 10", active)
+        self.assertIn("TETHER_MAX_FORCE = 120000", active)
+        self.assertIn("tether.MaxVelocity = 36", active)
         self.assertIn("local function updatePelvisTetherTarget(state)", active)
         self.assertIn("leftFoot.Position:Dot(travel)", active)
         self.assertIn("rightFoot.Position:Dot(travel)", active)
@@ -310,7 +313,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         ragdoll = (SERVER / "RagdollController.lua").read_text()
         self.assertIn("MW_PelvisSoftTether", active)
-        self.assertIn("TETHER_RESPONSIVENESS = 5", active)
+        self.assertIn("TETHER_RESPONSIVENESS = 10", active)
         self.assertNotIn("MW_ActiveFootStepGuide", active)
         self.assertNotIn("MW_RagdollFootCollider", ragdoll)
     def test_engine_physics_workflow_tracks_all_production_ragdoll_inputs(self):
