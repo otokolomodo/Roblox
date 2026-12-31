@@ -1,0 +1,124 @@
+-- Focused Roblox Engine regression for the three requested gait changes:
+-- doubled stance width, faster foot-driven locomotion, and pelvis at 2/5
+-- of the rear-to-front foot span. Deliberately excludes torso/arm tests.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local function expect(condition, message)
+    if not condition then
+        error("[GAIT PELVIS TEST FAILED] " .. message, 2)
+    end
+end
+
+local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
+expect(bridge ~= nil, "Production ragdoll bridge is missing")
+
+local description = Instance.new("HumanoidDescription")
+local rig = Players:CreateHumanoidModelFromDescriptionAsync(
+    description, Enum.HumanoidRigType.R15)
+description:Destroy()
+expect(rig ~= nil, "Roblox Engine failed to create an R15 test rig")
+rig.Name = "MadWheelGaitPelvisTestRig"
+rig.Parent = Workspace
+rig:PivotTo(CFrame.new(0, 4.5, 35))
+
+local lowerTorso = rig:FindFirstChild("LowerTorso")
+local leftFoot = rig:FindFirstChild("LeftFoot")
+local rightFoot = rig:FindFirstChild("RightFoot")
+local humanoid = rig:FindFirstChildOfClass("Humanoid")
+expect(lowerTorso and leftFoot and rightFoot and humanoid,
+    "R15 gait test rig is missing required body parts")
+
+expect(bridge:Invoke("ragdoll", rig) == true,
+    "Production ragdoll conversion failed")
+task.wait(1.8)
+for _, part in ipairs(rig:GetDescendants()) do
+    if part:IsA("BasePart") and not part.Anchored then
+        part.AssemblyLinearVelocity = Vector3.zero
+        part.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+task.wait(0.1)
+
+expect(bridge:Invoke("activeStart", rig) == true,
+    "Production active-ragdoll controller refused the rig")
+local controller = rig:FindFirstChild("MW_HalfSwordPelvisController")
+expect(controller and controller:IsA("BasePart"),
+    "Pelvis controller capsule is missing")
+local controllerAttachment = controller:FindFirstChild("MW_ControllerAttachment")
+expect(controllerAttachment ~= nil, "Controller attachment is missing")
+expect(rig:FindFirstChild("MW_LeftFootStepServo", true) ~= nil
+    and rig:FindFirstChild("MW_RightFootStepServo", true) ~= nil,
+    "Physical foot-step servos were not created")
+
+task.wait(0.5)
+local startPosition = lowerTorso.Position
+expect(bridge:Invoke("activeMove", rig, Vector3.new(1, 0, 0)) == true,
+    "Controller rejected forward movement")
+task.wait(1.35)
+
+local moveDistance = (Vector3.new(lowerTorso.Position.X, 0, lowerTorso.Position.Z)
+    - Vector3.new(startPosition.X, 0, startPosition.Z)).Magnitude
+local stepImpulses = rig:GetAttribute("MadWheelStepImpulseCount") or 0
+local stepCount = rig:GetAttribute("MadWheelFootStepCount") or 0
+print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d",
+    moveDistance, stepCount, stepImpulses))
+expect(moveDistance > 2.5,
+    "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
+expect(stepCount >= 2 and stepImpulses > 0,
+    "Alternating foot plants did not generate propulsion")
+
+local forwardAxis = Vector3.new(1, 0, 0)
+local maxFootSpan = 0
+local maxLateralWidth = 0
+local pelvisFraction = 0
+local pelvisTargetError = math.huge
+local rearX, frontX, pelvisX, targetX = 0, 0, 0, 0
+for _ = 1, 30 do
+    task.wait(0.05)
+    local leftX = leftFoot.Position:Dot(forwardAxis)
+    local rightX = rightFoot.Position:Dot(forwardAxis)
+    local rear = math.min(leftX, rightX)
+    local front = math.max(leftX, rightX)
+    local span = front - rear
+    maxLateralWidth = math.max(maxLateralWidth,
+        math.abs(leftFoot.Position.Z - rightFoot.Position.Z))
+    if span > maxFootSpan then
+        maxFootSpan = span
+        pelvisX = lowerTorso.Position:Dot(forwardAxis)
+        targetX = controllerAttachment.WorldPosition:Dot(forwardAxis)
+        rearX, frontX = rear, front
+        pelvisFraction = (pelvisX - rear) / span
+        pelvisTargetError = math.abs(pelvisX - targetX)
+    end
+end
+
+print(string.format("[GAIT PELVIS TEST] Stance width=%.2f target>=1.20", maxLateralWidth))
+print(string.format("[GAIT PELVIS TEST] Foot span=%.2f pelvis fraction=%.3f target=0.400 rear=%.2f front=%.2f pelvis=%.2f",
+    maxFootSpan, pelvisFraction, rearX, frontX, pelvisX))
+print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%.2f",
+    pelvisTargetError, targetX))
+
+expect(maxLateralWidth > 1.2,
+    "Doubled stance width was not physically achieved")
+expect(maxFootSpan > 0.6,
+    "Walking gait did not create a measurable front/rear foot span")
+expect(pelvisTargetError < 2.5,
+    "Physical pelvis is lagging too far from the foot-span target")
+expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
+    "Physical pelvis is not near the 2/5 point from the rear foot")
+
+expect(bridge:Invoke("activeMove", rig, Vector3.zero) == true,
+    "Controller rejected neutral input")
+bridge:Invoke("activeStop", rig, "passive")
+print(string.format("[GAIT PELVIS TEST PASS] distance=%.2f stanceWidth=%.2f pelvisFraction=%.3f",
+    moveDistance, maxLateralWidth, pelvisFraction))
+rig:Destroy()
+return {
+    passed = true,
+    moveDistance = moveDistance,
+    stanceWidth = maxLateralWidth,
+    pelvisFraction = pelvisFraction,
+    pelvisTargetError = pelvisTargetError,
+}
