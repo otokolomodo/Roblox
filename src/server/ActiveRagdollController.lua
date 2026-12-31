@@ -31,7 +31,7 @@ local WALK_SPEED_LIMIT = 8.5
 local FOOT_SERVO_RESPONSE = 32
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
-local TORSO_MAX_SPRING_TORQUE = 1800000
+local TORSO_MAX_SPRING_TORQUE = 420000
 local TORSO_ACCEL_LEAN_SCALE = 0.028
 local TORSO_MAX_LEAN = math.rad(36)
 local TORSO_HARD_LIMIT = math.rad(42)
@@ -199,9 +199,9 @@ local function createSoftBodyStabilizer(part, name)
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 42
+    spring.Responsiveness = 32
     spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
-    spring.MaxAngularVelocity = 20
+    spring.MaxAngularVelocity = 12
     spring.CFrame = part.CFrame.Rotation
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
@@ -483,7 +483,7 @@ function ActiveRagdollController.Start(character)
             -- lateral gait input instead of remaining upright behind the waist
             -- socket when the spring solver is underpowered.
             local currentUp = upperTorso.CFrame.UpVector
-            local tiltAxis = currentUp:Cross(desiredUp)
+            local tiltAxis = desiredUp:Cross(currentUp)
             local tiltError = math.acos(math.clamp(currentUp:Dot(desiredUp), -1, 1))
             if tiltAxis.Magnitude > 0.001 and tiltError > math.rad(1) then
                 local axis = tiltAxis.Unit
