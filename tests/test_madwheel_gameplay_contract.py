@@ -362,7 +362,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.landingPending = true', active)
         self.assertIn('elseif foot.initialPlanting and isFootGrounded', active)
         self.assertIn('foot.planted = true', active)
-        self.assertIn('Keep the landed sole servo-planted for the full stance phase', active)
+        self.assertIn('foot.initialPlanting = true', active)
 
     def test_active_gait_preserves_facing_for_backward_steps_and_keeps_torso_upright(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
