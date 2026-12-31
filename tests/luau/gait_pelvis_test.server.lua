@@ -53,6 +53,20 @@ expect(rig:FindFirstChild("MW_LeftFootStepServo", true) ~= nil
     "Physical foot-step servos were not created")
 
 task.wait(0.5)
+local arena = Workspace:FindFirstChild("GeneratedArena")
+local arenaFloor = arena and arena:FindFirstChild("ArenaCollisionFloor")
+local probeParams = RaycastParams.new()
+if arenaFloor then
+    probeParams.FilterType = Enum.RaycastFilterType.Include
+    probeParams.FilterDescendantsInstances = {arenaFloor}
+end
+local initialProbe = arenaFloor and Workspace:Raycast(
+    controller.Position + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), probeParams)
+print(string.format("[GAIT GROUND PROBE] floor=%s floorY=%.2f controller=(%.2f,%.2f,%.2f) hit=%s",
+    arenaFloor and arenaFloor.Name or "missing",
+    arenaFloor and arenaFloor.Position.Y or -999,
+    controller.Position.X, controller.Position.Y, controller.Position.Z,
+    initialProbe and initialProbe.Instance.Name or "none"))
 local startPosition = lowerTorso.Position
 expect(bridge:Invoke("activeMove", rig, Vector3.new(1, 0, 0)) == true,
     "Controller rejected forward movement")
