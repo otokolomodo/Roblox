@@ -191,18 +191,14 @@ end
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
-    -- The torso is a physical spring, not a pose animation. Its restoring
-    -- authority must exceed the accumulated torque from the articulated limbs;
-    -- otherwise the torso can roll through the safety envelope before recovery.
-    local spring = Instance.new("AlignOrientation")
+    -- Apply a damped physical torque instead of an orientation servo. The
+    -- controller permits a bounded lean while resisting accumulated roll.
+    local spring = Instance.new("VectorTorque")
     spring.Name = name
-    spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
-    spring.RigidityEnabled = false
-    spring.Responsiveness = 32
-    spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
-    spring.MaxAngularVelocity = 20
-    spring.CFrame = part.CFrame.Rotation
+    spring.RelativeTo = Enum.ActuatorRelativeTo.World
+    spring.ApplyAtCenterOfMass = true
+    spring.Torque = Vector3.zero
     spring.Parent = part
     return {part = part, attachment = attachment, spring = spring}
 end
@@ -428,12 +424,19 @@ function ActiveRagdollController.Start(character)
             end
             local neutralLean = -facing * math.tan(math.rad(7))
             local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
-            local currentUp = upperTorso.CFrame.UpVector
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
-            local targetFrame = CFrame.lookAt(Vector3.zero, facing, desiredUp)
-            state.torsoStabilizer.spring.CFrame = targetFrame.Rotation
+            local targetUp = desiredUp
+            local currentUp = upperTorso.CFrame.UpVector
+            local correctionAxis = currentUp:Cross(targetUp)
+            local angularVelocity = upperTorso.AssemblyAngularVelocity
+            local springTorque = correctionAxis * TORSO_LIMIT_STIFFNESS
+                - angularVelocity * TORSO_LIMIT_DAMPING
+            if springTorque.Magnitude > TORSO_MAX_SPRING_TORQUE then
+                springTorque = springTorque.Unit * TORSO_MAX_SPRING_TORQUE
+            end
+            state.torsoStabilizer.spring.Torque = springTorque
         end
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
@@ -462,7 +465,7 @@ function ActiveRagdollController.Start(character)
         character:SetAttribute("MadWheelTorsoLean", math.rad(torsoLean))
         character:SetAttribute("MadWheelTorsoSwayPeakDegrees", state.maxTorsoSwayDegrees)
         character:SetAttribute("MadWheelTorsoForwardLeanDegrees", torsoLean)
-        character:SetAttribute("MadWheelTorsoSpringTorque", state.torsoStabilizer and state.torsoStabilizer.spring.MaxTorque or 0)
+        character:SetAttribute("MadWheelTorsoSpringTorque", state.torsoStabilizer and TORSO_MAX_SPRING_TORQUE or 0)
         character:SetAttribute("MadWheelHeadAngularSpeed", head and head.AssemblyAngularVelocity.Magnitude or 0)
         character:SetAttribute("MadWheelControllerGrounded", isGrounded(character, pelvis))
     end)
