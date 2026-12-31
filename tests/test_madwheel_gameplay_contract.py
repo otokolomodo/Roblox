@@ -274,6 +274,9 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_active_pelvis_tracks_between_rear_and_front_foot_positions(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("PELVIS_FOOT_SPAN_FRACTION = 0.4", active)
+        self.assertIn("PELVIS_TRACKING_LEAD_TIME = 0.15", active)
+        self.assertIn("forwardSpeed * PELVIS_TRACKING_LEAD_TIME", active)
+        self.assertIn("spanTarget -= travel * trackingLead", active)
         self.assertIn("HIP_STANCE_SPLAY = math.rad(12)", active)
         self.assertIn("local stanceSplay = leg.segment == \"Upper\" and sideSign * HIP_STANCE_SPLAY or 0", active)
         self.assertIn("TETHER_RESPONSIVENESS = 25", active)
