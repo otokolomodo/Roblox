@@ -13,6 +13,10 @@ end
 
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(bridge ~= nil, "Production ragdoll bridge is missing")
+local arena = Workspace:WaitForChild("GeneratedArena", 20)
+expect(arena ~= nil, "Production arena was not created before the physics test")
+local arenaFloor = arena:WaitForChild("ArenaCollisionFloor", 20)
+expect(arenaFloor ~= nil, "Production arena collision floor is missing")
 
 local description = Instance.new("HumanoidDescription")
 local rig = Players:CreateHumanoidModelFromDescriptionAsync(
