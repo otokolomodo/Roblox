@@ -422,11 +422,11 @@ function ActiveRagdollController.Start(character)
             end
             local neutralLean = -facing * math.tan(math.rad(7))
             local desiredUp = (Vector3.yAxis + accelerationLean + neutralLean).Unit
+            local currentUp = upperTorso.CFrame.UpVector
             local observedTilt = math.deg(math.acos(math.clamp(
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
             local targetUp = desiredUp
-            local currentUp = upperTorso.CFrame.UpVector
             local correctionAxis = currentUp:Cross(targetUp)
             local angularVelocity = upperTorso.AssemblyAngularVelocity
             local springTorque = correctionAxis * TORSO_LIMIT_STIFFNESS
