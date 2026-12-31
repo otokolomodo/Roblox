@@ -76,9 +76,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TURN_RESPONSIVENESS = 5", active)
         self.assertIn("local turnAngle = math.atan2(", active)
         self.assertIn("CFrame.fromAxisAngle(Vector3.yAxis, turnStep)", active)
-        self.assertIn("local forwardLean = math.atan(desiredLean:Dot(facing))", active)
-        self.assertIn("local lateralLean = -math.atan(desiredLean:Dot(baseFrame.RightVector))", active)
-        self.assertIn("CFrame.Angles(forwardLean, 0, lateralLean)", active)
+        self.assertIn("local desiredUp = (Vector3.yAxis + desiredLean).Unit", active)
+        self.assertIn("local targetRight = facing:Cross(desiredUp).Unit", active)
+        self.assertIn("local targetBack = targetRight:Cross(desiredUp).Unit", active)
+        self.assertIn("CFrame.fromMatrix(", active)
         self.assertIn("math.tan(math.rad(18))", active)
     def test_foot_plant_transfers_net_forward_impulse_to_the_pelvis_controller(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
