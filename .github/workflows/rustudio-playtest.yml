@@ -1,0 +1,89 @@
+name: Rustudio MadWheel Visual Playtest
+
+on:
+  push:
+    branches: [feature/madwheel-release-candidate]
+    paths:
+      - ".github/workflows/rustudio-playtest.yml"
+      - "default.project.json"
+      - "src/**"
+      - "assets/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madwheel-rustudio-visual-playtest
+  cancel-in-progress: false
+
+jobs:
+  rustudio-playtest:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout MadWheel
+        uses: actions/checkout@v4
+
+      - name: Run structural regression tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Install Rojo
+        uses: notthebestdev/setup-rojo@v1
+        with:
+          version: "v7.8.1"
+
+      - name: Build current MadWheel place
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          rojo build default.project.json --output build/madwheel.rbxlx
+          test -s build/madwheel.rbxlx
+
+      - name: Install Rustudio runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gamescope libasound2 libudev1 libvulkan1 mesa-vulkan-drivers
+
+      - name: Download Rustudio
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/rustudio-org/rustudio/releases/download/v0.11.5/rustudio-linux-x86_64.tar.gz -o /tmp/rustudio.tar.gz
+          mkdir -p /tmp/rustudio
+          tar -xzf /tmp/rustudio.tar.gz -C /tmp/rustudio
+          RUSTUDIO_BIN="$(find /tmp/rustudio -type f -name rustudio -perm -u+x | head -n 1)"
+          test -n "$RUSTUDIO_BIN"
+          echo "RUSTUDIO_BIN=$RUSTUDIO_BIN" >> "$GITHUB_ENV"
+          "$RUSTUDIO_BIN" --help | head -n 30
+
+      - name: Load Studio content and inspect place
+        run: |
+          set -euo pipefail
+          "$RUSTUDIO_BIN" --install-studio-content
+          "$RUSTUDIO_BIN" --stats build/madwheel.rbxlx | tee build/rustudio-place-stats.txt
+
+      - name: Play MadWheel and capture visual evidence
+        env:
+          RUSTUDIO_PERF_QUALITY: manual
+          RUSTUDIO_DETERMINISTIC: "1"
+        run: |
+          set -euo pipefail
+          "$RUSTUDIO_BIN" build/madwheel.rbxlx \
+            --headless --play-only --from-play \
+            --window 1280x720 \
+            --shots 2,5,10 \
+            --fixed-dt 1/60 \
+            --screenshot build/madwheel-rustudio.png \
+            --log build/rustudio-play.log
+
+      - name: Upload Rustudio screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: madwheel-rustudio-visual-playtest
+          path: |
+            build/madwheel-rustudio*.png
+            build/rustudio-play.log
+            build/rustudio-place-stats.txt
+          if-no-files-found: warn
+          retention-days: 14
