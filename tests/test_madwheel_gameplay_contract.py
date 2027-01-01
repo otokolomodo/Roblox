@@ -677,7 +677,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local targetVelocity = state.direction * INPUT_WALK_SPEED", active)
         self.assertIn("state.jumpHasLeftGround", active)
         self.assertIn("state.jumpStartY", active)
-        self.assertIn("if state.jumpRecoveryPending and state.jumpHasLeftGround then", active)
+        self.assertIn("if not state.jumpRecoveryPending or not state.jumpHasLeftGround then return end", active)
         self.assertIn("JUMP_LAUNCH_FLIP_IMPULSE", active)
         self.assertIn("AIR_CONTROL_TORQUE", active)
 
