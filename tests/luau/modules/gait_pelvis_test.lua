@@ -218,6 +218,23 @@ expect(pelvisVerticalError < 0.9,
     string.format("Physical pelvis is sagging too far below its target: verticalError=%.3f", pelvisVerticalError))
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
     "Neutral gait does not settle both feet on the ground")
+
+-- Verify an actual physical airborne body rotation, not just an enabled input
+-- window. The test drives pitch while the torso/leg assemblies are airborne.
+local torsoBeforeJump = rig:FindFirstChild("LowerTorso")
+expect(ActiveRagdollController.Jump(rig) == true,
+    "Grounded active ragdoll rejected its jump")
+expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.new(0, 0, -1)) == true,
+    "Controller rejected airborne flip input")
+local initialUp = torsoBeforeJump.CFrame.UpVector
+task.wait(0.42)
+local currentUp = torsoBeforeJump.CFrame.UpVector
+local flipAngle = math.deg(math.acos(math.clamp(initialUp:Dot(currentUp), -1, 1)))
+local torsoAngularSpeed = torsoBeforeJump.AssemblyAngularVelocity.Magnitude
+print(string.format("[GAIT AIR FLIP TEST] angle=%.1f angularSpeed=%.2f", flipAngle, torsoAngularSpeed))
+expect(flipAngle >= 25 or torsoAngularSpeed >= 3.0,
+    string.format("Airborne input did not rotate the physical torso: angle=%.1f angularSpeed=%.2f",
+        flipAngle, torsoAngularSpeed))
 ActiveRagdollController.Stop(rig, "passive")
 print(string.format("[GAIT PELVIS TEST PASS] distance=%.2f stanceWidth=%.2f pelvisFraction=%.3f",
     moveDistance, maxLateralWidth, pelvisFraction))
