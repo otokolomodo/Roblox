@@ -134,6 +134,7 @@ function SkillController.Init(vehicles)
                 end
             end
             if groundedWheels < 3 then return end
+            model:SetAttribute("SurfaceAlignDisabledUntil", now + 0.85)
             chassis:ApplyImpulse(Vector3.new(0, mass * 22, 0))
             cooldownUntil[player] = now + 8
         elseif name == "Turbo" then
