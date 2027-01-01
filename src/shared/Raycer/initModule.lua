@@ -358,7 +358,7 @@ local function stepVehicle(
 	const hits: { [Wheel]: RaycastResult } = {}
 	local groundedCount = 0
 	for _, wheel in vehicle.wheels do
-		local origin = seat.CFrame * wheel.rest + up * travel
+		local origin = frame * wheel.rest + up * travel
 		local hit = workspace:Raycast(origin, -up * (travel * 2 + wheel.radius), rayParams)
 		if hit then
 			hits[wheel] = hit
