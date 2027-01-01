@@ -32,7 +32,7 @@ local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
     Vector3.new(0, -16, 0), params)
 local deckBottom = mowerDeck.Position.Y - mowerDeck.Size.Y * 0.5
 local deckClearance = deckGround and (deckBottom - deckGround.Position.Y) or -math.huge
-print(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
+warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
     seat.Position.Y, mowerDeck.Position.Y, deckBottom,
     deckGround and deckGround.Position.Y or -999, deckClearance,
     seat.CFrame.UpVector:Dot(expectedNormal)))
