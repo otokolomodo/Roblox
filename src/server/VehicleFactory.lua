@@ -82,7 +82,7 @@ local function loadCreatorStoreTemplate(vehicleName)
     return loaded
 end
 
-local function attachCreatorStoreVisual(model, chassis, config)
+local function attachCreatorStoreVisual(model, visualRoot, config)
     local template = loadCreatorStoreTemplate(config.DisplayName)
     if not template then return false end
 
@@ -98,7 +98,9 @@ local function attachCreatorStoreVisual(model, chassis, config)
     local pivot = visual:GetPivot()
     local boundsCFrame = visual:GetBoundingBox()
     local pivotToBounds = pivot:ToObjectSpace(boundsCFrame)
-    local targetBounds = chassis.CFrame * CFrame.new(0, config.SeatOffsetY - 0.35, 0)
+    -- The visual root is on the ground plane, so centre the asset at half its
+    -- target height instead of offsetting it upward from the driver's seat.
+    local targetBounds = chassis.CFrame * CFrame.new(0, targetSize.Y * 0.5, 0)
     visual:PivotTo(targetBounds * pivotToBounds:Inverse())
     visual.Parent = model:FindFirstChild("Body") or model
 
@@ -171,9 +173,9 @@ local function addWheelDetail(model, root, name, x, y, z, diameter, width, accen
         Color3.fromRGB(65, 72, 82), Enum.Material.Metal, Enum.PartType.Cylinder)
 end
 
-local function addVehicleBody(model, chassis, config)
+local function addVehicleBody(model, visualRoot, config)
     local name = config.DisplayName
-    if CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, chassis, config) then
+    if CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, visualRoot, config) then
         return
     elseif CREATOR_STORE_ASSETS[name] then
         warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using detailed procedural fallback.")
@@ -462,7 +464,19 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         "Missing Raycer tune for " .. config.DisplayName)
     configObject.Parent = model
 
-    addVehicleBody(model, driveSeat, config)
+    local visualRoot = Instance.new("Part")
+    visualRoot.Name = "VisualRoot"
+    visualRoot.Size = Vector3.new(0.2, 0.2, 0.2)
+    visualRoot.CFrame = driveSeat.CFrame * CFrame.new(0, -config.SeatOffsetY, 0)
+    visualRoot.Transparency = 1
+    visualRoot.Anchored = false
+    visualRoot.CanCollide = false
+    visualRoot.CanTouch = false
+    visualRoot.CanQuery = false
+    visualRoot.Massless = true
+    visualRoot.Parent = body
+
+    addVehicleBody(model, visualRoot, config)
 
     if isPreview then
         model.Parent = workspace
