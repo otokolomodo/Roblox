@@ -8,6 +8,7 @@ on:
       - tests/luau/physics_test_bridge.server.lua
       - tests/luau/weapon_mass_test.server.lua
       - tests/luau/modules/**
+      - tests/test_madwheel_gameplay_contract.py
       - src/server/CombatController.lua
       - src/server/VehicleFactory.lua
       - src/client/RaycerBootstrap.client.lua
