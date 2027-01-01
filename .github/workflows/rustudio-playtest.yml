@@ -11,6 +11,7 @@ on:
       - "tests/luau/rustudio_visual_probe.server.lua"
       - "tests/luau/ragdoll_physics_test.server.lua"
       - "tests/test_madwheel_gameplay_contract.py"
+      - "tests/test_madwheel_structure.py"
   workflow_dispatch:
 
 permissions:
