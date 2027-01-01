@@ -10,7 +10,6 @@ local Raycer = require(raycerFolder:WaitForChild("initModule"))
 
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
-    ["Trash Can"] = 5018305314,
     Lawnmower = 404730882,
     ["Gaming Chair"] = 9435226454,
     ["Sitting Closet"] = 961375507,
