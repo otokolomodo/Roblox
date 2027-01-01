@@ -95,4 +95,5 @@ bridge.OnInvoke = function(action, payload, seed)
     end
     error("Unknown physics test bridge action: " .. tostring(action))
 end
+bridge:SetAttribute("MadWheelBridgeReady", true)
 print("[PHYSICS TEST] Unsandboxed avatar-factory and ragdoll bridges ready.")
