@@ -18,7 +18,11 @@ local function previewSpawnCFrame(player, config)
     local position = root.Position + root.CFrame.RightVector * 6.5
     local radius = Vector3.new(position.X, 0, position.Z).Magnitude
     position = Vector3.new(position.X, ArenaBowl.SurfaceHeight(radius) + config.SeatOffsetY, position.Z)
-    return CFrame.lookAt(position, position + root.CFrame.LookVector)
+    local surfaceNormal = ArenaBowl.SurfaceNormalAt(position.X, position.Z)
+    local forward = root.CFrame.LookVector
+    forward = forward - surfaceNormal * forward:Dot(surfaceNormal)
+    if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) end
+    return CFrame.lookAt(position, position + forward.Unit, surfaceNormal)
 end
 
 local function refreshShowcase(player, vehicleName)
