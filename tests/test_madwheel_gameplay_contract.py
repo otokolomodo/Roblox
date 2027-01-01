@@ -595,5 +595,28 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("weapon.CanCollide = false", combat)
 
 
+    def test_active_ragdoll_camera_keeps_humanoid_as_stable_subject(self):
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn("camera.CameraSubject = humanoid", client)
+        self.assertNotIn("camera.CameraSubject = controller", client)
+        self.assertNotIn('FindFirstChild("MW_HalfSwordPelvisController")', client)
+
+    def test_jump_recovery_finishes_on_ground_and_clears_uncommanded_drift(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("JUMP_RECOVERY_TIMEOUT", active)
+        self.assertIn("state.jumpRecoveryStartedAt", active)
+        self.assertIn("recoverFootPlantAfterJump(state, now)", active)
+        self.assertIn("if state.inputMagnitude <= 0.035 then", active)
+        self.assertIn("JUMP_LANDING_HORIZONTAL_SPEED", active)
+
+    def test_pelvis_balance_target_tracks_support_foot_and_smooths_between_feet(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("PELVIS_SUPPORT_BLEND", active)
+        self.assertIn("foot.stepping", active)
+        self.assertIn("PELVIS_TARGET_RESPONSE", active)
+        self.assertIn("state.pelvisTargetPosition", active)
+        self.assertIn("state.controller.targetPart.Position = state.pelvisTargetPosition", active)
+
+
 if __name__ == "__main__":
     unittest.main()
