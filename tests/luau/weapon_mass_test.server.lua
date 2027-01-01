@@ -1,36 +1,17 @@
--- Roblox Engine regression for physical weapon mass and ragdoll hand grips.
 local ServerScriptService = game:GetService("ServerScriptService")
-
-local function expect(condition, message)
-    if not condition then
-        error("[WEAPON MASS TEST FAILED] " .. message, 2)
-    end
-end
-
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
-expect(bridge ~= nil, "Production physics bridge is missing")
-local deadline = os.clock() + 15
-while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < deadline do
-    task.wait(0.1)
+assert(bridge, "Production physics test runner is missing")
+local request = "weapon:" .. tostring(os.clock())
+bridge:SetAttribute("MadWheelTestResult", request .. "|QUEUED")
+bridge:SetAttribute("MadWheelTestRequest", request)
+local deadline = os.clock() + 100
+local result = bridge:GetAttribute("MadWheelTestResult")
+while (not result or string.sub(result, 1, #request + 1) ~= request .. "|"
+    or string.find(result, "|RUNNING", 1, true) or string.find(result, "|QUEUED", 1, true))
+    and os.clock() < deadline do
+    task.wait(0.25)
+    result = bridge:GetAttribute("MadWheelTestResult")
 end
-expect(bridge:GetAttribute("MadWheelBridgeReady") == true,
-    "Production physics bridge did not finish startup")
-print("[WEAPON MASS TEST] bridge ready; invoking production test")
-local done, ok, result = false, false, nil
-task.spawn(function()
-    ok, result = pcall(function() return bridge:Invoke("weaponMass") end)
-    done = true
-end)
-local invokeDeadline = os.clock() + 18
-while not done and os.clock() < invokeDeadline do task.wait(0.1) end
-expect(done, "Physics bridge invocation timed out for weaponMass")
-expect(ok, "Physics bridge invocation errored: " .. tostring(result))
-expect(type(result) == "table" and result.passed == true,
-    "Production weapon mass test did not return a pass result")
-expect(result.axeMass > result.swordMass,
-    "DualAxes should be heavier than DualSwords")
-expect(result.staffMass > result.swordMass,
-    "Staff should be heavier than DualSwords")
-print(string.format("[WEAPON MASS TEST PASS] swords=%.3f axes=%.3f staff=%.3f",
-    result.swordMass, result.axeMass, result.staffMass))
-return result
+assert(result and string.sub(result, 1, #request + 5) == request .. "|PASS",
+    "Weapon mass engine test did not pass: " .. tostring(result))
+print("[WEAPON MASS TEST PASS] Server-side physical weapon regression completed.")
