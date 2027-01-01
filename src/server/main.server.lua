@@ -167,14 +167,14 @@ local function spawnRagdoll(player, character)
     groundParams.FilterType = Enum.RaycastFilterType.Exclude
     groundParams.FilterDescendantsInstances = {character}
     local groundHit = Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)
-    if not groundHit or groundHit.Instance ~= arenaCollisionFloor then
+    if not groundHit or not groundHit.Instance:IsDescendantOf(arena) then
         character:SetAttribute("MadWheelSpawnStarted", false)
         warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaCollisionFloor.")
         return
     end
 
     if RagdollController.EnableRagdoll(character) then
-        DamageController.BindCharacter(character, arenaCollisionFloor)
+        DamageController.BindCharacter(character, arena)
         RagdollController.ApplySpawnCollapse(character, player.UserId)
         CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
 
