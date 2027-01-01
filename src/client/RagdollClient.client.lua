@@ -170,7 +170,7 @@ local function getWorldMoveVector()
     local move = getLocalMoveVector()
     -- The stick directly selects a world-space facing direction. Camera yaw
     -- must not turn forward input into a sideways/backward gait command.
-    local direction = Vector3.new(move.X, 0, -move.Z)
+    local direction = Vector3.new(move.X, 0, move.Z)
     if direction.Magnitude < INPUT_DEADZONE then return Vector3.zero end
     return direction.Magnitude > 1 and direction.Unit or direction
 end
@@ -190,6 +190,11 @@ RunService.RenderStepped:Connect(function(dt)
     local character = player.Character
     if character and character:GetAttribute("MadWheelRagdoll") then
         inputEvent:FireServer("move", getWorldMoveVector())
+        local camera = Workspace.CurrentCamera
+        if camera then
+            local look = Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z)
+            if look.Magnitude > 0.01 then inputEvent:FireServer("look", look.Unit) end
+        end
     end
 end)
 
