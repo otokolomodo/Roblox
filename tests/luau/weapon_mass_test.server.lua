@@ -19,15 +19,8 @@ rig.Name = "MadWheelWeaponMassTestRig"
 rig.Parent = Workspace
 rig:PivotTo(CFrame.new(0, 8, 0))
 
-local owner = {
-    UserId = 0,
-    GetAttribute = function()
-        return nil
-    end,
-}
-
 local function equip(name)
-    expect(bridge:Invoke("equipWeapon", {character = rig, player = owner, weaponName = name}) == true,
+    expect(bridge:Invoke("equipWeapon", {character = rig, weaponName = name}) == true,
         "Production weapon equip failed for " .. name)
     local folder = rig:FindFirstChild("MadWheelWeapons")
     expect(folder ~= nil, "Weapon folder missing for " .. name)
