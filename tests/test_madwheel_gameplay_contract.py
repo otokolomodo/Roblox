@@ -517,6 +517,9 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("head.AssemblyAngularVelocity *= math.exp(-10.0 * math.min(deltaTime, 0.05))", active)
+        self.assertIn("MW_HeadCameraLook", active)
+        self.assertIn("function ActiveRagdollController.SetLookDirection", active)
+        self.assertIn('action == "look"', (SERVER / "main.server.lua").read_text())
         self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
         self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
