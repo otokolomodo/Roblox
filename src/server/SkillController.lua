@@ -99,6 +99,7 @@ function SkillController.Init(vehicles)
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
             params.FilterDescendantsInstances = {model, player.Character}
+            local arena = Workspace:FindFirstChild("GeneratedArena")
             local groundedRearWheels = 0
             for _, suffix in ipairs({"RL", "RR"}) do
                 local wheelFolder = model:FindFirstChild("Wheels")
@@ -106,7 +107,7 @@ function SkillController.Init(vehicles)
                 if wheel then
                     local radius = wheel.Size.Y / 2
                     local ground = Workspace:Raycast(wheel.Position, Vector3.new(0, -(radius + 0.35), 0), params)
-                    if ground and ground.Instance:IsDescendantOf(Workspace:FindFirstChild("GeneratedArena")) then
+                    if ground and arena and ground.Instance:IsDescendantOf(arena) then
                         groundedRearWheels += 1
                     end
                 end
@@ -121,6 +122,7 @@ function SkillController.Init(vehicles)
             local params = RaycastParams.new()
             params.FilterType = Enum.RaycastFilterType.Exclude
             params.FilterDescendantsInstances = {model, player.Character}
+            local arena = Workspace:FindFirstChild("GeneratedArena")
             local groundedWheels = 0
             for _, suffix in ipairs({"FL", "FR", "RL", "RR"}) do
                 local wheelFolder = model:FindFirstChild("Wheels")
@@ -128,7 +130,7 @@ function SkillController.Init(vehicles)
                 if wheel then
                     local radius = wheel.Size.Y / 2
                     local ground = Workspace:Raycast(wheel.Position, Vector3.new(0, -(radius + 0.35), 0), params)
-                    if ground and ground.Instance.Name == "ArenaFloor" then
+                    if ground and arena and ground.Instance:IsDescendantOf(arena) then
                         groundedWheels += 1
                     end
                 end
