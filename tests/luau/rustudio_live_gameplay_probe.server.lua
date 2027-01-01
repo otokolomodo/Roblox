@@ -28,6 +28,15 @@ local ArenaBowl = require(game:GetService("ServerScriptService"):WaitForChild("M
 local expectedNormal = ArenaBowl.SurfaceNormalAt(seat.Position.X, seat.Position.Z)
 assert(seat.CFrame.UpVector:Dot(expectedNormal) > 0.97,
     "[LIVE GAMEPLAY FAIL] Vehicle chassis is not aligned to the bowl slope")
+local arena = Workspace:FindFirstChild("GeneratedArena")
+local bowl = arena and arena:FindFirstChild("BowlSurface")
+assert(bowl, "[LIVE GAMEPLAY FAIL] Bowl surface missing during live match")
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = {bowl}
+params.RespectCanCollide = true
+local VehicleDefinitions = require(game:GetService("ServerScriptService"):WaitForChild("MadWheelServer"):WaitForChild("VehicleDefinitions"))
+local mowerConfig = VehicleDefinitions.get("Lawnmower")
 local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
     Vector3.new(0, -16, 0), params)
 local deckVerticalSize = math.abs(mowerDeck.CFrame.RightVector.Y) * mowerDeck.Size.X
@@ -37,7 +46,7 @@ local deckBottom = mowerDeck.Position.Y - deckVerticalSize * 0.5
 local deckClearance = deckGround and (deckBottom - deckGround.Position.Y) or -math.huge
 local support = seat:FindFirstChild("BowlSurfaceSupport")
 local surfaceTargetY = ArenaBowl.SurfaceHeight(Vector3.new(seat.Position.X, 0, seat.Position.Z).Magnitude)
-    + dumpsterConfig.SeatOffsetY
+    + mowerConfig.SeatOffsetY
 warn(string.format("[BOWL SUPPORT DIAG] targetY=%.3f error=%.3f forceY=%.1f enabled=%s mass=%.1f velocityY=%.2f",
     surfaceTargetY, surfaceTargetY - seat.Position.Y,
     support and support.Force.Y or 0, tostring(support and support.Enabled),
@@ -49,15 +58,8 @@ warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=
 assert(deckGround and deckClearance >= -0.2,
     "[LIVE GAMEPLAY FAIL] Lawnmower deck clips through the bowl surface")
 
-local arena = Workspace:FindFirstChild("GeneratedArena")
-local bowl = arena and arena:FindFirstChild("BowlSurface")
-assert(bowl, "[LIVE GAMEPLAY FAIL] Bowl surface missing during live match")
 local wheels = vehicle:FindFirstChild("Wheels")
 assert(wheels, "[LIVE GAMEPLAY FAIL] Raycer wheel folder missing")
-local params = RaycastParams.new()
-params.FilterType = Enum.RaycastFilterType.Include
-params.FilterDescendantsInstances = {bowl}
-params.RespectCanCollide = true
 for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
     local wheel = wheels:FindFirstChild(name)
     assert(wheel, "[LIVE GAMEPLAY FAIL] Missing live wheel " .. name)
