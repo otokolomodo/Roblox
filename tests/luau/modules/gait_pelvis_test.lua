@@ -147,7 +147,7 @@ local finalLateralWidth = math.abs(leftFoot.Position.Z - rightFoot.Position.Z)
 print(string.format("[GAIT PELVIS TEST] Steady stance width=%.2f transient max=%.2f",
     finalLateralWidth, maxLateralWidth))
 print(string.format("[GAIT PELVIS TEST] Foot span=%.2f controller target fraction=%.3f actual pelvis fraction=%.3f rear=%.2f front=%.2f pelvis=%.2f",
-    maxFootSpan, pelvisFraction, actualPelvisFraction, rearX, frontX, pelvisX))
+    maxFootSpan, pelvisFraction, rearX, frontX, pelvisX))
 print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%.2f",
     pelvisTargetError, targetX))
 
@@ -186,8 +186,8 @@ expect(moveDistance > 3.0,
     string.format("Responsive gait moved only %.3f studs (steps=%d impulses=%d attempts=%d)",
         moveDistance, stepCount, stepImpulses, stepAttempts))
 expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
-    string.format("Controller target is not near the 2/5 point: targetFraction=%.3f actualFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
-        pelvisFraction, actualPelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
+    string.format("Controller target is not near the 2/5 point: targetFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
+        pelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
 
 -- Camera-relative strafe must translate without rotating the character to face travel.
 local headingBeforeStrafe = controller.CFrame.LookVector
