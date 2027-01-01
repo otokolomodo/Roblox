@@ -357,7 +357,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_HalfSwordPelvisController", active)
         self.assertNotIn("LeftShoulder", active)
         self.assertNotIn("RightShoulder", active)
-        self.assertIn("state.direction = flat.Magnitude > 1 and flat.Unit or flat", active)
+        self.assertIn("state.targetFacing = flat.Unit", active)
+        self.assertIn("state.inputMagnitude = math.min(flat.Magnitude, 1)", active)
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("function ActiveRagdollController.Stop", active)
@@ -502,7 +503,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("head.AssemblyAngularVelocity *= math.exp(-7.0 * math.min(deltaTime, 0.05))", active)
+        self.assertIn("head.AssemblyAngularVelocity *= math.exp(-10.0 * math.min(deltaTime, 0.05))", active)
         self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
         self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
