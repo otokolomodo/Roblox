@@ -192,6 +192,15 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     align.ReactionTorqueEnabled = false
     align.Parent = driveSeat
 
+    local arena = workspace:FindFirstChild("GeneratedArena")
+    local bowl = arena and arena:FindFirstChild("BowlSurface")
+    local groundParams = RaycastParams.new()
+    groundParams.FilterType = Enum.RaycastFilterType.Include
+    groundParams.FilterDescendantsInstances = bowl and {bowl} or {}
+    groundParams.RespectCanCollide = true
+    local nextGroundCheck = 0
+    local hasGroundContact = true
+
     local connection
     connection = RunService.Heartbeat:Connect(function()
         if not model.Parent or not driveSeat.Parent then
@@ -205,6 +214,32 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
         local skillDisabledUntil = model:GetAttribute("SurfaceAlignDisabledUntil") or 0
         local wheelieUntil = model:GetAttribute("WheelieGuardUntil") or 0
         if now < skillDisabledUntil or now < wheelieUntil then
+            align.Enabled = false
+            return
+        end
+        -- Only stabilize while at least three wheels are on the bowl. This
+        -- preserves jumps, wheelies and airborne recovery instead of fighting
+        -- the vehicle's intended motion.
+        if now >= nextGroundCheck then
+            nextGroundCheck = now + 0.08
+            local wheelFolder = model:FindFirstChild("Wheels")
+            local grounded = 0
+            if bowl and wheelFolder then
+                for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
+                    local wheel = wheelFolder:FindFirstChild(wheelName)
+                    if wheel then
+                        local hit = workspace:Raycast(
+                            wheel.Position + Vector3.new(0, 0.35, 0),
+                            Vector3.new(0, -(wheel.Size.Y * 0.5 + 0.65), 0),
+                            groundParams
+                        )
+                        if hit then grounded += 1 end
+                    end
+                end
+            end
+            hasGroundContact = grounded >= 3
+        end
+        if not hasGroundContact then
             align.Enabled = false
             return
         end
