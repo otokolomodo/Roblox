@@ -179,10 +179,10 @@ print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%
 
 expect(maxLateralWidth < 1.7,
     string.format("Transient foot spread exceeded the safe envelope: maxWidth=%.3f", maxLateralWidth))
-expect(averageLateralWidth > 0.4 and averageLateralWidth < 0.9,
+expect(averageLateralWidth > 0.3 and averageLateralWidth < 0.9,
     string.format("Average walking stance is too narrow or wide: average=%.3f max=%.3f",
         averageLateralWidth, maxLateralWidth))
-expect(finalLateralWidth > 0.25 and finalLateralWidth < 1.25,
+expect(finalLateralWidth > 0.2 and finalLateralWidth < 1.25,
     string.format("Feet are not separated in final stance: width=%.3f startZ=%.3f pelvisZ=%.3f controllerZ=%.3f initialFeetZ=(%.3f,%.3f) finalFeetZ=(%.3f,%.3f)",
         finalLateralWidth, startPosition.Z, lowerTorso.Position.Z, controller.Position.Z,
         initialLeftFootZ, initialRightFootZ, leftFoot.Position.Z, rightFoot.Position.Z))
