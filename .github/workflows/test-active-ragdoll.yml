@@ -11,6 +11,8 @@ on:
       - src/server/main.server.lua
       - tests/luau/physics_test_bridge.server.lua
       - tests/luau/gait_pelvis_test.server.lua
+      - tests/luau/weapon_mass_test.server.lua
+      - src/server/CombatController.lua
       - tests/test_madwheel_gameplay_contract.py
       - tests/test_madwheel_structure.py
       - physics-test.project.json
@@ -132,7 +134,15 @@ jobs:
           JOB_ID: ${{ steps.server.outputs.job_id }}
         run: |
           set -euo pipefail
-          task_body="$(jq -n --rawfile script tests/luau/gait_pelvis_test.server.lua '{script: $script, timeoutSeconds: 120}')"
+          combined_script="$(mktemp)"
+          {
+            printf 'local function runGait()\\n'
+            cat tests/luau/gait_pelvis_test.server.lua
+            printf '\\nend\\nlocal function runWeaponMass()\\n'
+            cat tests/luau/weapon_mass_test.server.lua
+            printf '\\nend\\nrunGait()\\nrunWeaponMass()\\n'
+          } > "$combined_script"
+          task_body="$(jq -n --rawfile script "$combined_script" '{script: $script, timeoutSeconds: 120}')"
           task_file="$(mktemp)"
           task_status="$(curl --silent --show-error --location \
             --output "$task_file" --write-out "%{http_code}" \
@@ -181,6 +191,11 @@ jobs:
           echo "===== End physics logs ====="
           printf '%s' "$logs_text" | grep -Fq '[GAIT PELVIS TEST PASS]' || {
             echo "::error::Roblox Engine did not emit the gait/pelvis test pass marker"
+            jq '.error // .output' "$task_file"
+            exit 1
+          }
+          printf '%s' "$logs_text" | grep -Fq '[WEAPON MASS TEST PASS]' || {
+            echo "::error::Roblox Engine did not emit the physical weapon mass test pass marker"
             jq '.error // .output' "$task_file"
             exit 1
           }
