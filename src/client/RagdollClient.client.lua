@@ -1,6 +1,5 @@
--- Invisible left-side touch zone for physical on-foot ragdoll movement.
--- Touch and hold anywhere in the left control area, then drag to steer.
--- No visible thumbstick is rendered; the touch origin acts as a virtual center.
+-- Visible left-side virtual joystick for physical on-foot ragdoll movement.
+-- The right side of the screen remains dedicated to camera dragging.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -75,6 +74,49 @@ movementTouchShield.Active = true
 movementTouchShield.Selectable = false
 movementTouchShield.ZIndex = 1
 movementTouchShield.Parent = jumpGui
+
+-- Visible fixed-base joystick. Its knob follows the active finger while the
+-- server receives the same normalized movement vector used by keyboard input.
+local joystickBase = Instance.new("Frame")
+joystickBase.Name = "MovementJoystick"
+joystickBase.AnchorPoint = Vector2.new(0, 1)
+joystickBase.Position = UDim2.new(0, 28, 1, -148)
+joystickBase.Size = UDim2.fromOffset(136, 136)
+joystickBase.BackgroundColor3 = Color3.fromRGB(18, 23, 31)
+joystickBase.BackgroundTransparency = 0.28
+joystickBase.BorderSizePixel = 0
+joystickBase.Visible = true
+joystickBase.Active = true
+joystickBase.ZIndex = 3
+joystickBase.Parent = jumpGui
+local joystickBaseCorner = Instance.new("UICorner")
+joystickBaseCorner.CornerRadius = UDim.new(1, 0)
+joystickBaseCorner.Parent = joystickBase
+local joystickBaseStroke = Instance.new("UIStroke")
+joystickBaseStroke.Color = Color3.fromRGB(220, 230, 240)
+joystickBaseStroke.Transparency = 0.28
+joystickBaseStroke.Thickness = 2
+joystickBaseStroke.Parent = joystickBase
+
+local joystickKnob = Instance.new("Frame")
+joystickKnob.Name = "StickKnob"
+joystickKnob.AnchorPoint = Vector2.new(0.5, 0.5)
+joystickKnob.Position = UDim2.fromScale(0.5, 0.5)
+joystickKnob.Size = UDim2.fromOffset(58, 58)
+joystickKnob.BackgroundColor3 = Color3.fromRGB(190, 205, 220)
+joystickKnob.BackgroundTransparency = 0.08
+joystickKnob.BorderSizePixel = 0
+joystickKnob.ZIndex = 4
+joystickKnob.Parent = joystickBase
+local joystickKnobCorner = Instance.new("UICorner")
+joystickKnobCorner.CornerRadius = UDim.new(1, 0)
+joystickKnobCorner.Parent = joystickKnob
+local joystickKnobStroke = Instance.new("UIStroke")
+joystickKnobStroke.Color = Color3.fromRGB(255, 255, 255)
+joystickKnobStroke.Transparency = 0.2
+joystickKnobStroke.Thickness = 1.5
+joystickKnobStroke.Parent = joystickKnob
+
 local jumpCorner = Instance.new("UICorner")
 jumpCorner.CornerRadius = UDim.new(1, 0)
 jumpCorner.Parent = jumpButton
@@ -113,12 +155,15 @@ local function inLeftControlArea(position)
 end
 
 local function beginTouch(input)
-    if activeTouch or not inLeftControlArea(Vector2.new(input.Position.X, input.Position.Y)) then
-        return
-    end
+    if activeTouch then return end
+    local touchPoint = Vector2.new(input.Position.X, input.Position.Y)
+    if not inLeftControlArea(touchPoint) then return end
+    local center = joystickBase.AbsolutePosition + joystickBase.AbsoluteSize * 0.5
+    if (touchPoint - center).Magnitude > 94 then return end
     activeTouch = input
-    touchOrigin = Vector2.new(input.Position.X, input.Position.Y)
+    touchOrigin = joystickBase.AbsolutePosition + joystickBase.AbsoluteSize * 0.5
     touchVector = Vector2.zero
+    joystickKnob.Position = UDim2.fromScale(0.5, 0.5)
 end
 
 local function updateTouch(input)
@@ -129,6 +174,7 @@ local function updateTouch(input)
         delta = delta.Unit * TOUCH_RADIUS
     end
     touchVector = Vector2.new(delta.X / TOUCH_RADIUS, delta.Y / TOUCH_RADIUS)
+    joystickKnob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)
 end
 
 local function endTouch(input)
@@ -136,6 +182,7 @@ local function endTouch(input)
         activeTouch = nil
         touchOrigin = nil
         touchVector = Vector2.zero
+        joystickKnob.Position = UDim2.fromScale(0.5, 0.5)
     end
 end
 
