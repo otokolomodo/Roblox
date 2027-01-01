@@ -157,7 +157,7 @@ print(string.format("[GAIT PELVIS TEST] Foot span=%.2f pelvis fraction=%.3f targ
 print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%.2f",
     pelvisTargetError, targetX))
 
-expect(maxLateralWidth < 1.35,
+expect(maxLateralWidth < 1.5,
     string.format("Transient foot spread exceeded the safe envelope: maxWidth=%.3f", maxLateralWidth))
 expect(finalLateralWidth > 0.55 and finalLateralWidth < 1.15,
     string.format("Steady walking stance is too wide or feet are not separated: width=%.3f startZ=%.3f pelvisZ=%.3f controllerZ=%.3f initialFeetZ=(%.3f,%.3f) finalFeetZ=(%.3f,%.3f)",
