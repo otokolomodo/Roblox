@@ -3,8 +3,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
-local skillEvent = ReplicatedStorage:WaitForChild("UseVehicleSkill")
-local lassoEvent = ReplicatedStorage:WaitForChild("UseLasso")
+local skillEvent = ReplicatedStorage:FindFirstChild("UseVehicleSkill")
+local lassoEvent = ReplicatedStorage:FindFirstChild("UseLasso")
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MadWheelCombatControls"
@@ -36,17 +36,17 @@ local skillButton = makeActionButton("SkillButton", "SKILL", UDim2.new(1, -18, 1
 local lassoButton = makeActionButton("LassoButton", "LASSO", UDim2.new(1, -18, 1, -92), Color3.fromRGB(170, 105, 25))
 
 skillButton.Activated:Connect(function()
-    skillEvent:FireServer()
+    if skillEvent and skillEvent:IsA("RemoteEvent") then skillEvent:FireServer() end
 end)
 
 lassoButton.Activated:Connect(function()
-    lassoEvent:FireServer()
+    if lassoEvent and lassoEvent:IsA("RemoteEvent") then lassoEvent:FireServer() end
 end)
 
 local function refresh()
     local inMatch = player:GetAttribute("InLobby") ~= true
-    skillButton.Visible = inMatch and player:GetAttribute("ActiveSkill") ~= nil
-    lassoButton.Visible = inMatch and player:GetAttribute("SelectedWeapon") == "Lasso"
+    skillButton.Visible = skillEvent ~= nil and inMatch and player:GetAttribute("ActiveSkill") ~= nil
+    lassoButton.Visible = lassoEvent ~= nil and inMatch and player:GetAttribute("SelectedWeapon") == "Lasso"
 end
 
 player:GetAttributeChangedSignal("InLobby"):Connect(refresh)
