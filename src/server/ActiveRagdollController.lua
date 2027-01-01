@@ -312,7 +312,12 @@ local function updatePelvisTetherTarget(state, deltaTime)
     -- Put the pelvis target at 2/5 of the current rear-to-front support span.
     -- Do not low-pass this world-space target: smoothing creates a large lag
     -- behind the feet at mobile walking speed and can pull the tether backward.
-    local supportPosition = rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)
+    local supportSpan = math.abs(frontPosition:Dot(forward) - rearPosition:Dot(forward))
+    -- In double support the feet are side-by-side, not front-to-rear. Keep
+    -- the target centered laterally until a real fore/aft stride develops.
+    local supportPosition = supportSpan > 0.15
+        and rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)
+        or leftPosition:Lerp(rightPosition, 0.5)
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(supportPosition.X, capsule.Position.Y, supportPosition.Z)
     state.pelvisTargetPosition = targetWorld
