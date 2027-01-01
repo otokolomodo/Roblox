@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 32afb03a688f96aeb7e0120764c07978afd087cb.
-Build and Rustudio visual playtest validations passed for this source commit.
+Source commit: 595afc52f564167a30dbd919547c11f5a89140e0.
+Structural regression tests and Roblox place build passed. Rustudio visual playtest remains pending.
 This is an experimental private test build; vehicles are not included in this test scope.
