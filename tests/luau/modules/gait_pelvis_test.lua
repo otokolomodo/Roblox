@@ -120,7 +120,10 @@ print(string.format("[GAIT KNEE LIFT TEST] maxKneeFlex=%.1f", maxKneeFlex))
 expect(maxKneeFlex >= 95,
     string.format("Swing knee does not lift enough; max flex was %.1f degrees", maxKneeFlex))
 
-local forwardAxis = Vector3.new(1, 0, 0)
+local facingVector = controller.CFrame.LookVector
+local forwardAxis = Vector3.new(facingVector.X, 0, facingVector.Z)
+if forwardAxis.Magnitude < 0.01 then forwardAxis = Vector3.new(1, 0, 0) end
+forwardAxis = forwardAxis.Unit
 local maxFootSpan = 0
 local maxLateralWidth = 0
 local pelvisFraction = 0
