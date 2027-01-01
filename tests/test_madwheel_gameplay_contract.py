@@ -15,6 +15,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("UserInputService.TouchEnded:Connect(endTouch)", client)
         self.assertIn("touchOrigin = Vector2.new(input.Position.X, input.Position.Y)", client)
         self.assertIn("local delta = position - touchOrigin", client)
+        self.assertIn("MAX_RADIUS = 76", client)
         self.assertIn("GuiService.TouchControlsEnabled = not active", client)
         self.assertNotIn('base.Name = "MovementJoystick"', client)
         self.assertNotIn('knob.Name = "StickKnob"', client)
