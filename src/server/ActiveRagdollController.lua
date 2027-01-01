@@ -162,11 +162,39 @@ local function recoverFootPlantAfterJump(state, now)
             end
         end
     end
-    if recovered == #state.feet then
+    local controllerGrounded = isGrounded(state.character, state.controller.capsule)
+    local recoveryExpired = now - (state.jumpRecoveryStartedAt or now) >= JUMP_RECOVERY_TIMEOUT
+    if recovered < #state.feet and controllerGrounded and recoveryExpired then
+        -- Recover both feet to the traced floor after a missed/uneven landing;
+        -- never leave the gait permanently suspended in airborne mode.
+        for _, foot in ipairs(state.feet) do
+            local hit = findGround(state.character, foot.part.Position)
+            if hit then
+                local target = hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5 + 0.02, 0)
+                foot.align.Position = target
+                foot.align.Enabled = true
+                foot.align.RigidityEnabled = false
+                foot.stepping = false
+                foot.initialPlanting = true
+                foot.landingPending = false
+                foot.planted = true
+                foot.finish = target
+                foot.groundY = hit.Position.Y
+                recovered += 1
+            end
+        end
+    end
+    if recovered >= #state.feet then
         state.jumpRecoveryPending = false
+        state.jumpRecoveryStartedAt = nil
         state.controller.orientation.Enabled = true
         if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = true end
         state.lastGroundedAt = now
+        local rootVelocity = state.controller.capsule.AssemblyLinearVelocity
+        if state.inputMagnitude <= 0.035
+            and Vector3.new(rootVelocity.X, 0, rootVelocity.Z).Magnitude < JUMP_LANDING_HORIZONTAL_SPEED then
+            state.controller.capsule.AssemblyLinearVelocity = Vector3.new(0, rootVelocity.Y, 0)
+        end
     end
 end
 
@@ -238,38 +266,36 @@ local function updateFootSteps(state, now)
 end
 
 
-local PELVIS_FOOT_SPAN_FRACTION = 0.4
+local PELVIS_SUPPORT_BLEND = 0.28
+local PELVIS_TARGET_RESPONSE = 18
+local JUMP_RECOVERY_TIMEOUT = 1.25
+local JUMP_LANDING_HORIZONTAL_SPEED = 0.65
 
-local function updatePelvisTetherTarget(state)
+local function updatePelvisTetherTarget(state, deltaTime)
     local leftState = state.feet[1]
     local rightState = state.feet[2]
     if not leftState or not rightState then return end
 
-    local travel = state.direction.Magnitude > 0.035 and state.direction.Unit
-        or state.facing
-    if travel.Magnitude < 0.01 then return end
-
-    -- Base the pelvis target on the actual support points. Servo targets can
-    -- lead the physical feet during a swing and pull the pelvis outside the
-    -- real support span, especially with overlapping alternating steps.
     local leftPosition = leftState.part.Position
     local rightPosition = rightState.part.Position
-    local leftProjection = leftPosition:Dot(travel)
-    local rightProjection = rightPosition:Dot(travel)
-    local rearPosition, frontPosition
-    if leftProjection <= rightProjection then
-        rearPosition, frontPosition = leftPosition, rightPosition
+    local supportPosition
+    if leftState.stepping and not rightState.stepping then
+        -- Keep the pelvis close to the planted right foot while the left leg swings.
+        supportPosition = rightPosition:Lerp(leftPosition, PELVIS_SUPPORT_BLEND)
+    elseif rightState.stepping and not leftState.stepping then
+        -- Mirror the support response for a right-foot swing.
+        supportPosition = leftPosition:Lerp(rightPosition, PELVIS_SUPPORT_BLEND)
     else
-        rearPosition, frontPosition = rightPosition, leftPosition
+        -- Double support: balance centrally between the two feet.
+        supportPosition = leftPosition:Lerp(rightPosition, 0.5)
     end
 
-    -- Keep the pelvis inside the support span, 2/5 of the way from
-    -- the rear foot toward the front foot (closer to the rear foot).
-    local spanTarget = rearPosition:Lerp(
-        frontPosition, PELVIS_FOOT_SPAN_FRACTION)
     local capsule = state.controller.capsule
-    local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
-    state.controller.targetPart.Position = targetWorld
+    local targetWorld = Vector3.new(supportPosition.X, capsule.Position.Y, supportPosition.Z)
+    local current = state.pelvisTargetPosition or state.controller.targetPart.Position
+    local alpha = 1 - math.exp(-PELVIS_TARGET_RESPONSE * math.clamp(deltaTime, 1 / 240, 0.05))
+    state.pelvisTargetPosition = current:Lerp(targetWorld, alpha)
+    state.controller.targetPart.Position = state.pelvisTargetPosition
 end
 
 local function createHeadLookController(head)
@@ -472,6 +498,7 @@ function ActiveRagdollController.Start(character)
         targetFacing = initialFacing.Unit,
         inputMagnitude = 0,
         direction = Vector3.zero,
+        pelvisTargetPosition = targetPart.Position,
         feet = {
             createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
             createFootActuator(character, character:FindFirstChild("RightFoot"), "Right"),
@@ -582,10 +609,18 @@ function ActiveRagdollController.Start(character)
                     airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * 0.42 * math.min(deltaTime, 0.05) * 60)
             end
         end
-        if state.direction.Magnitude <= 0.035 then
+        if state.inputMagnitude <= 0.035 then
             local velocity = root.AssemblyLinearVelocity
             local brake = math.exp(-NEUTRAL_BRAKE_RESPONSE * math.min(deltaTime, 0.05))
-            root.AssemblyLinearVelocity = Vector3.new(velocity.X * brake, velocity.Y, velocity.Z * brake)
+            local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z) * brake
+            if state.jumpRecoveryPending and isGrounded(character, root)
+                and horizontalVelocity.Magnitude < JUMP_LANDING_HORIZONTAL_SPEED then
+                horizontalVelocity = Vector3.zero
+            end
+            root.AssemblyLinearVelocity = Vector3.new(horizontalVelocity.X, velocity.Y, horizontalVelocity.Z)
+            local pelvisVelocity = pelvis.AssemblyLinearVelocity
+            pelvis.AssemblyLinearVelocity = Vector3.new(
+                pelvisVelocity.X * brake, pelvisVelocity.Y, pelvisVelocity.Z * brake)
         end
         local groundedFootCount = 0
         for _, foot in ipairs(state.feet) do
@@ -612,7 +647,7 @@ function ActiveRagdollController.Start(character)
         controller.orientation.CFrame = headingFrame
         -- Recompute the pelvis target after heading rotation so the attachment's
         -- local offset remains aligned with the current world-space foot span.
-        updatePelvisTetherTarget(state)
+        updatePelvisTetherTarget(state, deltaTime)
         if state.torsoStabilizer and upperTorso then
             local accelerationLean = now >= state.leanStartTime
                 and -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE or Vector3.zero
@@ -773,6 +808,7 @@ function ActiveRagdollController.Jump(character)
     local controller = state.controller.capsule
     state.heightSpringDisabledUntil = now + 0.7
     state.jumpRecoveryPending = true
+    state.jumpRecoveryStartedAt = now
     state.controller.orientation.Enabled = false
     if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = false end
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 54, 0))
