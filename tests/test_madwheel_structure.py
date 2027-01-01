@@ -124,6 +124,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('--shots 1,2,4,7,10,13,15', workflow)
         lobby_probe = (ROOT / "tests/luau/rustudio_lobby_preview_probe.server.lua").read_text()
         self.assertIn('LOBBY PREVIEW PASS', lobby_probe)
+        live_probe = (ROOT / "tests/luau/rustudio_live_gameplay_probe.server.lua").read_text()
+        self.assertIn('deckVerticalSize', live_probe)
         self.assertIn('preview:GetDescendants()', lobby_probe)
         self.assertIn('rustudio_live_gameplay_probe.server.lua@4', workflow)
         self.assertIn('player:GetAttribute("InLobby") == false', probe)
