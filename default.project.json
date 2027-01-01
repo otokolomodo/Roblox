@@ -1,7 +1,13 @@
 {
-  "name": "MadWheelRagdollTest",
+  "name": "MadWheel",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "MadWheelShared": {
+        "$path": "src/shared"
+      }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "MadWheelServer": {
@@ -11,10 +17,7 @@
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
-        "$className": "StarterPlayerScripts",
-        "MadWheelRagdollClient": {
-          "$path": "src/client/RagdollClient.client.lua"
-        }
+        "$path": "src/client"
       }
     }
   }
