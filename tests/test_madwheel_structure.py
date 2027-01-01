@@ -74,6 +74,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('local function attachBowlSurfaceAlignment(model, driveSeat, config)', factory)
         self.assertIn('ArenaBowl.SurfaceNormalAt(position.X, position.Z)', factory)
         self.assertIn('driveSeat.CFrame.UpVector:Dot(normal) < 0.2', factory)
+        self.assertIn('SurfaceAlignDisabledUntil', factory)
+        self.assertIn('SurfaceAlignDisabledUntil', skill)
         self.assertIn('targetSize.Y * 0.5', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
         self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character)'))
