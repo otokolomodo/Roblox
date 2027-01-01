@@ -5,7 +5,8 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Raycer = require(ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("Raycer"))
+local raycerFolder = ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("Raycer")
+local Raycer = require(raycerFolder:WaitForChild("init"))
 
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
