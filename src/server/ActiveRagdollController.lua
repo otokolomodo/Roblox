@@ -21,13 +21,13 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.32
-local STEP_DURATION = 0.32
+local STEP_INTERVAL = 0.22
+local STEP_DURATION = 0.24
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
-local STEP_LIFT = 0.8
+local STEP_LIFT = 0.45
 local FOOT_SERVO_FORCE = 600000
-local STEP_IMPULSE_SPEED = 5.2
+local STEP_IMPULSE_SPEED = 6.5
 local TURN_RESPONSIVENESS = 12
 local WALK_SPEED_LIMIT = 12.5
 local FOOT_SERVO_RESPONSE = 100
