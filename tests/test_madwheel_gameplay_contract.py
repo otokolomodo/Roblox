@@ -289,6 +289,25 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("description.ProportionScale = 1", factory)
 
 
+    def test_avatar_uses_fixed_roblox_oliver_body_parts_and_preserves_user_cosmetics(self):
+        factory = (SERVER / "AvatarRagdollFactory.lua").read_text()
+        self.assertIn("description.Head = 12778883791", factory)
+        self.assertIn("description.Torso = 3963871432", factory)
+        self.assertIn("description.LeftArm = 3963861732", factory)
+        self.assertIn("description.RightArm = 3963867514", factory)
+        self.assertIn("description.LeftLeg = 3963864909", factory)
+        self.assertIn("description.RightLeg = 3963869770", factory)
+        self.assertIn("GetHumanoidDescriptionFromUserIdAsync(player.UserId)", factory)
+        self.assertIn("description:GetAccessories(true)", factory)
+        self.assertIn("description.Shirt", factory)
+        self.assertIn("description.Pants", factory)
+        self.assertIn("description.Face", factory)
+
+    def test_torso_physical_sway_hard_limit_is_sixty_degrees(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("TORSO_HARD_LIMIT = math.rad(60)", active)
+        self.assertIn("observedTilt > math.deg(TORSO_HARD_LIMIT)", active)
+
     def test_on_foot_uses_a_separate_active_physics_controller(self):
         server = (SERVER / "main.server.lua").read_text()
         active = (SERVER / "ActiveRagdollController.lua").read_text()
