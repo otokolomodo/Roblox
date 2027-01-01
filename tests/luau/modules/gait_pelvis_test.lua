@@ -197,7 +197,10 @@ expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
     string.format("Physical pelvis is not near the 2/5 point: fraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
         pelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
 expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
-    "Active ragdoll does not maintain an upright standing pelvis height")
+    string.format("Active ragdoll pelvis height outside standing range: height=%.3f pelvisY=%.3f controllerY=%.3f leftClearance=%.3f rightClearance=%.3f groundedFeet=%s springForce=%.1f",
+        pelvisGroundHeight, lowerTorso.Position.Y, controller.Position.Y,
+        leftClearance, rightClearance, tostring(rig:GetAttribute("MadWheelFootGroundedCount")),
+        heightSpring.Force.Y))
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
     "Neutral gait does not settle both feet on the ground")
 ActiveRagdollController.Stop(rig, "passive")
