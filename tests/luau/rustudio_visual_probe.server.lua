@@ -23,6 +23,27 @@ assert(math.abs(hit.Position.Y - expectedHeight) < 4,
 print(string.format("[BOWL TEST PASS] ramps=%d rim=%d sampleY=%.2f profileY=%.2f",
     rampCount, rimCount, hit.Position.Y, expectedHeight))
 
+local server = game:GetService("ServerScriptService"):WaitForChild("MadWheelServer")
+local VehicleDefinitions = require(server:WaitForChild("VehicleDefinitions"))
+local VehicleFactory = require(server:WaitForChild("VehicleFactory"))
+local previewDriver = {
+    UserId = 987654321,
+    SetAttribute = function() end,
+}
+local vehicle, driveSeat = VehicleFactory.create(
+    previewDriver, CFrame.new(0, 30, 0), VehicleDefinitions.get("TrashCan"), false)
+assert(vehicle and vehicle.Parent == Workspace, "[VEHICLE TEST FAIL] VehicleFactory did not spawn the dumpster")
+assert(driveSeat and driveSeat:IsA("VehicleSeat"), "[VEHICLE TEST FAIL] Missing Raycer DriveSeat")
+local wheels = vehicle:FindFirstChild("Wheels")
+local body = vehicle:FindFirstChild("Body")
+assert(wheels and wheels:FindFirstChild("FL") and wheels:FindFirstChild("FR")
+    and wheels:FindFirstChild("RL") and wheels:FindFirstChild("RR"),
+    "[VEHICLE TEST FAIL] Raycer wheel layout is incomplete")
+assert(body and body:FindFirstChild("#Hull"), "[VEHICLE TEST FAIL] Raycer collision hull is missing")
+assert(vehicle:HasTag("Raycer"), "[VEHICLE TEST FAIL] Vehicle was not registered with Raycer")
+print("[VEHICLE TEST PASS] Dumpster chassis, four wheels, collision hull and Raycer tag verified")
+vehicle:Destroy()
+
 local Players = game:GetService("Players")
 
 local function watchCharacter(player, character)
