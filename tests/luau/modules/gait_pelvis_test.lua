@@ -146,8 +146,9 @@ end
 local finalLateralWidth = math.abs(leftFoot.Position.Z - rightFoot.Position.Z)
 print(string.format("[GAIT PELVIS TEST] Steady stance width=%.2f transient max=%.2f",
     finalLateralWidth, maxLateralWidth))
+local targetFraction = maxFootSpan > 0 and (targetX - rearX) / maxFootSpan or 0
 print(string.format("[GAIT PELVIS TEST] Foot span=%.2f controller target fraction=%.3f actual pelvis fraction=%.3f rear=%.2f front=%.2f pelvis=%.2f",
-    maxFootSpan, pelvisFraction, rearX, frontX, pelvisX))
+    maxFootSpan, targetFraction, pelvisFraction, rearX, frontX, pelvisX))
 print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%.2f",
     pelvisTargetError, targetX))
 
