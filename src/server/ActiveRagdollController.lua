@@ -241,27 +241,35 @@ end
 local PELVIS_FOOT_SPAN_FRACTION = 0.4
 
 local function updatePelvisTetherTarget(state)
-    local leftFoot = state.feet[1] and state.feet[1].part
-    local rightFoot = state.feet[2] and state.feet[2].part
-    if not leftFoot or not rightFoot then return end
+    local leftState = state.feet[1]
+    local rightState = state.feet[2]
+    if not leftState or not rightState then return end
 
     local travel = state.direction.Magnitude > 0.035 and state.direction.Unit
         or state.facing
     if travel.Magnitude < 0.01 then return end
 
-    local leftProjection = leftFoot.Position:Dot(travel)
-    local rightProjection = rightFoot.Position:Dot(travel)
-    local rearFoot, frontFoot
+    -- Use the commanded servo targets while the feet are actively stepping.
+    -- Reading only physical positions leaves the pelvis target one solver
+    -- frame behind each foot; at a faster cadence that lag can pull it behind
+    -- the support span and make the stride stall.
+    local leftPosition = leftState.align.Enabled
+        and leftState.align.Position or leftState.part.Position
+    local rightPosition = rightState.align.Enabled
+        and rightState.align.Position or rightState.part.Position
+    local leftProjection = leftPosition:Dot(travel)
+    local rightProjection = rightPosition:Dot(travel)
+    local rearPosition, frontPosition
     if leftProjection <= rightProjection then
-        rearFoot, frontFoot = leftFoot, rightFoot
+        rearPosition, frontPosition = leftPosition, rightPosition
     else
-        rearFoot, frontFoot = rightFoot, leftFoot
+        rearPosition, frontPosition = rightPosition, leftPosition
     end
 
     -- Keep the pelvis inside the support span, 2/5 of the way from
     -- the rear foot toward the front foot (closer to the rear foot).
-    local spanTarget = rearFoot.Position:Lerp(
-        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
+    local spanTarget = rearPosition:Lerp(
+        frontPosition, PELVIS_FOOT_SPAN_FRACTION)
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
     state.controller.targetPart.Position = targetWorld
