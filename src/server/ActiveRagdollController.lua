@@ -28,17 +28,14 @@ local STEP_STANCE_WIDTH = 0.34
 local STEP_LIFT = 0.45
 local FOOT_SERVO_FORCE = 600000
 local STEP_IMPULSE_SPEED = 6.5
-local TURN_RESPONSIVENESS = 12
 local WALK_SPEED_LIMIT = 12.5
 local FOOT_SERVO_RESPONSE = 100
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(78)
-local TORSO_SPRING_STIFFNESS = 2600
-local TORSO_SPRING_DAMPING = 360
 local NEUTRAL_BRAKE_RESPONSE = 8
-local TORSO_MAX_SPRING_TORQUE = 420000
-local TORSO_ACCEL_LEAN_SCALE = 0.028
-local TORSO_MAX_LEAN = math.rad(36)
+local TORSO_MAX_SPRING_TORQUE = 180000
+local TORSO_ACCEL_LEAN_SCALE = 0.012
+local TORSO_MAX_LEAN = math.rad(20)
 local TORSO_HARD_LIMIT = math.rad(42)
 local TORSO_LIMIT_STIFFNESS = 45000
 local TORSO_LIMIT_DAMPING = 2200
@@ -166,6 +163,8 @@ local function recoverFootPlantAfterJump(state, now)
     end
     if recovered == #state.feet then
         state.jumpRecoveryPending = false
+        state.controller.orientation.Enabled = true
+        if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = true end
         state.lastGroundedAt = now
     end
 end
@@ -282,7 +281,7 @@ local function createSoftBodyStabilizer(part, name)
     spring.Mode = Enum.OrientationAlignmentMode.OneAttachment
     spring.Attachment0 = attachment
     spring.RigidityEnabled = false
-    spring.Responsiveness = 32
+    spring.Responsiveness = 18
     spring.MaxTorque = TORSO_MAX_SPRING_TORQUE
     spring.MaxAngularVelocity = 12
     spring.CFrame = part.CFrame.Rotation
@@ -529,10 +528,28 @@ function ActiveRagdollController.Start(character)
         local now = os.clock()
         local root = controller.capsule
         if head and head.Parent then
-            head.AssemblyAngularVelocity *= math.exp(-9.0 * math.min(deltaTime, 0.05))
+            head.AssemblyAngularVelocity *= math.exp(-7.0 * math.min(deltaTime, 0.05))
+        end
+        -- Keep arms physically passive while dissipating excess spin from gait impulses.
+        for _, name in ipairs({"LeftUpperArm", "LeftLowerArm", "LeftHand",
+            "RightUpperArm", "RightLowerArm", "RightHand"}) do
+            local limb = character:FindFirstChild(name)
+            if limb and limb:IsA("BasePart") then
+                limb.AssemblyAngularVelocity *= math.exp(-3.2 * math.min(deltaTime, 0.05))
+            end
         end
         recoverFootPlantAfterJump(state, now)
-        updateFootSteps(state, now)
+        if not state.jumpRecoveryPending then
+            updateFootSteps(state, now)
+        else
+            -- Joystick X rolls and joystick Y pitches the body while airborne.
+            local airInput = state.direction
+            local airAxis = Vector3.new(airInput.Z, 0, -airInput.X)
+            if airAxis.Magnitude > 0.05 then
+                pelvis:ApplyAngularImpulse(
+                    airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * 0.42 * math.min(deltaTime, 0.05) * 60)
+            end
+        end
         if state.direction.Magnitude <= 0.035 then
             local velocity = root.AssemblyLinearVelocity
             local brake = math.exp(-NEUTRAL_BRAKE_RESPONSE * math.min(deltaTime, 0.05))
@@ -557,20 +574,6 @@ function ActiveRagdollController.Start(character)
         local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
         state.previousHorizontalVelocity = horizontal
 
-        if state.direction.Magnitude > 0.035 then
-            local targetFacing = state.direction.Unit
-            local turnAngle = math.atan2(
-                state.facing:Cross(targetFacing).Y,
-                math.clamp(state.facing:Dot(targetFacing), -1, 1)
-            )
-            local turnStep = math.clamp(
-                turnAngle,
-                -TURN_RESPONSIVENESS * safeDelta,
-                TURN_RESPONSIVENESS * safeDelta
-            )
-            state.facing = CFrame.fromAxisAngle(Vector3.yAxis, turnStep)
-                :VectorToWorldSpace(state.facing).Unit
-        end
         local facing = state.facing
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
         controller.heading.CFrame = headingFrame
@@ -585,7 +588,7 @@ function ActiveRagdollController.Start(character)
             -- A small opposing lean follows the commanded travel direction;
             -- acceleration and momentum add the true inertial component.
             local movementLean = state.direction.Magnitude > 0.035
-                and -state.direction.Unit * math.tan(math.rad(18)) or Vector3.zero
+                and -state.direction.Unit * math.tan(math.rad(8)) or Vector3.zero
             local desiredLean = accelerationLean + neutralLean + movementLean
             local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
             if desiredLean.Magnitude > maxLeanSlope then
@@ -626,9 +629,9 @@ function ActiveRagdollController.Start(character)
                 local axis = tiltAxis.Unit
                 local angularAlongAxis = upperTorso.AssemblyAngularVelocity:Dot(axis)
                 local angularAcceleration = math.clamp(
-                    tiltError * 110 - angularAlongAxis * 20, -90, 90)
+                    tiltError * 65 - angularAlongAxis * 24, -28, 28)
                 upperTorso:ApplyAngularImpulse(
-                    axis * upperTorso.AssemblyMass * angularAcceleration * safeDelta)
+                    axis * upperTorso.AssemblyMass * angularAcceleration * safeDelta * 0.45)
             end
         end
         for _, leg in ipairs(state.legs) do
@@ -711,9 +714,11 @@ function ActiveRagdollController.Jump(character)
         foot.planted = false
     end
     local controller = state.controller.capsule
-    state.heightSpringDisabledUntil = now + 0.5
+    state.heightSpringDisabledUntil = now + 0.7
     state.jumpRecoveryPending = true
-    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 46, 0))
+    state.controller.orientation.Enabled = false
+    if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = false end
+    controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 54, 0))
     state.lastGroundedAt = 0
     return true
 end
