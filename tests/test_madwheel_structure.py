@@ -66,5 +66,13 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('ActiveRagdollController.Start(character)', damage)
         self.assertIn('character:SetAttribute("MadWheelRagdollMode", "active")', damage)
 
+    def test_lobby_creates_and_refreshes_the_selected_vehicle_preview(self):
+        loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
+        server = (ROOT / "src/server/main.server.lua").read_text()
+        self.assertIn('function LoadoutController.Showcase(player)', loadout)
+        self.assertIn('VehicleFactory.create(player, CFrame.new(0, -1000, 0), config, true)', loadout)
+        self.assertIn('refreshShowcase(player, vehicleName)', loadout)
+        self.assertIn('LoadoutController.Showcase(player)', server)
+
 if __name__ == "__main__":
     unittest.main()
