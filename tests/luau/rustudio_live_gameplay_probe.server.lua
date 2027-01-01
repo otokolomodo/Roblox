@@ -35,6 +35,13 @@ local deckVerticalSize = math.abs(mowerDeck.CFrame.RightVector.Y) * mowerDeck.Si
     + math.abs(mowerDeck.CFrame.LookVector.Y) * mowerDeck.Size.Z
 local deckBottom = mowerDeck.Position.Y - deckVerticalSize * 0.5
 local deckClearance = deckGround and (deckBottom - deckGround.Position.Y) or -math.huge
+local support = seat:FindFirstChild("BowlSurfaceSupport")
+local surfaceTargetY = ArenaBowl.SurfaceHeight(Vector3.new(seat.Position.X, 0, seat.Position.Z).Magnitude)
+    + dumpsterConfig.SeatOffsetY
+warn(string.format("[BOWL SUPPORT DIAG] targetY=%.3f error=%.3f forceY=%.1f enabled=%s mass=%.1f velocityY=%.2f",
+    surfaceTargetY, surfaceTargetY - seat.Position.Y,
+    support and support.Force.Y or 0, tostring(support and support.Enabled),
+    seat.AssemblyMass, seat.AssemblyLinearVelocity.Y))
 warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
     seat.Position.Y, mowerDeck.Position.Y, deckBottom,
     deckGround and deckGround.Position.Y or -999, deckClearance,
