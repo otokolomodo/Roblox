@@ -11,7 +11,8 @@ local Workspace = game:GetService("Workspace")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local inputEvent = ReplicatedStorage:WaitForChild("MadWheelRagdollInput")
-local SEND_INTERVAL = 0.06
+local SEND_INTERVAL = 0.033
+local INPUT_DEADZONE = 0.035
 local TOUCH_RADIUS = 76
 local elapsed = 0
 local activeTouch = nil
@@ -163,6 +164,7 @@ local function getWorldMoveVector()
     forward = forward.Unit
     right = right.Unit
     local direction = right * move.X - forward * move.Z
+    if direction.Magnitude < INPUT_DEADZONE then return Vector3.zero end
     return direction.Magnitude > 1 and direction.Unit or direction
 end
 
