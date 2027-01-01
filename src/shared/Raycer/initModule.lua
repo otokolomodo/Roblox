@@ -221,6 +221,10 @@ local function buildVehicle(car: Model): Vehicle?
 
 	const frame = frameFromWheels(points)
 	for _, wheel in wheels do
+		-- Suspension ray origins are transformed through the wheel frame. Store
+		-- each rest point in that frame, not in seat-local coordinates; otherwise
+		-- frame:PointToWorldSpace() applies the wheel offset twice.
+		wheel.rest = frame:PointToObjectSpace(wheel.motor.C0.Position)
 		wheel.localUp = wheel.motor.C0.Rotation:VectorToObjectSpace(frame.UpVector)
 		wheel.localAxle = wheel.motor.C0.Rotation:VectorToObjectSpace(frame.RightVector)
 	end
