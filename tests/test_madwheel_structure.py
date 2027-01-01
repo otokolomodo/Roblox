@@ -60,6 +60,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('VehicleDefinitions.get(selectedVehicle)', source)
         self.assertIn('VehicleFactory.create(player', source)
         self.assertIn('vehicleConfig.SeatOffsetY - SPAWN_HEIGHT', source)
+        factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
+        self.assertIn('local wheelY = wheelRadius - config.SeatOffsetY', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
         self.assertIn('vehicle.Destroying:Connect', source)
         self.assertIn('character:SetAttribute("MadWheelRagdollMode", "passive")', source)
