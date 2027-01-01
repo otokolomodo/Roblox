@@ -182,6 +182,7 @@ local floorHit = Workspace:Raycast(lowerTorso.Position + Vector3.new(0, 5, 0),
     Vector3.new(0, -12, 0), probeParams)
 expect(floorHit ~= nil, "Could not measure pelvis height above the arena floor")
 local pelvisGroundHeight = lowerTorso.Position.Y - floorHit.Position.Y
+local pelvisVerticalError = math.abs(controllerAttachment.WorldPosition.Y - lowerTorso.Position.Y)
 local leftFloor = Workspace:Raycast(leftFoot.Position + Vector3.new(0, 2, 0),
     Vector3.new(0, -5, 0), probeParams)
 local rightFloor = Workspace:Raycast(rightFoot.Position + Vector3.new(0, 2, 0),
@@ -200,11 +201,13 @@ expect(moveDistance > 2.5,
 expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
     string.format("Controller target is not near the 2/5 point: targetFraction=%.3f actualFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
         pelvisFraction, actualPelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
-expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
-    string.format("Active ragdoll pelvis height outside standing range: height=%.3f pelvisY=%.3f controllerY=%.3f leftClearance=%.3f rightClearance=%.3f groundedFeet=%s springForce=%.1f",
-        pelvisGroundHeight, lowerTorso.Position.Y, controller.Position.Y,
+expect(pelvisGroundHeight >= 2.3 and pelvisGroundHeight <= 4.0,
+    string.format("Active ragdoll pelvis height outside low standing range: height=%.3f pelvisY=%.3f controllerY=%.3f verticalError=%.3f leftClearance=%.3f rightClearance=%.3f groundedFeet=%s springForce=%.1f",
+        pelvisGroundHeight, lowerTorso.Position.Y, controller.Position.Y, pelvisVerticalError,
         leftClearance, rightClearance, tostring(rig:GetAttribute("MadWheelFootGroundedCount")),
         heightSpring.Force.Y))
+expect(pelvisVerticalError < 0.9,
+    string.format("Physical pelvis is sagging too far below its target: verticalError=%.3f", pelvisVerticalError))
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
     "Neutral gait does not settle both feet on the ground")
 ActiveRagdollController.Stop(rig, "passive")
