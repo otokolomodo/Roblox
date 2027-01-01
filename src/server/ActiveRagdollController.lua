@@ -854,25 +854,27 @@ function ActiveRagdollController.SetFullFloppy(character, enabled)
 end
 
 function ActiveRagdollController.FractureBone(character, boneName)
+    if not character or not character.Parent or type(boneName) ~= "string" then return false end
     local state = activeStates[character]
-    if not state or type(boneName) ~= "string" then return false end
     local part = character:FindFirstChild(boneName, true)
     if not part or not part:IsA("BasePart") then return false end
-    if state.fracturedBones[boneName] then return false end
-    state.fracturedBones[boneName] = true
+    if state and state.fracturedBones[boneName] then return false end
+    if state then state.fracturedBones[boneName] = true end
     part:SetAttribute("MadWheelBoneBroken", true)
     character:SetAttribute("MadWheelBoneBroken_" .. boneName, true)
 
-    for _, leg in ipairs(state.legs) do
-        if leg.part == part then leg.align.Enabled = false end
-    end
-    for _, foot in ipairs(state.feet) do
-        if foot.part == part then foot.align.Enabled = false end
+    if state then
+        for _, leg in ipairs(state.legs) do
+            if leg.part == part then leg.align.Enabled = false end
+        end
+        for _, foot in ipairs(state.feet) do
+            if foot.part == part then foot.align.Enabled = false end
+        end
     end
     if boneName == "Head" then
         character:SetAttribute("SkullFractured", true)
-        if state.headLook then state.headLook.align.Enabled = false end
-    elseif boneName == "LowerTorso" or boneName == "UpperTorso" or boneName == "Torso" then
+        if state and state.headLook then state.headLook.align.Enabled = false end
+    elseif state and (boneName == "LowerTorso" or boneName == "UpperTorso" or boneName == "Torso") then
         if state.torsoStabilizer and state.torsoStabilizer.part == part then
             state.torsoStabilizer.spring.Enabled = false
         end
