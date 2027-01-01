@@ -25,7 +25,7 @@ function ArenaBowl.Create(parent)
     centre.CFrame = CFrame.new(0, -SURFACE_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
     centre.Anchored = true
     centre.Material = Enum.Material.Concrete
-    centre.Color = Color3.fromRGB(65, 69, 78)
+    centre.Color = Color3.fromRGB(82, 88, 100)
     centre.TopSurface = Enum.SurfaceType.Smooth
     centre.BottomSurface = Enum.SurfaceType.Smooth
     centre.Parent = folder
@@ -38,7 +38,7 @@ function ArenaBowl.Create(parent)
         local radialDepth = r1 - r0
         local rise = math.max(y1 - y0, 0.05)
         local middleRadius = (r0 + r1) * 0.5
-        local arcWidth = 2 * middleRadius * math.tan(math.pi / SEGMENTS) * 1.025
+        local arcWidth = 2 * r1 * math.tan(math.pi / SEGMENTS) * 1.08
 
         for segment = 1, SEGMENTS do
             local angle = (segment - 0.5) * (2 * math.pi / SEGMENTS)
@@ -49,7 +49,7 @@ function ArenaBowl.Create(parent)
             wedge.Size = Vector3.new(arcWidth, rise + SURFACE_THICKNESS, radialDepth + 0.12)
             wedge.Anchored = true
             wedge.Material = Enum.Material.Concrete
-            wedge.Color = Color3.fromRGB(62 + ring, 66 + ring, 75 + ring)
+            wedge.Color = Color3.fromRGB(78 + ring, 84 + ring, 96 + ring)
             wedge.TopSurface = Enum.SurfaceType.Smooth
             wedge.BottomSurface = Enum.SurfaceType.Smooth
             -- Keep the wedge's local +Z edge at the outer, higher radius.
