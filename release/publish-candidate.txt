@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 168a38b4548bb4138f57deba5cb851d44360f8db.
-Build, structural regression, active ragdoll, weapon mass, and Rustudio visual playtest validations passed. This release corrects joystick forward/reverse direction, strengthens visible foot lift, and adds camera-directed head orientation.
-This is an experimental private test build, not a claim of completed vehicles or finished Half Sword parity.
+Source commit: 32afb03a688f96aeb7e0120764c07978afd087cb.
+Build and Rustudio visual playtest validations passed for this source commit.
+This is an experimental private test build; vehicles are not included in this test scope.
