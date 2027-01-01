@@ -5,36 +5,28 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "MadWheelShared": {
-        "$path": "src/shared",
-        "$properties": {
-          "Sandboxed": true
-        }
-      },
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
       "MadWheelServer": {
-        "$className": "Folder",
-        "$properties": {
-          "Sandboxed": true
-        },
-        "ActiveRagdollController": {
-          "$path": "src/server/ActiveRagdollController.lua"
-        },
-        "RagdollController": {
-          "$path": "src/server/RagdollController.lua"
-        },
-        "CombatController": {
-          "$path": "src/server/CombatController.lua"
-        },
-        "DamageController": {
-          "$path": "src/server/DamageController.lua"
-        },
-        "VehicleFactory": {
-          "$path": "src/server/VehicleFactory.lua"
-        }
+        "$path": "src/server"
       },
       "MadWheelTestModules": {
-        "$path": "tests/luau/modules",
+        "$path": "tests/luau/modules"
+      },
+      "MadWheelPhysicsInvoke": {
+        "$className": "BindableFunction",
         "$properties": {
           "Sandboxed": true
+        }
+      },
+      "MadWheelPhysicsTestBridge": {
+        "$path": "tests/luau/physics_test_bridge.server.lua",
+        "$properties": {
+          "Sandboxed": false,
+          "RunContext": "Server"
         }
       }
     }
