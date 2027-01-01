@@ -15,6 +15,10 @@ Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
 local AvatarRagdollFactory = require(script.Parent:WaitForChild("AvatarRagdollFactory"))
 local ActiveRagdollController = require(script.Parent:WaitForChild("ActiveRagdollController"))
+local ArenaBowl = require(script.Parent:WaitForChild("ArenaBowl"))
+local VehicleDefinitions = require(script.Parent:WaitForChild("VehicleDefinitions"))
+local VehicleFactory = require(script.Parent:WaitForChild("VehicleFactory"))
+local DamageController = require(script.Parent:WaitForChild("DamageController"))
 local CombatController = require(script.Parent:WaitForChild("CombatController"))
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"))
 
@@ -42,6 +46,7 @@ end
 
 local jumpTimes = {}
 local deathActionPending = {}
+local activeVehicles = {}
 
 inputEvent.OnServerEvent:Connect(function(player, action, value)
     local character = player.Character
@@ -79,6 +84,7 @@ arenaFloor.Shape = Enum.PartType.Cylinder
 arenaFloor.Size = Vector3.new(ARENA_THICKNESS, ARENA_RADIUS * 2, ARENA_RADIUS * 2)
 arenaFloor.CFrame = CFrame.new(0, -ARENA_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
 arenaFloor.Anchored = true
+arenaFloor.Transparency = 1
 arenaFloor.CanCollide = false
 arenaFloor.CanTouch = false
 arenaFloor.CanQuery = false
@@ -105,6 +111,7 @@ arenaCollisionFloor.CanQuery = true
 arenaCollisionFloor.TopSurface = Enum.SurfaceType.Smooth
 arenaCollisionFloor.BottomSurface = Enum.SurfaceType.Smooth
 arenaCollisionFloor.Parent = arena
+ArenaBowl.Create(arena)
 
 -- Explicit spawn marker; non-collidable so it cannot snag ragdoll feet.
 local spawnPoint = Instance.new("SpawnLocation")
@@ -130,7 +137,7 @@ local spawnCFrames = {}
 for index = 1, SPAWN_COUNT do
     local angle = (index - 1) * (2 * math.pi / SPAWN_COUNT)
     local offset = Vector3.new(math.cos(angle) * SPAWN_RADIUS, SPAWN_HEIGHT, math.sin(angle) * SPAWN_RADIUS)
-    local position = spawnPoint.Position + offset
+    local position = Vector3.new(offset.X, ArenaBowl.SurfaceHeight(SPAWN_RADIUS) + SPAWN_HEIGHT, offset.Z)
     table.insert(spawnCFrames, CFrame.lookAt(position, Vector3.new(0, position.Y, 0)))
 end
 
@@ -166,11 +173,29 @@ local function spawnRagdoll(player, character)
 
     if RagdollController.EnableRagdoll(character) then
         RagdollController.ApplySpawnCollapse(character, player.UserId)
-        if ActiveRagdollController.Start(character) then
-            CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
+        CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
+
+        local selectedVehicle = player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle
+        local vehicleConfig = VehicleDefinitions.get(selectedVehicle)
+        local vehicleOk, vehicle, driveSeat = pcall(function()
+            return VehicleFactory.create(player, spawnCFrames[(player.UserId % #spawnCFrames) + 1], vehicleConfig, false)
+        end)
+        if vehicleOk and vehicle and driveSeat then
+            activeVehicles[player] = {model = vehicle, config = vehicleConfig}
+            DamageController.BindVehicle(vehicle)
+            player:SetAttribute("VehicleDestroyed", false)
+            player:SetAttribute("VehicleDurability", vehicleConfig.Durability)
+            player:SetAttribute("VehicleDurabilityMax", vehicleConfig.Durability)
+            -- SeatWeld anchors only the driver root to the chassis; all ragdoll
+            -- BallSocket joints and passive limb motion remain enabled.
+            driveSeat:Sit(humanoid)
+            character:SetAttribute("MadWheelRagdollMode", "passive")
             character:SetAttribute("MadWheelSpawnReady", true)
         else
-            warn("[MadWheel] Active on-foot ragdoll controller could not start for " .. player.Name)
+            warn("[MadWheel] Vehicle creation failed; starting the on-foot ragdoll fallback: " .. tostring(vehicle))
+            if ActiveRagdollController.Start(character) then
+                character:SetAttribute("MadWheelSpawnReady", true)
+            end
         end
     else
         warn("[MadWheel] Physical ragdoll activation failed for " .. player.Name)
@@ -178,6 +203,8 @@ local function spawnRagdoll(player, character)
 
     humanoid.Died:Connect(function()
         ActiveRagdollController.Stop(character)
+        local record = activeVehicles[player]
+        if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
         character:SetAttribute("MadWheelDeathHandled", true)
         deathActionEvent:FireClient(player, "died")
     end)
@@ -237,7 +264,7 @@ end)
 
 local function onPlayerAdded(player)
     player:SetAttribute("InLobby", true)
-    player:SetAttribute("SelectedVehicle", player:GetAttribute("SelectedVehicle") or "Lawnmower")
+    player:SetAttribute("SelectedVehicle", player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle)
     player:SetAttribute("SelectedWeapon", player:GetAttribute("SelectedWeapon") or "DualSwords")
     player.CharacterAdded:Connect(function(character)
         if player:GetAttribute("InLobby") ~= true then
@@ -281,6 +308,8 @@ Players.PlayerRemoving:Connect(function(player)
     jumpTimes[player] = nil
     deathActionPending[player] = nil
     if player.Character then ActiveRagdollController.Stop(player.Character) end
+    local record = activeVehicles[player]
+    if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 print("[MadWheel] Arena + explicit spawn point + active on-foot physics controller ready.")
