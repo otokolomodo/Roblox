@@ -91,6 +91,10 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('module == defaultConfigModule', raycer)
         self.assertNotIn('script.DefaultConfig', raycer)
 
+    def test_debug_ragdoll_toggle_is_not_exposed_in_player_hud(self):
+        source = (ROOT / "src/client/RagdollClient.client.lua").read_text()
+        self.assertIn('debugFloppyButton.Visible = false', source)
+
     def test_vehicle_skill_is_exposed_to_mobile_action_button(self):
         loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
         server = (ROOT / "src/server/main.server.lua").read_text()
