@@ -408,7 +408,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('state.controller.targetPart.Position = targetWorld', active)
         heading_update = active.split('controller.heading.CFrame = headingFrame', 1)[1]
         self.assertIn('updatePelvisTetherTarget(state)', heading_update)
-        self.assertIn('local STANDING_HEIGHT_BIAS = 0.30', active)
+        self.assertIn('local STANDING_HEIGHT_BIAS = 0.0', active)
         self.assertIn('standingHeight += STANDING_HEIGHT_BIAS', active)
         self.assertNotIn('capsule.CFrame = pelvis.CFrame * CFrame.Angles', active)
         self.assertIn('foot.align.Enabled = true', active)
