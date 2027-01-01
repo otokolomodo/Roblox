@@ -61,7 +61,9 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('VehicleFactory.create(player', source)
         self.assertIn('vehicleConfig.SeatOffsetY - SPAWN_HEIGHT', source)
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
-        self.assertIn('local wheelY = wheelRadius - config.SeatOffsetY', factory)
+        self.assertIn('local wheelGroundParams = RaycastParams.new()', factory)
+        self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
+        self.assertIn('ground.Position.Y + wheelRadius', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
         self.assertIn('vehicle.Destroying:Connect', source)
         self.assertIn('character:SetAttribute("MadWheelRagdollMode", "passive")', source)
@@ -75,6 +77,12 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('VehicleFactory.create(player, CFrame.new(0, -1000, 0), config, true)', loadout)
         self.assertIn('refreshShowcase(player, vehicleName)', loadout)
         self.assertIn('LoadoutController.Showcase(player)', server)
+
+    def test_raycer_default_config_uses_the_sibling_module_reference(self):
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        self.assertIn('const defaultConfigModule = script.Parent:WaitForChild("DefaultConfig")', raycer)
+        self.assertIn('module == defaultConfigModule', raycer)
+        self.assertNotIn('script.DefaultConfig', raycer)
 
     def test_vehicle_skill_is_exposed_to_mobile_action_button(self):
         loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
