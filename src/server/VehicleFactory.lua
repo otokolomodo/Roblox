@@ -139,7 +139,7 @@ local function addVehicleBody(model, chassis, config)
     elseif CREATOR_STORE_ASSETS[name] then
         warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using visible procedural fallback.")
     end
-    if name == "Trash Can" then
+    if name == "Dumpster" then
         -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
         makeVisualPart(model, chassis, "DumpsterBody", Vector3.new(5.7, 3.2, 5.4), Vector3.new(0, 1.65, 0), config.BodyColor, Enum.Material.Metal)
         makeVisualPart(model, chassis, "DumpsterRimFront", Vector3.new(5.9, 0.22, 0.22), Vector3.new(0, 3.28, -2.72), Color3.fromRGB(70, 76, 82), Enum.Material.Metal)
