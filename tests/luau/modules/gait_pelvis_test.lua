@@ -190,17 +190,17 @@ expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
     string.format("Controller target is not near the 2/5 point: targetFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
         pelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
 
--- Camera-relative strafe must translate without rotating the character to face travel.
-local headingBeforeStrafe = controller.CFrame.LookVector
+-- Joystick direction is a facing command: side input must turn the body,
+-- then the gait advances along that new forward heading rather than crab-walking.
 expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.new(0, 0, 1)) == true,
-    "Controller rejected lateral movement")
+    "Controller rejected rightward joystick input")
 task.wait(0.3)
-local headingAfterStrafe = controller.CFrame.LookVector
-local headingPreservation = headingBeforeStrafe:Dot(headingAfterStrafe)
-print(string.format("[GAIT STRAFE TEST] headingDot=%.4f", headingPreservation))
-expect(headingPreservation > 0.995,
-    string.format("Sideways movement rotated the character instead of strafing: headingDot=%.4f",
-        headingPreservation))
+local headingAfterTurn = controller.CFrame.LookVector
+local headingAlignment = headingAfterTurn:Dot(Vector3.new(0, 0, 1))
+print(string.format("[GAIT JOYSTICK TURN TEST] headingAlignment=%.4f", headingAlignment))
+expect(headingAlignment > 0.90,
+    string.format("Joystick direction did not turn the character toward its travel direction: headingAlignment=%.4f",
+        headingAlignment))
 expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.zero) == true,
     "Controller rejected neutral input")
 task.wait(0.6)
