@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 882c21e2f3efd5b567ecf885eff78ebc1eb02a71.
-Build and structural regression validation passed. This release fixes touch ownership: the left 55% of the screen is reserved for movement input and cannot rotate the camera; camera dragging remains on the right side.
+Source commit: 168a38b4548bb4138f57deba5cb851d44360f8db.
+Build, structural regression, active ragdoll, weapon mass, and Rustudio visual playtest validations passed. This release corrects joystick forward/reverse direction, strengthens visible foot lift, and adds camera-directed head orientation.
 This is an experimental private test build, not a claim of completed vehicles or finished Half Sword parity.
