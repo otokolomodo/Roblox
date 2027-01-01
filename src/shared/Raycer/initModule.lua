@@ -20,7 +20,8 @@ const Players = game:GetService("Players")
 const UserInputService = game:GetService("UserInputService")
 const RunService = game:GetService("RunService")
 
-const DefaultConfig = require(script.Parent:WaitForChild("DefaultConfig"))
+const defaultConfigModule = script.Parent:WaitForChild("DefaultConfig") :: ModuleScript
+const DefaultConfig = require(defaultConfigModule)
 
 export type Config = typeof(DefaultConfig)
 
@@ -77,7 +78,7 @@ end
 local function loadConfig(car: Model): Config
 	const configValue = car:FindFirstChild("Config")
 	const module = if configValue and configValue:IsA("ObjectValue") then configValue.Value else nil
-	if not module or not module:IsA("ModuleScript") or module == script.DefaultConfig then
+	if not module or not module:IsA("ModuleScript") or module == defaultConfigModule then
 		return DefaultConfig
 	end
 
