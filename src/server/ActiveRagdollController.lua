@@ -20,17 +20,17 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.32
-local STEP_DURATION = 0.28
-local STEP_LENGTH = 1.45
-local STEP_STANCE_WIDTH = 1.05
+local STEP_INTERVAL = 0.40
+local STEP_DURATION = 0.40
+local STEP_LENGTH = 1.05
+local STEP_STANCE_WIDTH = 0.42
 local STEP_LIFT = 0.8
 local FOOT_SERVO_FORCE = 350000
 local STEP_IMPULSE_SPEED = 5.0
 local TURN_RESPONSIVENESS = 5
 local WALK_SPEED_LIMIT = 12.5
 local FOOT_SERVO_RESPONSE = 70
-local HIP_STANCE_SPLAY = math.rad(12)
+local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(78)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
@@ -139,8 +139,9 @@ local function updateFootSteps(state, now)
         if foot.stepping then
             local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
             foot.stepAlpha = alpha
+            local easedAlpha = alpha * alpha * (3 - 2 * alpha)
             local arc = math.sin(alpha * math.pi) * STEP_LIFT
-            foot.align.Position = foot.start:Lerp(foot.finish, alpha) + Vector3.new(0, arc, 0)
+            foot.align.Position = foot.start:Lerp(foot.finish, easedAlpha) + Vector3.new(0, arc, 0)
             local floorY = foot.groundY or 0
             local lift = foot.part.Position.Y - foot.part.Size.Y * 0.5 - floorY
             state.maxObservedFootLift = math.max(state.maxObservedFootLift or 0, lift)
@@ -466,7 +467,7 @@ function ActiveRagdollController.Start(character)
         local now = os.clock()
         local root = controller.capsule
         if head and head.Parent then
-            head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))
+            head.AssemblyAngularVelocity *= math.exp(-9.0 * math.min(deltaTime, 0.05))
         end
         updateFootSteps(state, now)
         updatePelvisTetherTarget(state)
