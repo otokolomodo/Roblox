@@ -1,8 +1,11 @@
 -- Unsandboxed server-side Roblox Engine regression runner.
--- The sandboxed Open Cloud task collects the result markers through LogService.
+-- Results are written to sandbox-readable StringValues for Open Cloud tasks.
 local ServerScriptService = game:GetService("ServerScriptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
+local gaitResult = ReplicatedStorage:WaitForChild("MadWheelGaitResult")
+local weaponResult = ReplicatedStorage:WaitForChild("MadWheelWeaponResult")
 
 local function ensureTestArena()
     local arena = Workspace:FindFirstChild("GeneratedArena")
@@ -22,24 +25,29 @@ local function ensureTestArena()
     end
 end
 
-local tests = {
-    {name = "gait", module = modules:WaitForChild("gait_pelvis_test")},
-    {name = "weapon", module = modules:WaitForChild("weapon_mass_test")},
-}
-
 task.spawn(function()
     task.wait(3)
     ensureTestArena()
+    local tests = {
+        {name = "gait", moduleName = "gait_pelvis_test", output = gaitResult},
+        {name = "weapon", moduleName = "weapon_mass_test", output = weaponResult},
+    }
     for _, entry in ipairs(tests) do
-        local ok, runTest = pcall(require, entry.module)
-        if not ok then
+        entry.output.Value = "RUNNING"
+        local module = modules:WaitForChild(entry.moduleName)
+        local loadOk, runTest = pcall(require, module)
+        if not loadOk then
+            entry.output.Value = "FAIL|module load: " .. tostring(runTest)
             warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. " module load: " .. tostring(runTest))
             continue
         end
         local testOk, result = pcall(runTest)
         if testOk and type(result) == "table" and result.passed == true then
-            print("[MADWHEEL ENGINE TEST PASS] " .. entry.name)
+            local detail = tostring(result.moveDistance or result.swordMass or "ok")
+            entry.output.Value = "PASS|" .. detail
+            print("[MADWHEEL ENGINE TEST PASS] " .. entry.name .. " " .. detail)
         else
+            entry.output.Value = "FAIL|" .. tostring(result)
             warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. ": " .. tostring(result))
         end
     end
