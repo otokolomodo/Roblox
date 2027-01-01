@@ -8,7 +8,9 @@ local function expect(condition, message)
     end
 end
 
+print("[WEAPON MASS TEST] start")
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
+print("[WEAPON MASS TEST] bridge ready")
 expect(bridge ~= nil, "Production physics bridge is missing")
 -- Minimal real BasePart rig: avoids avatar-description network latency while
 -- exercising the production Equip path and Roblox's actual mass solver.
@@ -32,8 +34,10 @@ rig.PrimaryPart = root
 rig.Parent = Workspace
 
 local function equip(name)
+    print("[WEAPON MASS TEST] equip begin " .. name)
     expect(bridge:Invoke("equipWeapon", {character = rig, weaponName = name}) == true,
         "Production weapon equip failed for " .. name)
+    print("[WEAPON MASS TEST] equip returned " .. name)
     local folder = rig:FindFirstChild("MadWheelWeapons")
     expect(folder ~= nil, "Weapon folder missing for " .. name)
     local mass = 0
