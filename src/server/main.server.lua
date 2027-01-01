@@ -51,6 +51,8 @@ inputEvent.OnServerEvent:Connect(function(player, action, value)
 
     if action == "move" and typeof(value) == "Vector3" then
         ActiveRagdollController.SetMoveDirection(character, value)
+    elseif action == "look" and typeof(value) == "Vector3" then
+        ActiveRagdollController.SetLookDirection(character, value)
     elseif action == "jump" then
         local now = os.clock()
         if now - (jumpTimes[player] or 0) < 0.18 then return end
