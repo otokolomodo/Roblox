@@ -334,9 +334,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('ApplyImpulse', active)
         self.assertIn('function ActiveRagdollController.Stop', active)
 
-    def test_active_pelvis_tracks_between_rear_and_front_foot_positions(self):
+    def test_active_pelvis_tracks_support_foot_and_smooths_between_feet(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("PELVIS_FOOT_SPAN_FRACTION = 0.4", active)
         self.assertIn("STEP_STANCE_WIDTH = 0.34", active)
         self.assertIn("HIP_STANCE_SPLAY = math.rad(3)", active)
         self.assertIn("local easedAlpha = alpha * alpha * (3 - 2 * alpha)", active)
@@ -345,12 +344,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TETHER_MAX_FORCE = 5000000", active)
         self.assertIn("tether.MaxVelocity = 80", active)
         self.assertIn("local function updatePelvisTetherTarget(state)", active)
-        self.assertIn("leftPosition:Dot(travel)", active)
-        self.assertIn("rightPosition:Dot(travel)", active)
-        self.assertIn("rearPosition:Lerp(", active)
-        self.assertIn("frontPosition, PELVIS_FOOT_SPAN_FRACTION)", active)
+        self.assertIn("PELVIS_SUPPORT_BLEND = 0.28", active)
+        self.assertIn("PELVIS_TARGET_RESPONSE = 18", active)
+        self.assertIn("leftState.stepping and not rightState.stepping", active)
+        self.assertIn("rightState.stepping and not leftState.stepping", active)
+        self.assertIn("leftPosition:Lerp(rightPosition, 0.5)", active)
+        self.assertIn("current:Lerp(targetWorld, alpha)", active)
         self.assertIn("state.controller.targetPart.Position = state.pelvisTargetPosition", active)
-        self.assertIn("updatePelvisTetherTarget(state)", active)
+        self.assertIn("updatePelvisTetherTarget(state, deltaTime)", active)
 
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
