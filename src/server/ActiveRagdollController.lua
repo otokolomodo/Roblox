@@ -476,7 +476,7 @@ function ActiveRagdollController.Start(character)
         local stancePoint = controller.capsule.Position + initialFacing.Unit * 0.2 + initialRight * side * STEP_STANCE_WIDTH
         local hit = findGround(character, stancePoint)
         local plantedPosition = hit
-            and (hit.Position + Vector3.new(0, math.max(0.04, foot.part.Size.Y * 0.5 - 0.10), 0))
+            and (hit.Position + Vector3.new(0, math.max(0.04, foot.part.Size.Y * 0.5 + 0.02), 0))
             or foot.part.Position
         foot.part.CustomPhysicalProperties = PhysicalProperties.new(0.7, 2.0, 0, 1, 1)
         foot.align.Position = plantedPosition
