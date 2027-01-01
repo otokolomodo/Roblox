@@ -10,7 +10,8 @@ local Raycer = require(raycerFolder:WaitForChild("initModule"))
 
 local CREATOR_STORE_ASSETS = {
     Wheelchair = 136484762793914,
-    Lawnmower = 404730882,
+    Dumpster = 5445733952,
+    Lawnmower = 72706756,
     ["Gaming Chair"] = 9435226454,
     ["Sitting Closet"] = 961375507,
     ["Shopping Cart"] = 14425133205,
@@ -18,7 +19,7 @@ local CREATOR_STORE_ASSETS = {
 
 local VISUAL_TARGET_SIZE = {
     Wheelchair = Vector3.new(5.8, 4.6, 6.2),
-    ["Trash Can"] = Vector3.new(7.2, 4.4, 7.0),
+    Dumpster = Vector3.new(7.2, 4.4, 7.0),
     Lawnmower = Vector3.new(6.8, 3.4, 7.2),
     ["Gaming Chair"] = Vector3.new(5.4, 7.6, 6.4),
     ["Sitting Closet"] = Vector3.new(6.2, 6.4, 6.2),
@@ -262,7 +263,13 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local wheelWidth = config.WheelWidth or 0.42
     local halfX = math.max(config.ChassisSize.X * 0.5 - wheelWidth * 0.5, 1.1)
     local halfZ = math.max(config.ChassisSize.Z * 0.5 - wheelRadius * 0.45, 1.1)
-    local wheelY = wheelRadius - config.SeatOffsetY
+    local wheelGroundParams = RaycastParams.new()
+    wheelGroundParams.FilterType = Enum.RaycastFilterType.Include
+    local generatedArena = workspace:FindFirstChild("GeneratedArena")
+    local bowlSurface = generatedArena and generatedArena:FindFirstChild("BowlSurface")
+    wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}
+    wheelGroundParams.RespectCanCollide = true
+
     for _, corner in ipairs({
         {name = "FL", x = -halfX, z = -halfZ},
         {name = "FR", x = halfX, z = -halfZ},
@@ -280,7 +287,24 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CanTouch = false
         wheel.CanQuery = false
         wheel.Massless = true
-        wheel.CFrame = driveSeat.CFrame * CFrame.new(corner.x, wheelY, corner.z)
+        local wheelLocalY = wheelRadius - config.SeatOffsetY
+        if bowlSurface then
+            local wheelXZ = driveSeat.CFrame:PointToWorldSpace(Vector3.new(corner.x, 0, corner.z))
+            local ground = workspace:Raycast(
+                Vector3.new(wheelXZ.X, driveSeat.Position.Y + 120, wheelXZ.Z),
+                Vector3.new(0, -240, 0),
+                wheelGroundParams
+            )
+            if ground then
+                local wheelCentre = driveSeat.CFrame:PointToObjectSpace(
+                    Vector3.new(wheelXZ.X, ground.Position.Y + wheelRadius, wheelXZ.Z)
+                )
+                wheelLocalY = wheelCentre.Y
+            else
+                warn("[MadWheel] No bowl ground under wheel " .. corner.name .. " for " .. config.DisplayName)
+            end
+        end
+        wheel.CFrame = driveSeat.CFrame * CFrame.new(corner.x, wheelLocalY, corner.z)
         wheel.Parent = wheels
     end
 
