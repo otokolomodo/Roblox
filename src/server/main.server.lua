@@ -149,10 +149,6 @@ local function spawnRagdoll(player, character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     local root = character:WaitForChild("HumanoidRootPart", 10)
     if not humanoid or not root or player.Character ~= character then return end
-    -- Character is assigned manually from a generated avatar model. Run this
-    -- pipeline explicitly after assignment instead of relying only on
-    -- CharacterAdded (which is not emitted consistently by alternate engines).
-    -- The guard also prevents duplicate setup if Roblox emits CharacterAdded.
     if character:GetAttribute("MadWheelSpawnStarted") then return end
     character:SetAttribute("MadWheelSpawnStarted", true)
     humanoid.BreakJointsOnDeath = false
@@ -169,26 +165,40 @@ local function spawnRagdoll(player, character)
     local groundHit = Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)
     if not groundHit or not groundHit.Instance:IsDescendantOf(arena) then
         character:SetAttribute("MadWheelSpawnStarted", false)
-        warn("[MadWheel] Spawn aborted: arena floor raycast did not hit ArenaCollisionFloor.")
+        warn("[MadWheel] Spawn aborted: arena floor raycast did not hit the bowl.")
         return
+    end
+
+    local selectedVehicle = player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle
+    local vehicleConfig = VehicleDefinitions.get(selectedVehicle)
+    local characterSpawnCFrame = spawnCFrames[(player.UserId % #spawnCFrames) + 1]
+    local vehicleSpawnCFrame = characterSpawnCFrame
+        + Vector3.new(0, vehicleConfig.SeatOffsetY - SPAWN_HEIGHT, 0)
+
+    -- Seat the intact Humanoid first. Roblox refuses VehicleSeat:Sit after the
+    -- Humanoid state machine has been disabled for physical ragdoll.
+    local vehicleOk, vehicle, driveSeat = pcall(function()
+        return VehicleFactory.create(player, vehicleSpawnCFrame, vehicleConfig, false)
+    end)
+    if not vehicleOk then
+        warn("[MadWheel] Vehicle creation failed; using on-foot ragdoll: " .. tostring(vehicle))
+        vehicle, driveSeat = nil, nil
+    elseif vehicle and driveSeat then
+        driveSeat:Sit(humanoid)
+        RunService.Heartbeat:Wait()
+        if driveSeat.Occupant ~= humanoid then
+            warn("[MadWheel] Vehicle seat rejected the driver before ragdoll activation; using on-foot ragdoll.")
+            VehicleFactory.destroy(vehicle)
+            vehicle, driveSeat = nil, nil
+        end
     end
 
     if RagdollController.EnableRagdoll(character) then
         DamageController.BindCharacter(character, arena)
-        RagdollController.ApplySpawnCollapse(character, player.UserId)
         CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
 
-        local selectedVehicle = player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle
-        local vehicleConfig = VehicleDefinitions.get(selectedVehicle)
-        local characterSpawnCFrame = spawnCFrames[(player.UserId % #spawnCFrames) + 1]
-        -- Raycer wheel centres are positioned relative to the seat; place the
-        -- seat at its tuned suspension height so all four tyres meet the bowl.
-        local vehicleSpawnCFrame = characterSpawnCFrame
-            + Vector3.new(0, vehicleConfig.SeatOffsetY - SPAWN_HEIGHT, 0)
-        local vehicleOk, vehicle, driveSeat = pcall(function()
-            return VehicleFactory.create(player, vehicleSpawnCFrame, vehicleConfig, false)
-        end)
-        if vehicleOk and vehicle and driveSeat then
+        local mounted = vehicle and driveSeat and driveSeat.Occupant == humanoid
+        if mounted then
             activeVehicles[player] = {model = vehicle, config = vehicleConfig}
             vehicle.Destroying:Connect(function()
                 local current = activeVehicles[player]
@@ -198,18 +208,18 @@ local function spawnRagdoll(player, character)
             player:SetAttribute("VehicleDestroyed", false)
             player:SetAttribute("VehicleDurability", vehicleConfig.Durability)
             player:SetAttribute("VehicleDurabilityMax", vehicleConfig.Durability)
-            -- SeatWeld anchors only the driver root to the chassis; all ragdoll
-            -- BallSocket joints and passive limb motion remain enabled.
-            driveSeat:Sit(humanoid)
             character:SetAttribute("MadWheelRagdollMode", "passive")
             character:SetAttribute("MadWheelSpawnReady", true)
+            print("[MadWheel] Driver mounted before ragdoll activation: " .. vehicleConfig.DisplayName)
         else
-            warn("[MadWheel] Vehicle creation failed; starting the on-foot ragdoll fallback: " .. tostring(vehicle))
+            if vehicle then VehicleFactory.destroy(vehicle) end
+            RagdollController.ApplySpawnCollapse(character, player.UserId)
             if ActiveRagdollController.Start(character) then
                 character:SetAttribute("MadWheelSpawnReady", true)
             end
         end
     else
+        if vehicle then VehicleFactory.destroy(vehicle) end
         warn("[MadWheel] Physical ragdoll activation failed for " .. player.Name)
     end
 
