@@ -36,6 +36,8 @@ function LoadoutController.Init()
         if not VehicleDefinitions.isValid(vehicleName) or not CombatController.IsValidWeapon(weaponName) then return end
         lastSelectionAt[player] = now
         player:SetAttribute("SelectedVehicle", vehicleName)
+        local vehicleConfig = VehicleDefinitions.get(vehicleName)
+        player:SetAttribute("ActiveSkill", vehicleConfig.Skill and vehicleConfig.Skill.Name or nil)
         player:SetAttribute("SelectedWeapon", weaponName)
         player:SetAttribute("HasSelectedLoadout", true)
         refreshShowcase(player, vehicleName)
