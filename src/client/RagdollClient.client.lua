@@ -384,6 +384,7 @@ debugFloppyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 debugFloppyButton.TextSize = 11
 debugFloppyButton.Font = Enum.Font.GothamBold
 debugFloppyButton.Parent = jumpGui
+debugFloppyButton.Visible = false -- debug-only control; never expose it in the player HUD
 local debugCorner = Instance.new("UICorner")
 debugCorner.CornerRadius = UDim.new(0, 7)
 debugCorner.Parent = debugFloppyButton
