@@ -220,7 +220,7 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
         local heightError = heightTarget - position.Y
         local verticalSpeed = driveSeat.AssemblyLinearVelocity.Y
         local upright = driveSeat.CFrame.UpVector:Dot(normal) >= 0.2
-        local airborne = heightError < -1.25 or verticalSpeed > 14
+        local airborne = heightError < -1.25 or (heightError <= 0 and verticalSpeed > 14)
 
         -- Preserve jumps, wheelies and deliberate rollovers. The support spring
         -- resumes when the vehicle returns near the surface in an upright pose.
