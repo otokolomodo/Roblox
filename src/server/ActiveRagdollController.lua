@@ -391,7 +391,7 @@ local function createPelvisController(character, pelvis)
     heading.RigidityEnabled = false
     heading.Responsiveness = TURN_RESPONSIVENESS
     heading.MaxTorque = 90000
-    heading.MaxAngularVelocity = 11
+    heading.MaxAngularVelocity = 16
     heading.CFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     heading.Parent = capsule
 
