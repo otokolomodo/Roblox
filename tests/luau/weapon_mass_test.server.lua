@@ -1,5 +1,4 @@
 -- Roblox Engine regression for physical weapon mass and ragdoll hand grips.
-local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -11,13 +10,26 @@ end
 
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(bridge ~= nil, "Production physics bridge is missing")
-local description = Instance.new("HumanoidDescription")
-local rig = Players:CreateHumanoidModelFromDescriptionAsync(
-    description, Enum.HumanoidRigType.R15)
-description:Destroy()
+-- Minimal real BasePart rig: avoids avatar-description network latency while
+-- exercising the production Equip path and Roblox's actual mass solver.
+local rig = Instance.new("Model")
 rig.Name = "MadWheelWeaponMassTestRig"
+local root = Instance.new("Part")
+root.Name = "HumanoidRootPart"
+root.Size = Vector3.new(2, 2, 1)
+root.Anchored = true
+root.Position = Vector3.new(0, 8, 0)
+root.Parent = rig
+for _, handName in ipairs({"RightHand", "LeftHand"}) do
+    local hand = Instance.new("Part")
+    hand.Name = handName
+    hand.Size = Vector3.new(1, 1, 1)
+    hand.Anchored = true
+    hand.Position = root.Position + Vector3.new(handName == "RightHand" and 1 or -1, 0, 0)
+    hand.Parent = rig
+end
+rig.PrimaryPart = root
 rig.Parent = Workspace
-rig:PivotTo(CFrame.new(0, 8, 0))
 
 local function equip(name)
     expect(bridge:Invoke("equipWeapon", {character = rig, weaponName = name}) == true,
