@@ -16,18 +16,10 @@
       "MadWheelTestModules": {
         "$path": "tests/luau/modules"
       },
-      "MadWheelGaitResult": {
-        "$className": "StringValue",
+      "MadWheelPhysicsInvoke": {
+        "$className": "BindableFunction",
         "$properties": {
-          "Sandboxed": false,
-          "Value": "WAITING"
-        }
-      },
-      "MadWheelWeaponResult": {
-        "$className": "StringValue",
-        "$properties": {
-          "Sandboxed": false,
-          "Value": "WAITING"
+          "Sandboxed": true
         }
       },
       "MadWheelPhysicsTestBridge": {
