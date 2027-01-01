@@ -20,7 +20,7 @@ const Players = game:GetService("Players")
 const UserInputService = game:GetService("UserInputService")
 const RunService = game:GetService("RunService")
 
-const DefaultConfig = require(script.DefaultConfig)
+const DefaultConfig = require(script.Parent:WaitForChild("DefaultConfig"))
 
 export type Config = typeof(DefaultConfig)
 
