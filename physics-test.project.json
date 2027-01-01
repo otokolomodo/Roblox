@@ -40,12 +40,6 @@
           "Sandboxed": true
         }
       }
-    },
-    "StarterPlayer": {
-      "$className": "StarterPlayer",
-      "StarterPlayerScripts": {
-        "$path": "src/client"
-      }
     }
   }
 }
