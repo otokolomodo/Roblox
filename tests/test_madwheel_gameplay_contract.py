@@ -201,6 +201,25 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('humanoid.JumpPower = 0', ragdoll)
         self.assertNotIn('UserInputService.JumpRequest', client)
 
+    def test_on_foot_turning_and_gait_are_responsive_to_small_joystick_changes(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn("TURN_RESPONSIVENESS = 12", active)
+        self.assertIn("STEP_INTERVAL = 0.32", active)
+        self.assertIn("local turnStep = math.clamp(", active)
+        self.assertIn("local direction = right * move.X - forward * move.Z", client)
+        self.assertIn("SEND_INTERVAL = 0.033", client)
+        self.assertIn("local INPUT_DEADZONE = 0.035", client)
+
+    def test_jump_landing_replants_feet_and_neutral_input_brakes_sliding(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("local function recoverFootPlantAfterJump(state, now)", active)
+        self.assertIn("state.jumpRecoveryPending", active)
+        self.assertIn("foot.align.Enabled = true", active)
+        self.assertIn("local NEUTRAL_BRAKE_RESPONSE = 8", active)
+        self.assertIn("if state.direction.Magnitude <= 0.035 then", active)
+        self.assertIn("state.controller.capsule.AssemblyLinearVelocity", active)
+
     def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
