@@ -71,7 +71,24 @@ local function equip(name)
 end
 
 local ok, result = pcall(function()
-    local swordMass = equip("DualSwords")
+    local swordMass, swordFolder = equip("DualSwords")
+    local rightHand = rig:FindFirstChild("RightHand")
+    local swordGripCount = 0
+    for _, sword in ipairs(swordFolder:GetChildren()) do
+        if sword:IsA("BasePart") and sword.Name == "Sword" then
+            local weld = sword:FindFirstChildOfClass("WeldConstraint")
+            assert(weld and weld.Part0 and weld.Part0:IsA("BasePart"),
+                "Sword is missing its hand weld")
+            local palm = weld.Part0.Position
+            local gripEnd = sword.CFrame:PointToWorldSpace(
+                Vector3.new(0, 0, sword.Size.Z * 0.5))
+            local gripGap = (gripEnd - palm).Magnitude
+            assert(gripGap <= 0.35,
+                string.format("Sword grip is too far from palm: %.3f studs", gripGap))
+            swordGripCount += 1
+        end
+    end
+    assert(swordGripCount == 2, "Both sword hands must have a tested palm grip")
     local axeMass = equip("DualAxes")
     local staffMass, staffFolder = equip("Staff")
     assert(axeMass > swordMass, "DualAxes mass is not greater than DualSwords")
