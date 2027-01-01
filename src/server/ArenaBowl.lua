@@ -84,4 +84,13 @@ function ArenaBowl.SurfaceHeight(radius)
     return surfaceHeight(radius)
 end
 
+function ArenaBowl.SurfaceNormalAt(x, z)
+    local radius = math.sqrt(x * x + z * z)
+    if radius < 0.001 then return Vector3.yAxis end
+    local t = math.clamp((radius - INNER_RADIUS) / (OUTER_RADIUS - INNER_RADIUS), 0, 1)
+    local slope = (2 * RIM_HEIGHT * t) / (OUTER_RADIUS - INNER_RADIUS)
+    local radial = Vector3.new(x / radius, 0, z / radius)
+    return Vector3.new(-radial.X * slope, 1, -radial.Z * slope).Unit
+end
+
 return ArenaBowl
