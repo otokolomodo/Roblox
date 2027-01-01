@@ -1,4 +1,6 @@
--- MadWheel touch adapter for Raycer: one left joystick, optional camera-heading lock.
+-- Invisible dynamic touch steering for mounted MadWheel drivers.
+-- The first touch on the left side becomes the virtual stick origin.
+-- No joystick base, knob, labels, or other movement art is rendered.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -13,59 +15,13 @@ gui.DisplayOrder = 16
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local activeTouch = nil
+local touchOrigin = nil
 local stickVector = Vector2.zero
 local cameraLock = false
 local touchControlsDisabled = false
-local MAX_RADIUS = 54
+local MAX_RADIUS = 76
 local DEADZONE = 0.12
 local wasDriving = false
-
-local base = Instance.new("Frame")
-base.Name = "MovementJoystick"
-base.AnchorPoint = Vector2.new(0, 1)
-base.Position = UDim2.new(0, 22, 1, -24)
-base.Size = UDim2.fromOffset(148, 148)
-base.BackgroundColor3 = Color3.fromRGB(15, 20, 29)
-base.BackgroundTransparency = 0.22
-base.BorderSizePixel = 0
-base.Visible = false
-base.Active = true
-base.Parent = gui
-Instance.new("UICorner", base).CornerRadius = UDim.new(1, 0)
-local baseStroke = Instance.new("UIStroke")
-baseStroke.Color = Color3.fromRGB(120, 150, 180)
-baseStroke.Transparency = 0.35
-baseStroke.Thickness = 2
-baseStroke.Parent = base
-
-local knob = Instance.new("Frame")
-knob.Name = "StickKnob"
-knob.AnchorPoint = Vector2.new(0.5, 0.5)
-knob.Position = UDim2.fromScale(0.5, 0.5)
-knob.Size = UDim2.fromOffset(66, 66)
-knob.BackgroundColor3 = Color3.fromRGB(0, 185, 210)
-knob.BackgroundTransparency = 0.05
-knob.BorderSizePixel = 0
-knob.Parent = base
-Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
-local knobStroke = Instance.new("UIStroke")
-knobStroke.Color = Color3.fromRGB(220, 250, 255)
-knobStroke.Thickness = 2
-knobStroke.Transparency = 0.2
-knobStroke.Parent = knob
-
-local hint = Instance.new("TextLabel")
-hint.Name = "JoystickHint"
-hint.AnchorPoint = Vector2.new(0.5, 0)
-hint.Position = UDim2.new(0.5, 0, 1, 5)
-hint.Size = UDim2.fromOffset(170, 20)
-hint.BackgroundTransparency = 1
-hint.Text = "DRIVE"
-hint.TextColor3 = Color3.fromRGB(230, 238, 248)
-hint.TextTransparency = 0.15
-hint.TextSize = 12
-hint.Font = Enum.Font.GothamBold
-hint.Parent = base
 
 local lockButton = Instance.new("TextButton")
 lockButton.Name = "CameraLockToggle"
@@ -101,40 +57,47 @@ local function publishStick()
     player:SetAttribute("MadWheelTouchY", y)
 end
 
-local function setStick(screenPosition)
-    local centerPosition = base.AbsolutePosition + base.AbsoluteSize / 2
-    local delta = Vector2.new(screenPosition.X, screenPosition.Y) - centerPosition
-    local clamped = delta.Magnitude > MAX_RADIUS and delta.Unit * MAX_RADIUS or delta
-    stickVector = Vector2.new(clamped.X / MAX_RADIUS, -clamped.Y / MAX_RADIUS)
-    knob.Position = UDim2.new(0.5, clamped.X, 0.5, clamped.Y)
-    publishStick()
+local function inLeftControlArea(position)
+    local camera = workspace.CurrentCamera
+    if not camera then return false end
+    local viewport = camera.ViewportSize
+    return position.X >= 0 and position.X <= viewport.X * 0.55
+        and position.Y >= viewport.Y * 0.18 and position.Y <= viewport.Y * 0.94
 end
 
-local function resetStick()
-    activeTouch = nil
+local function beginTouch(input)
+    if activeTouch or not inLeftControlArea(Vector2.new(input.Position.X, input.Position.Y)) then
+        return
+    end
+    activeTouch = input
+    touchOrigin = Vector2.new(input.Position.X, input.Position.Y)
     stickVector = Vector2.zero
-    knob.Position = UDim2.fromScale(0.5, 0.5)
     publishStick()
 end
 
-base.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.Touch and activeTouch == nil then
-        activeTouch = input
-        setStick(input.Position)
+local function updateTouch(input)
+    if input ~= activeTouch or not touchOrigin then return end
+    local position = Vector2.new(input.Position.X, input.Position.Y)
+    local delta = position - touchOrigin
+    if delta.Magnitude > MAX_RADIUS then
+        delta = delta.Unit * MAX_RADIUS
     end
-end)
+    stickVector = Vector2.new(delta.X / MAX_RADIUS, -delta.Y / MAX_RADIUS)
+    publishStick()
+end
 
-UserInputService.TouchMoved:Connect(function(input)
-    if activeTouch and input == activeTouch then
-        setStick(input.Position)
+local function endTouch(input)
+    if input == activeTouch then
+        activeTouch = nil
+        touchOrigin = nil
+        stickVector = Vector2.zero
+        publishStick()
     end
-end)
+end
 
-UserInputService.TouchEnded:Connect(function(input)
-    if activeTouch and input == activeTouch then
-        resetStick()
-    end
-end)
+UserInputService.TouchStarted:Connect(beginTouch)
+UserInputService.TouchMoved:Connect(updateTouch)
+UserInputService.TouchEnded:Connect(endTouch)
 
 lockButton.Activated:Connect(function()
     setCameraLock(not cameraLock)
@@ -150,16 +113,18 @@ RunService.RenderStepped:Connect(function()
     local active = isDriving()
     if UserInputService.TouchEnabled and touchControlsDisabled ~= active then
         touchControlsDisabled = active
-        -- Replace Roblox's default movement stick with this single driving stick only while mounted.
+        -- Disable Roblox's fixed visible thumbstick; raw touch drives our dynamic zone.
         GuiService.TouchControlsEnabled = not active
     end
-    base.Visible = active and UserInputService.TouchEnabled
-    lockButton.Visible = active
+    lockButton.Visible = active and UserInputService.TouchEnabled
     if active and not wasDriving then
         setCameraLock(false)
     elseif not active and wasDriving then
         setCameraLock(false)
-        resetStick()
+        activeTouch = nil
+        touchOrigin = nil
+        stickVector = Vector2.zero
+        publishStick()
     end
     if not active then publishStick() end
     wasDriving = active
