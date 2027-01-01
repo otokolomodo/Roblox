@@ -141,6 +141,10 @@ function CombatController.Equip(player, character, weaponName)
         staff.Parent = folder
         -- The second hand uses a physical ball socket, not a weld. Both arms
         -- stay ragdoll-driven while sharing the staff's real mass and inertia.
+        local previousGrip = left:FindFirstChild("MW_StaffLeftHandGrip")
+        if previousGrip then
+            previousGrip:Destroy()
+        end
         local handGrip = Instance.new("Attachment")
         handGrip.Name = "MW_StaffLeftHandGrip"
         handGrip.Parent = left
