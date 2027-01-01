@@ -124,7 +124,7 @@ function CombatController.Equip(player, character, weaponName)
 
     if weaponName == "DualSwords" then
         for _, hand in ipairs({right, left}) do
-            local sword = weldWeapon(hand, "Sword", Vector3.new(0.22, 0.22, 4), Vector3.new(0, -1.5, -0.2), Color3.fromRGB(205, 215, 225), nil, WEAPON_MASS_DENSITY.DualSwords)
+            local sword = weldWeapon(hand, "Sword", Vector3.new(0.22, 0.22, 4), Vector3.new(0, -0.12, -1.9), Color3.fromRGB(205, 215, 225), nil, WEAPON_MASS_DENSITY.DualSwords)
             sword.Parent = folder
             bindWeaponHit(sword, player, character)
         end
