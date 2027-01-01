@@ -73,11 +73,9 @@ local function configureCharacter(character)
     if animate and animate:IsA("LocalScript") then animate.Disabled = true end
     local camera = Workspace.CurrentCamera
     if camera then
-        local bodySubject = character:FindFirstChild("UpperTorso")
-            or character:FindFirstChild("Torso")
-            or character:FindFirstChild("Head")
+        -- Follow the stable root/controller proxy, not the floppy torso.
         camera.CameraType = Enum.CameraType.Custom
-        camera.CameraSubject = bodySubject or humanoid
+        camera.CameraSubject = character:FindFirstChild("HumanoidRootPart") or humanoid
     end
 end
 
@@ -169,6 +167,15 @@ local function getWorldMoveVector()
 end
 
 RunService.RenderStepped:Connect(function(dt)
+    local character = player.Character
+    if character and character:GetAttribute("MadWheelRagdollMode") == "active" then
+        local controller = character:FindFirstChild("MW_HalfSwordPelvisController")
+        local camera = Workspace.CurrentCamera
+        if controller and camera and camera.CameraSubject ~= controller then
+            camera.CameraType = Enum.CameraType.Custom
+            camera.CameraSubject = controller
+        end
+    end
     elapsed += dt
     if elapsed < SEND_INTERVAL then return end
     elapsed = 0
