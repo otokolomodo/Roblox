@@ -434,7 +434,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CanTouch = false
         wheel.CanQuery = false
         wheel.Massless = true
-        local wheelLocalY = wheelRadius - config.SeatOffsetY
+        local wheelLocalPosition = Vector3.new(corner.x, wheelRadius - config.SeatOffsetY, corner.z)
         if bowlSurface and not isPreview then
             local wheelXZ = driveSeat.CFrame:PointToWorldSpace(Vector3.new(corner.x, 0, corner.z))
             local ground = workspace:Raycast(
@@ -443,15 +443,14 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
                 wheelGroundParams
             )
             if ground then
-                local wheelCentre = driveSeat.CFrame:PointToObjectSpace(
+                wheelLocalPosition = driveSeat.CFrame:PointToObjectSpace(
                     Vector3.new(wheelXZ.X, ground.Position.Y + wheelRadius, wheelXZ.Z)
                 )
-                wheelLocalY = wheelCentre.Y
             else
                 warn("[MadWheel] No bowl ground under wheel " .. corner.name .. " for " .. config.DisplayName)
             end
         end
-        wheel.CFrame = driveSeat.CFrame * CFrame.new(corner.x, wheelLocalY, corner.z)
+        wheel.CFrame = driveSeat.CFrame * CFrame.new(wheelLocalPosition)
         wheel.Parent = wheels
     end
 
