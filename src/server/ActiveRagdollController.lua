@@ -498,7 +498,7 @@ function ActiveRagdollController.Start(character)
         targetFacing = initialFacing.Unit,
         inputMagnitude = 0,
         direction = Vector3.zero,
-        pelvisTargetPosition = targetPart.Position,
+        pelvisTargetPosition = controller.targetPart.Position,
         feet = {
             createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
             createFootActuator(character, character:FindFirstChild("RightFoot"), "Right"),
