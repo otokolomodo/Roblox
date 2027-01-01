@@ -648,12 +648,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('state.jumpInProgress = false', active)
         self.assertIn('ApplyAngularImpulse', jump)
         self.assertIn('state.jumpInProgress = true', jump)
+        self.assertIn('local expectedFeet = 0', active)
+        self.assertIn('recovered >= expectedFeet', active)
 
     def test_debug_full_floppy_toggle_and_per_bone_fracture_are_present(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         client = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('function ActiveRagdollController.SetFullFloppy', active)
         self.assertIn('function ActiveRagdollController.FractureBone', active)
+        self.assertIn('not state.fracturedBones[foot.part.Name]', active)
         self.assertIn('DEBUG: FULL BODY FLOPPY', client)
         self.assertIn('SkullFractured', active)
         self.assertIn('Skull-only camera response', client)
