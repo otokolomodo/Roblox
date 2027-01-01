@@ -25,15 +25,15 @@ local STEP_INTERVAL = 0.22
 local STEP_DURATION = 0.24
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
-local STEP_LIFT = 0.45
+local STEP_LIFT = 0.68
 local FOOT_SERVO_FORCE = 600000
 local STEP_IMPULSE_SPEED = 7.2
 local WALK_SPEED_LIMIT = 14
 local FOOT_SERVO_RESPONSE = 100
 local HIP_STANCE_SPLAY = math.rad(3)
-local KNEE_FLEX_ANGLE = math.rad(78)
+local KNEE_FLEX_ANGLE = math.rad(108)
 local NEUTRAL_BRAKE_RESPONSE = 8
-local TURN_RESPONSIVENESS = 16
+local TURN_RESPONSIVENESS = 30
 local TORSO_MAX_SPRING_TORQUE = 180000
 local TORSO_ACCEL_LEAN_SCALE = 0.012
 local TORSO_MAX_LEAN = math.rad(20)
@@ -391,7 +391,7 @@ local function createPelvisController(character, pelvis)
     heading.RigidityEnabled = false
     heading.Responsiveness = TURN_RESPONSIVENESS
     heading.MaxTorque = 90000
-    heading.MaxAngularVelocity = 16
+    heading.MaxAngularVelocity = 32
     heading.CFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
     heading.Parent = capsule
 
@@ -659,6 +659,16 @@ function ActiveRagdollController.Start(character)
             leg.align.CFrame = headingFrame * CFrame.Angles(
                 upperSwing + kneeFlex, 0, stanceSplay)
         end
+        local observedKneeFlex = 0
+        for _, leg in ipairs(state.legs) do
+            if leg.segment == "Lower" then
+                local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
+                local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
+                observedKneeFlex = math.max(observedKneeFlex, math.deg(swing * KNEE_FLEX_ANGLE))
+            end
+        end
+        state.maxKneeFlexDegrees = math.max(state.maxKneeFlexDegrees or 0, observedKneeFlex)
+        character:SetAttribute("MadWheelMaxKneeFlexDegrees", state.maxKneeFlexDegrees)
 
         character:SetAttribute("MadWheelActiveDriveForce", 0)
         character:SetAttribute("MadWheelStepImpulseSpeed", STEP_IMPULSE_SPEED)
