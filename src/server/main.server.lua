@@ -278,6 +278,7 @@ local function onPlayerAdded(player)
     player:SetAttribute("InLobby", true)
     player:SetAttribute("SelectedVehicle", player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle)
     player:SetAttribute("SelectedWeapon", player:GetAttribute("SelectedWeapon") or "DualSwords")
+    LoadoutController.Showcase(player)
     player.CharacterAdded:Connect(function(character)
         if player:GetAttribute("InLobby") ~= true then
             task.spawn(spawnRagdoll, player, character)
