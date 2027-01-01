@@ -31,10 +31,11 @@ rig.Parent = Workspace
 rig:PivotTo(CFrame.new(0, 4.5, 35))
 
 local lowerTorso = rig:FindFirstChild("LowerTorso")
+local root = rig:FindFirstChild("HumanoidRootPart")
 local leftFoot = rig:FindFirstChild("LeftFoot")
 local rightFoot = rig:FindFirstChild("RightFoot")
 local humanoid = rig:FindFirstChildOfClass("Humanoid")
-expect(lowerTorso and leftFoot and rightFoot and humanoid,
+expect(lowerTorso and root and leftFoot and rightFoot and humanoid,
     "R15 gait test rig is missing required body parts")
 
 expect(RagdollController.EnableRagdoll(rig) == true,
@@ -120,29 +121,34 @@ print(string.format("[GAIT KNEE LIFT TEST] maxKneeFlex=%.1f", maxKneeFlex))
 expect(maxKneeFlex >= 95,
     string.format("Swing knee does not lift enough; max flex was %.1f degrees", maxKneeFlex))
 
-local facingVector = controller.CFrame.LookVector
-local forwardAxis = Vector3.new(facingVector.X, 0, facingVector.Z)
-if forwardAxis.Magnitude < 0.01 then forwardAxis = Vector3.new(1, 0, 0) end
-forwardAxis = forwardAxis.Unit
 local maxFootSpan = 0
 local maxLateralWidth = 0
 local pelvisFraction = 0
 local pelvisTargetError = math.huge
 local rearX, frontX, pelvisX, targetX = 0, 0, 0, 0
+local maxForwardAxis = Vector3.new(1, 0, 0)
 for _ = 1, 30 do
     task.wait(0.05)
+    -- Heading changes during the gait. Measure each sample in the live root
+    -- frame rather than freezing the initial world-space axis for the whole test.
+    local facingVector = root.CFrame.LookVector
+    local forwardAxis = Vector3.new(facingVector.X, 0, facingVector.Z)
+    if forwardAxis.Magnitude < 0.01 then forwardAxis = Vector3.new(1, 0, 0) end
+    forwardAxis = forwardAxis.Unit
+    local rightAxis = Vector3.new(-forwardAxis.Z, 0, forwardAxis.X)
     local leftX = leftFoot.Position:Dot(forwardAxis)
     local rightX = rightFoot.Position:Dot(forwardAxis)
     local rear = math.min(leftX, rightX)
     local front = math.max(leftX, rightX)
     local span = front - rear
     maxLateralWidth = math.max(maxLateralWidth,
-        math.abs(leftFoot.Position.Z - rightFoot.Position.Z))
+        math.abs((leftFoot.Position - rightFoot.Position):Dot(rightAxis)))
     if span > maxFootSpan then
         maxFootSpan = span
         pelvisX = lowerTorso.Position:Dot(forwardAxis)
         targetX = controllerAttachment.WorldPosition:Dot(forwardAxis)
         rearX, frontX = rear, front
+        maxForwardAxis = forwardAxis
         pelvisFraction = (pelvisX - rear) / span
         pelvisTargetError = math.abs(pelvisX - targetX)
     end
@@ -152,7 +158,12 @@ end
 -- above. The two feet naturally converge during double-support; dividing by
 -- that near-zero settled span makes the fraction numerically meaningless.
 
-local finalLateralWidth = math.abs(leftFoot.Position.Z - rightFoot.Position.Z)
+local finalFacing = root.CFrame.LookVector
+local finalForward = Vector3.new(finalFacing.X, 0, finalFacing.Z)
+if finalForward.Magnitude < 0.01 then finalForward = maxForwardAxis end
+finalForward = finalForward.Unit
+local finalRight = Vector3.new(-finalForward.Z, 0, finalForward.X)
+local finalLateralWidth = math.abs((leftFoot.Position - rightFoot.Position):Dot(finalRight))
 print(string.format("[GAIT PELVIS TEST] Steady stance width=%.2f transient max=%.2f",
     finalLateralWidth, maxLateralWidth))
 local targetFraction = maxFootSpan > 0 and (targetX - rearX) / maxFootSpan or 0
