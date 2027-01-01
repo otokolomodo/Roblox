@@ -114,6 +114,11 @@ expect(stepCount >= 4 and stepImpulses >= 3,
         moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses,
         initialProbe and initialProbe.Instance.Name or "none"))
 
+local maxKneeFlex = rig:GetAttribute("MadWheelMaxKneeFlexDegrees") or 0
+print(string.format("[GAIT KNEE LIFT TEST] maxKneeFlex=%.1f", maxKneeFlex))
+expect(maxKneeFlex >= 95,
+    string.format("Swing knee does not lift enough; max flex was %.1f degrees", maxKneeFlex))
+
 local forwardAxis = Vector3.new(1, 0, 0)
 local maxFootSpan = 0
 local maxLateralWidth = 0
