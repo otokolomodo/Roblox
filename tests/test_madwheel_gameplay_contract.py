@@ -358,7 +358,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("rightState.stepping and not leftState.stepping", active)
         self.assertIn("leftPosition:Lerp(rightPosition, 0.5)", active)
         self.assertIn("current:Lerp(targetWorld, alpha)", active)
-        self.assertIn("state.controller.targetPart.Position = state.pelvisTargetPosition", active)
+        self.assertIn("state.controller.targetPart.Position = targetWorld", active)
         self.assertIn("updatePelvisTetherTarget(state, deltaTime)", active)
 
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
@@ -452,7 +452,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('targetPart.Name = "MW_PelvisTarget"', active)
         self.assertIn('makeAttachment(targetPart, "MW_ControllerAttachment")', active)
         self.assertIn('makeAttachment(capsule, "MW_ControllerHeadingAttachment")', active)
-        self.assertIn('state.controller.targetPart.Position = state.pelvisTargetPosition', active)
+        self.assertIn('state.controller.targetPart.Position = targetWorld', active)
         heading_update = active.split('controller.heading.CFrame = headingFrame', 1)[1]
         self.assertIn('updatePelvisTetherTarget(state, deltaTime)', heading_update)
         self.assertIn('local STANDING_HEIGHT_BIAS = 0.0', active)
@@ -626,7 +626,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.stepping", active)
         self.assertIn("PELVIS_TARGET_RESPONSE", active)
         self.assertIn("state.pelvisTargetPosition", active)
-        self.assertIn("state.controller.targetPart.Position = state.pelvisTargetPosition", active)
+        self.assertIn("state.controller.targetPart.Position = targetWorld", active)
 
 
     def test_death_screen_has_two_actions_and_ten_second_respawn_fallback(self):
