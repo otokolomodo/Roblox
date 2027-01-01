@@ -84,7 +84,7 @@ function DamageController.BindCharacter(character, arenaFloor)
                 if isVehicle and driver and otherModel:GetAttribute("DriverUserId") == driver.UserId then
                     return -- Do not damage a driver for hitting their own chassis/wheels.
                 end
-                local hitFloor = otherPart == arenaFloor
+                local hitFloor = arenaFloor ~= nil and (otherPart == arenaFloor or otherPart:IsDescendantOf(arenaFloor))
 
                 if (hitFloor or isVehicle) and speed >= ImpactThreshold then
                     lastHitAt[humanoid] = now
