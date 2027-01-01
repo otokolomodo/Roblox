@@ -93,6 +93,9 @@ local function bindWeaponHit(weapon, ownerPlayer, ownerCharacter)
         if targetVehicle then
             DamageController.DamageVehicle(target, damage)
         else
+            if speed >= 20 then
+                DamageController.FractureBone(target, otherPart.Name)
+            end
             DamageController.DamageHumanoid(targetHumanoid, damage)
         end
     end)
