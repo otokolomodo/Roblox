@@ -833,16 +833,19 @@ function ActiveRagdollController.SetFullFloppy(character, enabled)
     if not state then return false end
     state.fullFloppy = enabled == true
     local active = not state.fullFloppy
-    state.controller.tether.Enabled = active
+    state.controller.tether.Enabled = active and not state.fracturedBones.LowerTorso
     state.controller.orientation.Enabled = active and not state.jumpRecoveryPending
+        and not state.fracturedBones.LowerTorso
     state.controller.heading.Enabled = active
     state.controller.heightSpring.Enabled = active
     if state.torsoStabilizer then
         state.torsoStabilizer.spring.Enabled = active and not state.jumpRecoveryPending
+            and not state.fracturedBones.UpperTorso and not state.fracturedBones.Torso
     end
-    if state.headLook then state.headLook.align.Enabled = active end
+    if state.headLook then state.headLook.align.Enabled = active and not state.fracturedBones.Head end
     for _, foot in ipairs(state.feet) do
-        foot.align.Enabled = active and (foot.planted or foot.stepping)
+        foot.align.Enabled = active and not state.fracturedBones[foot.part.Name]
+            and (foot.planted or foot.stepping)
     end
     for _, leg in ipairs(state.legs) do
         if not state.fracturedBones[leg.part.Name] then
