@@ -10,14 +10,14 @@
       "MadWheelGaitResult": {
         "$className": "StringValue",
         "$properties": {
-          "Sandboxed": true,
+          "Sandboxed": false,
           "Value": "WAITING"
         }
       },
       "MadWheelWeaponResult": {
         "$className": "StringValue",
         "$properties": {
-          "Sandboxed": true,
+          "Sandboxed": false,
           "Value": "WAITING"
         }
       }
