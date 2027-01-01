@@ -1,7 +1,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local resultChannel = ReplicatedStorage:FindFirstChild("MadWheelWeaponResult")
 assert(resultChannel and resultChannel:IsA("StringValue"), "Weapon result channel is missing")
-for attempt = 1, 180 do
+for attempt = 1, 60 do
     local result = resultChannel.Value
     if string.sub(result, 1, 5) == "PASS|" then
         print("[WEAPON MASS TEST PASS] " .. result)
