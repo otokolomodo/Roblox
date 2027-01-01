@@ -65,6 +65,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
         self.assertIn('ground.Position.Y + wheelRadius', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
+        self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character)'))
         self.assertIn('vehicle.Destroying:Connect', source)
         self.assertIn('character:SetAttribute("MadWheelRagdollMode", "passive")', source)
         self.assertIn('ActiveRagdollController.Start(character)', damage)
