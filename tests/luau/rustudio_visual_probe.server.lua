@@ -1,3 +1,28 @@
+local Workspace = game:GetService("Workspace")
+local arena = Workspace:WaitForChild("GeneratedArena", 10)
+assert(arena, "[BOWL TEST FAIL] GeneratedArena was not created")
+local bowl = arena:WaitForChild("BowlSurface", 10)
+assert(bowl, "[BOWL TEST FAIL] BowlSurface was not created")
+local rampCount, rimCount = 0, 0
+for _, item in ipairs(bowl:GetChildren()) do
+    if item:IsA("WedgePart") and item.Name:match("^BowlRamp_") then rampCount += 1 end
+    if item:IsA("Part") and item.Name:match("^BowlRim_") then rimCount += 1 end
+end
+assert(rampCount >= 288, "[BOWL TEST FAIL] Missing radial ramp segments: " .. rampCount)
+assert(rimCount >= 48, "[BOWL TEST FAIL] Missing perimeter guard segments: " .. rimCount)
+assert(not bowl:FindFirstChild("BowlRim"), "[BOWL TEST FAIL] Solid cylinder cap blocks the bowl")
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = {bowl}
+params.RespectCanCollide = true
+local hit = Workspace:Raycast(Vector3.new(60, 50, 0), Vector3.new(0, -60, 0), params)
+assert(hit and hit.Instance:IsDescendantOf(bowl), "[BOWL TEST FAIL] Vehicle surface raycast missed the bowl")
+local expectedHeight = 24 * ((60 - 18) / (100 - 18)) ^ 2
+assert(math.abs(hit.Position.Y - expectedHeight) < 4,
+    string.format("[BOWL TEST FAIL] Surface height %.2f differs from profile %.2f", hit.Position.Y, expectedHeight))
+print(string.format("[BOWL TEST PASS] ramps=%d rim=%d sampleY=%.2f profileY=%.2f",
+    rampCount, rimCount, hit.Position.Y, expectedHeight))
+
 local Players = game:GetService("Players")
 
 local function watchCharacter(player, character)
