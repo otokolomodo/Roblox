@@ -402,6 +402,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('capsule.Size = Vector3.new(1.0, standingHeight * 2, 1.0)', active)
         self.assertIn('CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)', active)
         self.assertIn('ground.Position + Vector3.new(0, standingHeight, 0)', active)
+        self.assertIn('targetPart.Name = "MW_PelvisTarget"', active)
+        self.assertIn('makeAttachment(targetPart, "MW_ControllerAttachment")', active)
+        self.assertIn('makeAttachment(capsule, "MW_ControllerHeadingAttachment")', active)
+        self.assertIn('state.controller.targetPart.Position = targetWorld', active)
+        heading_update = active.split('controller.heading.CFrame = headingFrame', 1)[1]
+        self.assertIn('updatePelvisTetherTarget(state)', heading_update)
         self.assertIn('local STANDING_HEIGHT_BIAS = 0.30', active)
         self.assertIn('standingHeight += STANDING_HEIGHT_BIAS', active)
         self.assertNotIn('capsule.CFrame = pelvis.CFrame * CFrame.Angles', active)
