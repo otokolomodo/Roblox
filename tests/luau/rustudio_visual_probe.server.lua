@@ -30,8 +30,10 @@ local previewDriver = {
     UserId = 987654321,
     SetAttribute = function() end,
 }
+local dumpsterConfig = VehicleDefinitions.get("TrashCan")
+local vehicleSpawn = CFrame.new(28, ArenaBowl.SurfaceHeight(28) + dumpsterConfig.SeatOffsetY, 0)
 local vehicle, driveSeat = VehicleFactory.create(
-    previewDriver, CFrame.new(0, 30, 0), VehicleDefinitions.get("TrashCan"), false)
+    previewDriver, vehicleSpawn, dumpsterConfig, false)
 assert(vehicle and vehicle.Parent == Workspace, "[VEHICLE TEST FAIL] VehicleFactory did not spawn the dumpster")
 assert(driveSeat and driveSeat:IsA("VehicleSeat"), "[VEHICLE TEST FAIL] Missing Raycer DriveSeat")
 local wheels = vehicle:FindFirstChild("Wheels")
@@ -41,7 +43,18 @@ assert(wheels and wheels:FindFirstChild("FL") and wheels:FindFirstChild("FR")
     "[VEHICLE TEST FAIL] Raycer wheel layout is incomplete")
 assert(body and body:FindFirstChild("#Hull"), "[VEHICLE TEST FAIL] Raycer collision hull is missing")
 assert(vehicle:HasTag("Raycer"), "[VEHICLE TEST FAIL] Vehicle was not registered with Raycer")
-print("[VEHICLE TEST PASS] Dumpster chassis, four wheels, collision hull and Raycer tag verified")
+local wheelParams = RaycastParams.new()
+wheelParams.FilterType = Enum.RaycastFilterType.Include
+wheelParams.FilterDescendantsInstances = {bowl}
+wheelParams.RespectCanCollide = true
+for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
+    local wheel = wheels:FindFirstChild(wheelName)
+    local ground = Workspace:Raycast(wheel.Position + Vector3.new(0, 0.45, 0),
+        Vector3.new(0, -2, 0), wheelParams)
+    assert(ground and ground.Instance:IsDescendantOf(bowl),
+        "[VEHICLE TEST FAIL] Wheel " .. wheelName .. " cannot reach the bowl surface")
+end
+print("[VEHICLE TEST PASS] Dumpster chassis, four grounded wheels, collision hull and Raycer tag verified")
 
 local Players = game:GetService("Players")
 local RagdollController = require(server:WaitForChild("RagdollController"))
