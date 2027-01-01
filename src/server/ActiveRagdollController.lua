@@ -529,7 +529,7 @@ function ActiveRagdollController.Start(character)
         local horizontalAcceleration = (horizontal - state.previousHorizontalVelocity) / safeDelta
         state.previousHorizontalVelocity = horizontal
 
-        if state.direction.Magnitude > 0.08 then
+        if state.direction.Magnitude > 0.035 then
             local targetFacing = state.direction.Unit
             local turnAngle = math.atan2(
                 state.facing:Cross(targetFacing).Y,
@@ -553,7 +553,7 @@ function ActiveRagdollController.Start(character)
             local neutralLean = -facing * math.tan(math.rad(7))
             -- A small opposing lean follows the commanded travel direction;
             -- acceleration and momentum add the true inertial component.
-            local movementLean = state.direction.Magnitude > 0.08
+            local movementLean = state.direction.Magnitude > 0.035
                 and -state.direction.Unit * math.tan(math.rad(18)) or Vector3.zero
             local desiredLean = accelerationLean + neutralLean + movementLean
             local maxLeanSlope = math.tan(TORSO_MAX_LEAN)
@@ -603,7 +603,7 @@ function ActiveRagdollController.Start(character)
         for _, leg in ipairs(state.legs) do
             local foot = leg.side == "Left" and state.feet[1] or state.feet[2]
             local swing = foot.stepping and math.sin((foot.stepAlpha or 0) * math.pi) or 0
-            local travelSign = state.direction.Magnitude > 0.08
+            local travelSign = state.direction.Magnitude > 0.035
                 and (state.direction:Dot(facing) >= 0 and 1 or -1) or 1
             local sideSign = leg.side == "Left" and -1 or 1
             local stanceSplay = leg.segment == "Upper" and sideSign * HIP_STANCE_SPLAY or 0
