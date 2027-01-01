@@ -1,9 +1,8 @@
--- This script runs unsandboxed on the server. Open Cloud test tasks invoke
--- the sandboxed BindableFunction; its callback executes with server capabilities.
+-- Unsandboxed server-side Roblox Engine regression runner.
+-- The sandboxed Open Cloud task collects the result markers through LogService.
 local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
-local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke")
 
 local function ensureTestArena()
     local arena = Workspace:FindFirstChild("GeneratedArena")
@@ -23,25 +22,28 @@ local function ensureTestArena()
     end
 end
 
-bridge.OnInvoke = function(testName)
-    print("[MADWHEEL TEST BRIDGE] invoked " .. tostring(testName))
-    if testName == "gait" then
-        ensureTestArena()
-    end
-    local moduleName = if testName == "gait" then "gait_pelvis_test"
-        elseif testName == "weapon" then "weapon_mass_test"
-        else nil
-    assert(moduleName, "Unknown MadWheel engine test: " .. tostring(testName))
-    local runTest = require(modules:WaitForChild(moduleName))
-    local ok, result = pcall(runTest)
-    if not ok then
-        error("[MADWHEEL ENGINE TEST FAIL] " .. testName .. ": " .. tostring(result))
-    end
-    assert(type(result) == "table" and result.passed == true,
-        "[MADWHEEL ENGINE TEST FAIL] " .. testName .. " did not return passed=true")
-    print("[MADWHEEL ENGINE TEST PASS] " .. testName)
-    return result
-end
+local tests = {
+    {name = "gait", module = modules:WaitForChild("gait_pelvis_test")},
+    {name = "weapon", module = modules:WaitForChild("weapon_mass_test")},
+}
 
-bridge:SetAttribute("MadWheelBridgeReady", true)
-print("[PHYSICS TEST] Unsandboxed server bridge registered.")
+task.spawn(function()
+    task.wait(3)
+    ensureTestArena()
+    for _, entry in ipairs(tests) do
+        local ok, runTest = pcall(require, entry.module)
+        if not ok then
+            warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. " module load: " .. tostring(runTest))
+            continue
+        end
+        local testOk, result = pcall(runTest)
+        if testOk and type(result) == "table" and result.passed == true then
+            print("[MADWHEEL ENGINE TEST PASS] " .. entry.name)
+        else
+            warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. ": " .. tostring(result))
+        end
+    end
+    print("[MADWHEEL ENGINE TEST SUITE FINISHED]")
+end)
+
+print("[PHYSICS TEST] Unsandboxed server regression suite scheduled.")
