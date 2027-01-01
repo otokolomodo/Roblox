@@ -188,7 +188,6 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     align.Responsiveness = 5
     align.MaxTorque = math.max(config.Mass * 1000, 25000)
     align.MaxAngularVelocity = math.rad(75)
-    align.ApplyAtCenterOfMass = true
     align.ReactionTorqueEnabled = false
     align.Parent = driveSeat
 
