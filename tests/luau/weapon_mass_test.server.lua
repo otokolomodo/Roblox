@@ -1,8 +1,8 @@
 local ServerScriptService = game:GetService("ServerScriptService")
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 15)
 assert(bridge, "MadWheel physics bridge is missing")
-local deadline = os.clock() + 20
-while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < deadline do
+local deadline = time() + 20
+while bridge:GetAttribute("MadWheelBridgeReady") ~= true and time() < deadline do
     task.wait(0.1)
 end
 assert(bridge:GetAttribute("MadWheelBridgeReady") == true, "MadWheel bridge did not become ready")
