@@ -70,7 +70,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('if unavailableAssetTemplates[vehicleName] then return nil end', factory)
         self.assertIn('local wheelGroundParams = RaycastParams.new()', factory)
         self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
-        self.assertIn('ground.Position.Y + wheelRadius', factory)
+        self.assertIn('ground.Position + ground.Normal * wheelRadius', factory)
         self.assertIn('visualRoot.CFrame = driveSeat.CFrame * CFrame.new(0, -config.SeatOffsetY, 0)', factory)
         self.assertIn('local function attachBowlSurfaceAlignment(model, driveSeat, config)', factory)
         self.assertNotIn('align.ApplyAtCenterOfMass', factory)
