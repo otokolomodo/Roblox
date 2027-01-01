@@ -483,6 +483,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("leftWeld.Part1 = staff", combat)
 
 
+    def test_raycer_is_a_module_script_with_its_default_config_child(self):
+        raycer_module = ROOT / "src" / "shared" / "Raycer" / "init.lua"
+        self.assertTrue(raycer_module.exists(), "Raycer must be a ModuleScript parent of DefaultConfig")
+        self.assertTrue((raycer_module.parent / "DefaultConfig.lua").exists())
+        self.assertFalse((ROOT / "src" / "shared" / "Raycer.lua").exists(),
+                         "A same-named file and folder collide in the Rojo tree")
+
     def test_rojo_place_includes_lobby_loadout_combat_and_shared_scripts(self):
         project = (ROOT / "default.project.json").read_text()
         self.assertIn('"$path": "src/client"', project)
