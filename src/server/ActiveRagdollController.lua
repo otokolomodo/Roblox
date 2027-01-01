@@ -10,7 +10,7 @@ local TETHER_RESPONSIVENESS = 100
 local TETHER_MAX_FORCE = 5000000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
-local STANDING_HEIGHT_BIAS = 0.30
+local STANDING_HEIGHT_BIAS = 0.0
 
 local function makeAttachment(parent, name, cframe)
     local attachment = Instance.new("Attachment")
