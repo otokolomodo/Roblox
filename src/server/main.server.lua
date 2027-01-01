@@ -269,6 +269,7 @@ deathActionEvent.OnServerEvent:Connect(function(player, action)
     player:SetAttribute("InLobby", action == "lobby")
     if character then
         character:Destroy()
+        player.Character = nil
     end
     if player.Parent == Players then
         task.spawn(loadAvatarRagdollCharacter, player)
