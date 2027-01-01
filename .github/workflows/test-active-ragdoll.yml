@@ -16,6 +16,7 @@ on:
       - src/server/CombatController.lua
       - src/server/VehicleFactory.lua
       - src/client/RaycerBootstrap.client.lua
+      - src/shared/**
       - tests/test_madwheel_gameplay_contract.py
       - tests/test_madwheel_structure.py
       - physics-test.project.json
