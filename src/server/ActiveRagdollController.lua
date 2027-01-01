@@ -607,7 +607,7 @@ function ActiveRagdollController.Start(character)
         else
             -- Joystick X rolls and joystick Y pitches the body while airborne.
             local airInput = state.direction
-            local airAxis = Vector3.new(airInput.Z, 0, -airInput.X)
+            local airAxis = Vector3.new(airInput.Z, airInput.X * 0.55, -airInput.X)
             if airAxis.Magnitude > 0.05 then
                 pelvis:ApplyAngularImpulse(
                     airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * 0.42 * math.min(deltaTime, 0.05) * 60)
@@ -864,11 +864,21 @@ function ActiveRagdollController.FractureBone(character, boneName)
     character:SetAttribute("MadWheelBoneBroken_" .. boneName, true)
 
     if state then
+        local brokenName = boneName
+        local brokenSide = brokenName:match("^(Left)") or brokenName:match("^(Right)")
+        local brokenSegment = brokenName:match("UpperLeg") and "Upper"
+            or brokenName:match("LowerLeg") and "Lower"
         for _, leg in ipairs(state.legs) do
-            if leg.part == part then leg.align.Enabled = false end
+            if leg.part == part or (brokenSide and brokenSegment == "Upper"
+                and leg.side == brokenSide and leg.segment == "Lower") then
+                leg.align.Enabled = false
+            end
         end
         for _, foot in ipairs(state.feet) do
-            if foot.part == part then foot.align.Enabled = false end
+            if foot.part == part or (brokenSide and brokenSegment
+                and foot.side == brokenSide) then
+                foot.align.Enabled = false
+            end
         end
     end
     if boneName == "Head" then
