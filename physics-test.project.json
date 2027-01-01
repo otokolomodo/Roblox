@@ -16,13 +16,7 @@
       "MadWheelTestModules": {
         "$path": "tests/luau/modules"
       },
-      "MadWheelPhysicsInvoke": {
-        "$className": "BindableFunction",
-        "$properties": {
-          "Sandboxed": true
-        }
-      },
-      "MadWheelPhysicsTestBridge": {
+      "MadWheelPhysicsTestRunner": {
         "$path": "tests/luau/physics_test_bridge.server.lua",
         "$properties": {
           "Sandboxed": false,
