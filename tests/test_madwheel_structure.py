@@ -76,7 +76,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertNotIn('align.ApplyAtCenterOfMass', factory)
         self.assertIn('support.ApplyAtCenterOfMass = true', factory)
         self.assertIn('ArenaBowl.SurfaceNormalAt(position.X, position.Z)', factory)
-        self.assertIn('driveSeat.CFrame.UpVector:Dot(normal) < 0.2', factory)
+        self.assertIn('local upright = driveSeat.CFrame.UpVector:Dot(normal) >= 0.2', factory)
         self.assertIn('BowlSurfaceSupport', factory)
         self.assertIn('heightTarget = ArenaBowl.SurfaceHeight', factory)
         self.assertIn('heightError * 14 - verticalSpeed * 7', factory)
