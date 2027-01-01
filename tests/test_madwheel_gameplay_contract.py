@@ -240,13 +240,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("state.jumpRecoveryPending", active)
         self.assertIn("foot.align.Enabled = true", active)
         self.assertIn("local NEUTRAL_BRAKE_RESPONSE = 8", active)
-        self.assertIn("if state.direction.Magnitude <= 0.035 then", active)
-        self.assertIn("root.AssemblyLinearVelocity = Vector3.new(velocity.X * brake", active)
+        self.assertIn("if state.inputMagnitude <= 0.035 then", active)
+        self.assertIn("root.AssemblyLinearVelocity = Vector3.new(horizontalVelocity.X, velocity.Y, horizontalVelocity.Z)", active)
+        self.assertIn("pelvisVelocity.X * brake", active)
+        self.assertIn("JUMP_LANDING_HORIZONTAL_SPEED", active)
 
     def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('camera.CameraSubject = character:FindFirstChild("HumanoidRootPart") or humanoid', source)
-        self.assertIn('camera.CameraSubject = controller', source)
+        self.assertIn('camera.CameraSubject = humanoid', source)
+        self.assertNotIn('camera.CameraSubject = controller', source)
+        self.assertNotIn('FindFirstChild("MW_HalfSwordPelvisController")', source)
 
 
     def test_aju_socket_matching_uses_body_part_pairs_not_attachment_identity(self):
@@ -343,7 +346,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TETHER_RESPONSIVENESS = 100", active)
         self.assertIn("TETHER_MAX_FORCE = 5000000", active)
         self.assertIn("tether.MaxVelocity = 80", active)
-        self.assertIn("local function updatePelvisTetherTarget(state)", active)
+        self.assertIn("local function updatePelvisTetherTarget(state, deltaTime)", active)
         self.assertIn("PELVIS_SUPPORT_BLEND = 0.28", active)
         self.assertIn("PELVIS_TARGET_RESPONSE = 18", active)
         self.assertIn("leftState.stepping and not rightState.stepping", active)
@@ -444,9 +447,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('targetPart.Name = "MW_PelvisTarget"', active)
         self.assertIn('makeAttachment(targetPart, "MW_ControllerAttachment")', active)
         self.assertIn('makeAttachment(capsule, "MW_ControllerHeadingAttachment")', active)
-        self.assertIn('state.controller.targetPart.Position = targetWorld', active)
+        self.assertIn('state.controller.targetPart.Position = state.pelvisTargetPosition', active)
         heading_update = active.split('controller.heading.CFrame = headingFrame', 1)[1]
-        self.assertIn('updatePelvisTetherTarget(state)', heading_update)
+        self.assertIn('updatePelvisTetherTarget(state, deltaTime)', heading_update)
         self.assertIn('local STANDING_HEIGHT_BIAS = 0.0', active)
         self.assertIn('standingHeight += STANDING_HEIGHT_BIAS', active)
         self.assertNotIn('capsule.CFrame = pelvis.CFrame * CFrame.Angles', active)
