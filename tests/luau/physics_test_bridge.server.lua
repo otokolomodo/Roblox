@@ -17,11 +17,16 @@ local function ensureTestArena()
     if not arena:FindFirstChild("ArenaCollisionFloor") then
         local floor = Instance.new("Part")
         floor.Name = "ArenaCollisionFloor"
-        floor.Size = Vector3.new(200, 1, 200)
-        floor.Position = Vector3.new(0, -0.5, 0)
+        floor.Size = Vector3.new(200, 4, 200)
+        floor.Position = Vector3.new(0, -2, 0)
         floor.Anchored = true
         floor.CanCollide = true
         floor.Parent = arena
+    end
+    if not arena:FindFirstChild("BowlSurface") then
+        local server = ServerScriptService:WaitForChild("MadWheelServer")
+        local ArenaBowl = require(server:WaitForChild("ArenaBowl"))
+        ArenaBowl.Create(arena)
     end
 end
 
