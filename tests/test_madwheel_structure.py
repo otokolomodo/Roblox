@@ -92,6 +92,16 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('module == defaultConfigModule', raycer)
         self.assertNotIn('script.DefaultConfig', raycer)
 
+    def test_rustudio_visual_playtest_enters_live_match_and_checks_vehicle(self):
+        workflow = (ROOT / ".github/workflows/rustudio-playtest.yml").read_text()
+        probe = (ROOT / "tests/luau/rustudio_live_gameplay_probe.server.lua").read_text()
+        self.assertIn('--click 106,674@1.2', workflow)
+        self.assertIn('rustudio_live_gameplay_probe.server.lua@4', workflow)
+        self.assertIn('player:GetAttribute("InLobby") == false', probe)
+        self.assertIn('seat.Occupant == humanoid', probe)
+        self.assertIn('MadWheelRagdoll', probe)
+        self.assertIn('for _, name in ipairs({"FL", "FR", "RL", "RR"})', probe)
+
     def test_debug_ragdoll_toggle_is_not_exposed_in_player_hud(self):
         source = (ROOT / "src/client/RagdollClient.client.lua").read_text()
         self.assertIn('debugFloppyButton.Visible = false', source)
