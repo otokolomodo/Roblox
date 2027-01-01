@@ -139,6 +139,10 @@ end
 local function recoverFootPlantAfterJump(state, now)
     if not state.jumpRecoveryPending then return end
     local recovered = 0
+    local expectedFeet = 0
+    for _, foot in ipairs(state.feet) do
+        if not state.fracturedBones[foot.part.Name] then expectedFeet += 1 end
+    end
     for _, foot in ipairs(state.feet) do
         local hit = findGround(state.character, foot.part.Position)
         if hit and not state.fracturedBones[foot.part.Name] then
@@ -164,7 +168,7 @@ local function recoverFootPlantAfterJump(state, now)
     end
     local controllerGrounded = findGround(state.character, state.controller.capsule.Position) ~= nil
     local recoveryExpired = now - (state.jumpRecoveryStartedAt or now) >= JUMP_RECOVERY_TIMEOUT
-    if recovered < #state.feet and controllerGrounded and recoveryExpired then
+    if recovered < expectedFeet and controllerGrounded and recoveryExpired then
         -- Recover both feet to the traced floor after a missed/uneven landing;
         -- never leave the gait permanently suspended in airborne mode.
         for _, foot in ipairs(state.feet) do
@@ -184,7 +188,7 @@ local function recoverFootPlantAfterJump(state, now)
             end
         end
     end
-    if recovered >= #state.feet then
+    if recovered >= expectedFeet then
         state.jumpRecoveryPending = false
         state.jumpInProgress = false
         state.jumpRecoveryStartedAt = nil
