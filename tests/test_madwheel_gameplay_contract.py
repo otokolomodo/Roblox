@@ -380,6 +380,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("RightShoulder", active)
         self.assertIn("state.targetFacing = flat.Unit", active)
         self.assertIn("state.inputMagnitude = math.min(flat.Magnitude, 1)", active)
+    def test_arms_are_not_velocity_clamped_and_air_flip_drives_full_body(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("PLANT_CONTACT_TIMEOUT = 0.06", active)
+        self.assertNotIn("limb.AssemblyAngularVelocity = angularVelocity", active)
+        self.assertNotIn("ARM_MAX_ANGULAR_SPEED", active)
+        self.assertIn("segment:ApplyAngularImpulse(impulse * segment.AssemblyMass)", active)
+        self.assertIn("JUMP_LAUNCH_FLIP_IMPULSE = 16.0", active)
+        self.assertIn("AIR_CONTROL_TORQUE = 3.0", active)
+        self.assertIn('"LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"', active)
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("function ActiveRagdollController.Stop", active)
