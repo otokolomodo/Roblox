@@ -1,6 +1,6 @@
 local Workspace = game:GetService("Workspace")
-local ServerScriptService = game:GetService("ServerScriptService")
-local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local modules = ReplicatedStorage:WaitForChild("MadWheelTestModules")
 local runTest = require(modules:WaitForChild("gait_pelvis_test"))
 
 local arena = Workspace:FindFirstChild("GeneratedArena")
