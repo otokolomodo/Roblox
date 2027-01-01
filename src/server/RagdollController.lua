@@ -200,10 +200,13 @@ function RagdollController.EnableRagdoll(character)
         root:SetNetworkOwner(nil)
     end)
 
-    humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+    -- Keep a mounted driver in the Seated state: forcing Ragdoll here makes
+    -- Roblox release the VehicleSeat weld. The physical sockets already provide
+    -- the limp body; only unmounted characters need the Ragdoll state transition.
+    if not humanoid.SeatPart then
+        humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
+    end
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
-    -- Disable the Humanoid controller only after the ragdoll transition.
-    -- Physical movement is driven by the ragdoll body and ActiveRagdollController.
     humanoid.EvaluateStateMachine = false
 
     if #animationJoints > 0 then
