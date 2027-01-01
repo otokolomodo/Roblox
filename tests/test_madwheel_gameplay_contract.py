@@ -231,7 +231,8 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('camera.CameraSubject = bodySubject or humanoid', source)
+        self.assertIn('camera.CameraSubject = character:FindFirstChild("HumanoidRootPart") or humanoid', source)
+        self.assertIn('camera.CameraSubject = controller', source)
 
 
     def test_aju_socket_matching_uses_body_part_pairs_not_attachment_identity(self):
