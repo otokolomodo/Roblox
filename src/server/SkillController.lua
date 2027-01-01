@@ -106,7 +106,7 @@ function SkillController.Init(vehicles)
                 if wheel then
                     local radius = wheel.Size.Y / 2
                     local ground = Workspace:Raycast(wheel.Position, Vector3.new(0, -(radius + 0.35), 0), params)
-                    if ground and ground.Instance.Name == "ArenaFloor" then
+                    if ground and ground.Instance:IsDescendantOf(Workspace:FindFirstChild("GeneratedArena")) then
                         groundedRearWheels += 1
                     end
                 end
