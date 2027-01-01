@@ -440,7 +440,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local movementLean = state.direction.Magnitude > 0.08', active)
         self.assertIn('local desiredLean = accelerationLean + neutralLean + movementLean', active)
         self.assertIn('local desiredUp = (Vector3.yAxis + desiredLean).Unit', active)
-        self.assertIn('STEP_LENGTH = 1.45', active)
+        self.assertIn('STEP_LENGTH = 1.05', active)
         self.assertIn('STEP_LIFT = 0.8', active)
 
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
