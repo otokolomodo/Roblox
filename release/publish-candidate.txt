@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 595afc52f564167a30dbd919547c11f5a89140e0.
-Structural regression tests and Roblox place build passed. Rustudio visual playtest remains pending.
-This is an experimental private test build; vehicles are not included in this test scope.
+Source commit: 262cb392e502421df34320cef2069e9791ee5858.
+Structural regression tests, Roblox place build, and weapon-mass engine test passed. Active-ragdoll engine test was blocked while saving its unpublished test place; Rustudio visual playtest has not yet been rerun for this corrected commit.
+Mobile movement uses a dynamic invisible touch origin anywhere in the left control zone.
