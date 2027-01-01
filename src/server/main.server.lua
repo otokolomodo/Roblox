@@ -174,6 +174,12 @@ local function spawnRagdoll(player, character)
     local characterSpawnCFrame = spawnCFrames[(player.UserId % #spawnCFrames) + 1]
     local vehicleSpawnCFrame = characterSpawnCFrame
         + Vector3.new(0, vehicleConfig.SeatOffsetY - SPAWN_HEIGHT, 0)
+    local vehiclePosition = vehicleSpawnCFrame.Position
+    local surfaceNormal = ArenaBowl.SurfaceNormalAt(vehiclePosition.X, vehiclePosition.Z)
+    local vehicleForward = vehicleSpawnCFrame.LookVector
+    vehicleForward = vehicleForward - surfaceNormal * vehicleForward:Dot(surfaceNormal)
+    if vehicleForward.Magnitude < 0.01 then vehicleForward = Vector3.new(0, 0, -1) end
+    vehicleSpawnCFrame = CFrame.lookAt(vehiclePosition, vehiclePosition + vehicleForward.Unit, surfaceNormal)
 
     -- Seat the intact Humanoid first. Roblox refuses VehicleSeat:Sit after the
     -- Humanoid state machine has been disabled for physical ragdoll.
