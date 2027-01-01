@@ -368,7 +368,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('params.RespectCanCollide = true', active)
         self.assertIn('STEP_LIFT', active)
         self.assertIn('STEP_DURATION', active)
-        self.assertIn('foot.start:Lerp(foot.finish, alpha)', active)
+        self.assertIn('foot.start:Lerp(foot.finish, easedAlpha)', active)
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
     def test_active_locomotion_is_leg_driven_and_not_capsule_sliding(self):
@@ -381,7 +381,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
-        self.assertIn('STEP_LENGTH = 1.45', active)
+        self.assertIn('STEP_LENGTH = 1.05', active)
         self.assertIn('STEP_LIFT = 0.8', active)
         self.assertIn('footState.part:ApplyImpulse', active)
         self.assertNotIn('controller.drive.Force = force', active)
