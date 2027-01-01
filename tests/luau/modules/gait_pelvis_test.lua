@@ -139,19 +139,9 @@ for _ = 1, 30 do
     end
 end
 
--- Evaluate pelvis placement in the settled sample, not during the widest
--- transient swing frame used to measure maximum step reach.
-local finalLeftX = leftFoot.Position:Dot(forwardAxis)
-local finalRightX = rightFoot.Position:Dot(forwardAxis)
-rearX = math.min(finalLeftX, finalRightX)
-frontX = math.max(finalLeftX, finalRightX)
-maxFootSpan = math.max(maxFootSpan, frontX - rearX)
-pelvisX = lowerTorso.Position:Dot(forwardAxis)
-targetX = controllerAttachment.WorldPosition:Dot(forwardAxis)
-local finalSpan = math.max(frontX - rearX, 0.001)
-local actualPelvisFraction = (pelvisX - rearX) / finalSpan
-pelvisFraction = (targetX - rearX) / finalSpan
-pelvisTargetError = math.abs(pelvisX - targetX)
+-- Keep pelvis placement paired with the same widest-support sample used
+-- above. The two feet naturally converge during double-support; dividing by
+-- that near-zero settled span makes the fraction numerically meaningless.
 
 local finalLateralWidth = math.abs(leftFoot.Position.Z - rightFoot.Position.Z)
 print(string.format("[GAIT PELVIS TEST] Steady stance width=%.2f transient max=%.2f",
