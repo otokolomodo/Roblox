@@ -503,20 +503,18 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("leftWeld.Part1 = staff", combat)
 
 
-    def test_raycer_rojo_directory_module_is_required_directly(self):
-        raycer_module = (ROOT / "src" / "shared" / "Raycer" / "init.lua").read_text()
+    def test_raycer_directory_keeps_init_module_as_folder_child(self):
+        raycer_module = (ROOT / "src" / "shared" / "Raycer" / "initModule.lua").read_text()
         vehicle_factory = (SERVER / "VehicleFactory.lua").read_text()
         client_bootstrap = (CLIENT / "RaycerBootstrap.client.lua").read_text()
         self.assertIn('require(script.Parent:WaitForChild("DefaultConfig"))', raycer_module)
         self.assertIn('WaitForChild("Raycer")', vehicle_factory)
-        self.assertIn('require(raycerFolder:WaitForChild("init"))', vehicle_factory)
+        self.assertIn('require(raycerFolder:WaitForChild("initModule"))', vehicle_factory)
         self.assertIn('WaitForChild("Raycer")', client_bootstrap)
-        self.assertIn('require(raycerFolder:WaitForChild("init"))', client_bootstrap)
-        raycer_meta = json.loads((ROOT / "src" / "shared" / "Raycer.meta.json").read_text())
-        self.assertEqual(raycer_meta["className"], "Folder")
+        self.assertIn('require(raycerFolder:WaitForChild("initModule"))', client_bootstrap)
         self.assertTrue((ROOT / "src" / "shared" / "Raycer" / "DefaultConfig.lua").exists())
-        self.assertFalse((ROOT / "src" / "shared" / "Raycer.lua").exists(),
-                         "A same-named file and folder collide in the Rojo tree")
+        self.assertFalse((ROOT / "src" / "shared" / "Raycer" / "init.lua").exists(),
+                         "init.lua would turn the Raycer directory into a ModuleScript")
 
     def test_rojo_place_includes_lobby_loadout_combat_and_shared_scripts(self):
         project = (ROOT / "default.project.json").read_text()
