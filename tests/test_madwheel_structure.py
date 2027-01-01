@@ -76,5 +76,13 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('refreshShowcase(player, vehicleName)', loadout)
         self.assertIn('LoadoutController.Showcase(player)', server)
 
+    def test_vehicle_skill_is_exposed_to_mobile_action_button(self):
+        loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
+        server = (ROOT / "src/server/main.server.lua").read_text()
+        controls = (ROOT / "src/client/CombatControls.client.lua").read_text()
+        self.assertIn('player:SetAttribute("ActiveSkill", vehicleConfig.Skill and vehicleConfig.Skill.Name or nil)', loadout)
+        self.assertIn('player:SetAttribute("ActiveSkill", initialVehicleConfig.Skill and initialVehicleConfig.Skill.Name or nil)', server)
+        self.assertIn('player:GetAttribute("ActiveSkill") ~= nil', controls)
+
 if __name__ == "__main__":
     unittest.main()
