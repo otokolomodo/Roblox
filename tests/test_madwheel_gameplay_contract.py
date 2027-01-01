@@ -622,5 +622,41 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("state.controller.targetPart.Position = state.pelvisTargetPosition", active)
 
 
+    def test_death_screen_has_two_actions_and_ten_second_respawn_fallback(self):
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('deathGui.Name = "MadWheelDeathScreen"', client)
+        self.assertIn('respawnButton.Text = "RESPAWN"', client)
+        self.assertIn('lobbyButton.Text = "LOBBY"', client)
+        self.assertIn('DEATH_COUNTDOWN_SECONDS = 10', client)
+        self.assertIn('deathActionEvent:FireServer("respawn")', client)
+        self.assertIn('deathActionEvent:FireServer("lobby")', client)
+        self.assertIn('deathActionEvent:FireServer("respawn")', client.split('countdownRemaining <= 0', 1)[1])
+
+    def test_server_death_actions_replace_dead_avatar_and_choose_lobby_or_arena(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('ensureInstance("RemoteEvent", "MadWheelDeathAction")', server)
+        self.assertIn('deathActionEvent.OnServerEvent:Connect', server)
+        self.assertIn('player:SetAttribute("InLobby", action == "lobby")', server)
+        self.assertIn('loadAvatarRagdollCharacter(player)', server)
+        self.assertNotIn('task.delay(RESPAWN_DELAY', server)
+
+    def test_jump_is_locked_until_landing_and_allows_aerial_rotation(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        jump = active.split("function ActiveRagdollController.Jump", 1)[1].split("function ActiveRagdollController.Stop", 1)[0]
+        self.assertIn('state.jumpInProgress', jump)
+        self.assertIn('state.jumpInProgress = false', active)
+        self.assertIn('ApplyAngularImpulse', jump)
+        self.assertIn('state.jumpInProgress = true', jump)
+
+    def test_debug_full_floppy_toggle_and_per_bone_fracture_are_present(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('function ActiveRagdollController.SetFullFloppy', active)
+        self.assertIn('function ActiveRagdollController.FractureBone', active)
+        self.assertIn('DEBUG: FULL BODY FLOPPY', client)
+        self.assertIn('SkullFractured', active)
+        self.assertIn('HeadFractureCameraWobble', client)
+
+
 if __name__ == "__main__":
     unittest.main()
