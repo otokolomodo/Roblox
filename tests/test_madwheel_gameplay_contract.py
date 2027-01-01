@@ -177,14 +177,15 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_spawn_requires_a_real_raycast_hit_on_the_arena_floor(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)', server)
-        self.assertIn('groundHit.Instance ~= arenaCollisionFloor', server)
+        self.assertIn('not groundHit.Instance:IsDescendantOf(arena)', server)
 
-    def test_round_arena_uses_flat_collision_deck_and_radial_elimination(self):
+    def test_round_arena_uses_hidden_stable_deck_bowl_ramps_and_radial_elimination(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('arenaFloor.Shape = Enum.PartType.Cylinder', server)
         self.assertIn('arenaFloor.CanCollide = false', server)
         self.assertIn('arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)', server)
         self.assertIn('arenaCollisionFloor.Transparency = 1', server)
+        self.assertIn('ArenaBowl.Create(arena)', server)
         self.assertIn('radialDistance >= ARENA_RADIUS - 1.5', server)
         self.assertIn('humanoid.Health = 0', server)
 
