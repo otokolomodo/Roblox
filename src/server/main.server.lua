@@ -41,6 +41,7 @@ if not inputEvent then
 end
 
 local jumpTimes = {}
+local deathActionPending = {}
 
 inputEvent.OnServerEvent:Connect(function(player, action, value)
     local character = player.Character
@@ -202,6 +203,7 @@ loadAvatarRagdollCharacter = function(player)
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     character.Parent = Workspace
     player.Character = character
+    deathActionPending[player] = nil
     -- Explicit activation is required for this manually-created Character;
     -- CharacterAdded remains as a safe secondary path on Roblox.
     if player:GetAttribute("InLobby") ~= true then
@@ -251,7 +253,6 @@ requestPlay.OnServerEvent:Connect(function(player)
     task.spawn(spawnRagdoll, player, character)
 end)
 
-local deathActionPending = {}
 deathActionEvent.OnServerEvent:Connect(function(player, action)
     if action ~= "respawn" and action ~= "lobby" then return end
     local character = player.Character
@@ -270,9 +271,6 @@ deathActionEvent.OnServerEvent:Connect(function(player, action)
     if player.Parent == Players then
         task.spawn(loadAvatarRagdollCharacter, player)
     end
-    task.delay(8, function()
-        deathActionPending[player] = nil
-    end)
 end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)
