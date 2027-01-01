@@ -77,6 +77,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('driveSeat.CFrame.UpVector:Dot(normal) < 0.2', factory)
         self.assertIn('SurfaceAlignDisabledUntil', factory)
         self.assertIn('SurfaceAlignDisabledUntil', skill)
+        self.assertIn('ground.Instance:IsDescendantOf(arena)', skill)
+        self.assertNotIn('ground.Instance.Name == "ArenaFloor"', skill)
         self.assertIn('targetSize.Y * 0.5', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
         self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character)'))
