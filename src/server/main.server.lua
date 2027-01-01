@@ -130,10 +130,12 @@ spawnPoint.Enabled = false
 spawnPoint.Duration = 0
 spawnPoint.Parent = arena
 
-Lighting.ClockTime = 15
-Lighting.Brightness = 2
-Lighting.Ambient = Color3.fromRGB(105, 110, 125)
-Lighting.OutdoorAmbient = Color3.fromRGB(125, 130, 145)
+Lighting.ClockTime = 14.5
+Lighting.Brightness = 2.5
+Lighting.Ambient = Color3.fromRGB(145, 150, 165)
+Lighting.OutdoorAmbient = Color3.fromRGB(165, 170, 185)
+Lighting.EnvironmentDiffuseScale = 1
+Lighting.EnvironmentSpecularScale = 0.55
 
 local spawnCFrames = {}
 for index = 1, SPAWN_COUNT do
