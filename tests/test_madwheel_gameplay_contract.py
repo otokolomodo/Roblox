@@ -681,6 +681,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("JUMP_LAUNCH_FLIP_IMPULSE", active)
         self.assertIn("AIR_CONTROL_TORQUE", active)
 
+    def test_pelvis_target_tracks_two_fifths_of_live_foot_support_without_smoothing_lag(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("local PELVIS_SUPPORT_FRACTION = 0.4", active)
+        self.assertIn("local supportPosition = rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)", active)
+        self.assertIn("state.controller.targetPart.Position = targetWorld", active)
+        self.assertNotIn("PELVIS_TARGET_RESPONSE", active)
+
 
 if __name__ == "__main__":
     unittest.main()
