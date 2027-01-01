@@ -1,0 +1,45 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local players = Players:GetPlayers()
+assert(#players > 0, "[LIVE GAMEPLAY FAIL] Rustudio did not create a local player")
+
+local player = players[1]
+assert(player:GetAttribute("InLobby") == false,
+    "[LIVE GAMEPLAY FAIL] Rustudio did not activate the lobby Play button")
+
+local character = player.Character
+local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+local vehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
+local seat = vehicle and vehicle:FindFirstChild("DriveSeat")
+assert(vehicle and seat and seat:IsA("VehicleSeat"),
+    "[LIVE GAMEPLAY FAIL] Play did not create the selected Raycer vehicle")
+assert(humanoid and seat.Occupant == humanoid,
+    "[LIVE GAMEPLAY FAIL] Player is not mounted in the selected vehicle")
+assert(character:GetAttribute("MadWheelRagdoll") == true,
+    "[LIVE GAMEPLAY FAIL] Mounted player is not a physical ragdoll")
+assert(character:GetAttribute("MadWheelSpawnReady") == true,
+    "[LIVE GAMEPLAY FAIL] Spawn readiness was set before gameplay initialization")
+
+local arena = Workspace:FindFirstChild("GeneratedArena")
+local bowl = arena and arena:FindFirstChild("BowlSurface")
+assert(bowl, "[LIVE GAMEPLAY FAIL] Bowl surface missing during live match")
+local wheels = vehicle:FindFirstChild("Wheels")
+assert(wheels, "[LIVE GAMEPLAY FAIL] Raycer wheel folder missing")
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+params.FilterDescendantsInstances = {bowl}
+params.RespectCanCollide = true
+for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
+    local wheel = wheels:FindFirstChild(name)
+    assert(wheel, "[LIVE GAMEPLAY FAIL] Missing live wheel " .. name)
+    local ground = Workspace:Raycast(wheel.Position + Vector3.new(0, 5, 0),
+        Vector3.new(0, -10, 0), params)
+    assert(ground and ground.Instance:IsDescendantOf(bowl),
+        "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " lost bowl contact")
+    assert(math.abs((wheel.Position.Y - ground.Position.Y) - wheel.Size.Y * 0.5) < 0.65,
+        "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " is not seated on the bowl ramp")
+end
+
+print(string.format("[LIVE GAMEPLAY PASS] player=%s vehicle=%s wheels=4 mountedRagdoll=true",
+    player.Name, tostring(vehicle:GetAttribute("VehicleName"))))
