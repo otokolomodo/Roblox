@@ -325,6 +325,8 @@ Players.PlayerRemoving:Connect(function(player)
     if player.Character then ActiveRagdollController.Stop(player.Character) end
     local record = activeVehicles[player]
     if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
+    local showcase = Workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
+    if showcase then showcase:Destroy() end
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 print("[MadWheel] Arena + explicit spawn point + active on-foot physics controller ready.")
