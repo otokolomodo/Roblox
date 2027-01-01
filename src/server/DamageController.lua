@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local VehicleFactory = require(script.Parent.VehicleFactory)
 local RagdollController = require(script.Parent.RagdollController)
+local ActiveRagdollController = require(script.Parent.ActiveRagdollController)
 
 local DamageController = {}
 local ImpactThreshold = 28
@@ -79,6 +80,9 @@ function DamageController.BindCharacter(character, arenaFloor)
                     local severity = math.clamp((speed - ImpactThreshold) * 0.65, 5, 45)
                     if part.Name == "Head" then
                         severity *= 1.6
+                    end
+                    if speed >= ImpactThreshold * 1.5 then
+                        ActiveRagdollController.FractureBone(character, part.Name)
                     end
                     DamageController.DamageHumanoid(humanoid, severity)
                 end
