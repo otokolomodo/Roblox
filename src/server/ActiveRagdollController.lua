@@ -6,8 +6,8 @@ local RunService = game:GetService("RunService")
 local ActiveRagdollController = {}
 local activeStates = {}
 
-local TETHER_RESPONSIVENESS = 100
-local TETHER_MAX_FORCE = 5000000
+local TETHER_RESPONSIVENESS = 200
+local TETHER_MAX_FORCE = 10000000
 local UPRIGHT_RESPONSIVENESS = 9
 local UPRIGHT_MAX_TORQUE = 90000
 local STANDING_HEIGHT_BIAS = 0.30
@@ -261,7 +261,7 @@ local function updatePelvisTetherTarget(state)
     -- Keep the pelvis inside the support span, 2/5 of the way from
     -- the rear foot toward the front foot (closer to the rear foot).
     local spanTarget = rearFoot.Position:Lerp(
-        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION) - travel * 0.4
+        frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
     state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)
