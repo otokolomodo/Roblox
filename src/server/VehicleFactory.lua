@@ -521,14 +521,18 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         local wheelLocalPosition = Vector3.new(corner.x, wheelRadius - config.SeatOffsetY, corner.z)
         if bowlSurface and not isPreview then
             local wheelXZ = driveSeat.CFrame:PointToWorldSpace(Vector3.new(corner.x, 0, corner.z))
+            local wheelNormal = ArenaBowl.SurfaceNormalAt(wheelXZ.X, wheelXZ.Z)
             local ground = workspace:Raycast(
-                Vector3.new(wheelXZ.X, driveSeat.Position.Y + 120, wheelXZ.Z),
-                Vector3.new(0, -240, 0),
+                Vector3.new(wheelXZ.X, wheelXZ.Y, wheelXZ.Z) + wheelNormal * 120,
+                -wheelNormal * 240,
                 wheelGroundParams
             )
             if ground then
+                -- Wheel centres must be offset along the ramp normal, not world Y.
+                -- On the steep upper bowl, a vertical radius offset collapses to
+                -- almost zero support distance and starts Raycer's suspension buried.
                 wheelLocalPosition = driveSeat.CFrame:PointToObjectSpace(
-                    Vector3.new(wheelXZ.X, ground.Position.Y + wheelRadius, wheelXZ.Z)
+                    ground.Position + ground.Normal * wheelRadius
                 )
             else
                 warn("[MadWheel] No bowl ground under wheel " .. corner.name .. " for " .. config.DisplayName)
