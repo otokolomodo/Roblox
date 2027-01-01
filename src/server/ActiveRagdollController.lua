@@ -22,6 +22,11 @@ end
 
 
 local STEP_INTERVAL = 0.24
+local PLANT_CONTACT_TIMEOUT = 0.24
+local JUMP_RECOVERY_TIMEOUT = 1.25
+local JUMP_LANDING_HORIZONTAL_SPEED = 0.65
+local ARM_ANGULAR_DAMPING = 9.0
+local ARM_MAX_ANGULAR_SPEED = 12.0
 local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
@@ -229,28 +234,34 @@ local function updateFootSteps(state, now)
                 foot.lastLanding = now
                 state.stepCount += 1
             end
-        elseif foot.initialPlanting and not state.fracturedBones[foot.part.Name] and isFootGrounded(state.character, foot.part) then
-            foot.initialPlanting = false
-            foot.planted = true
-            if foot.landingPending then
-                foot.landingPending = false
-                if state.direction.Magnitude > 0.035 then
-                    local root = state.controller.capsule
-                    local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
-                    local velocityAlongInput = velocity:Dot(state.direction.Unit)
-                    local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
-                    if speedScale > 0.05 then
-                        local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
-                        foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)
-                        local pelvis = state.pelvis
-                        -- The planted foot's counter-impulse is deliberately smaller:
-                        -- the pelvis must receive net forward momentum, not cancel itself.
-                        pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 1.0)
+        elseif foot.initialPlanting and not state.fracturedBones[foot.part.Name] then
+            local contact = isFootGrounded(state.character, foot.part)
+            -- A foot servo can settle a fraction above the floor and miss the
+            -- narrow contact ray. Its traced landing target is still valid;
+            -- after a short grace period accept a close landing so gait cannot
+            -- remain permanently parked in initialPlanting.
+            local closeToLanding = foot.finish
+                and (foot.part.Position - foot.finish).Magnitude <= 0.55
+            if contact or (now - (foot.plantStarted or now) >= PLANT_CONTACT_TIMEOUT and closeToLanding) then
+                foot.initialPlanting = false
+                foot.planted = true
+                if foot.landingPending then
+                    foot.landingPending = false
+                    if state.direction.Magnitude > 0.035 then
                         local root = state.controller.capsule
-                        root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
-                            * STEP_IMPULSE_SPEED * speedScale * 3.0)
-                        state.stepImpulseCount += 1
+                        local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
+                        local velocityAlongInput = velocity:Dot(state.direction.Unit)
+                        local speedScale = math.clamp(1 - velocityAlongInput / WALK_SPEED_LIMIT, 0, 1)
+                        if speedScale > 0.05 then
+                            local stepImpulse = foot.part.AssemblyMass * STEP_IMPULSE_SPEED * speedScale
+                            foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)
+                            local pelvis = state.pelvis
+                            pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
+                                * STEP_IMPULSE_SPEED * speedScale)
+                            root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
+                                * STEP_IMPULSE_SPEED * speedScale * 3.0)
+                            state.stepImpulseCount += 1
+                        end
                     end
                 end
             end
@@ -273,9 +284,6 @@ end
 
 local PELVIS_SUPPORT_BLEND = 0.28
 local PELVIS_TARGET_RESPONSE = 18
-local JUMP_RECOVERY_TIMEOUT = 1.25
-local JUMP_LANDING_HORIZONTAL_SPEED = 0.65
-
 local function updatePelvisTetherTarget(state, deltaTime)
     local leftState = state.feet[1]
     local rightState = state.feet[2]
@@ -602,7 +610,11 @@ function ActiveRagdollController.Start(character)
             "RightUpperArm", "RightLowerArm", "RightHand"}) do
             local limb = character:FindFirstChild(name)
             if limb and limb:IsA("BasePart") then
-                limb.AssemblyAngularVelocity *= math.exp(-3.2 * math.min(deltaTime, 0.05))
+                local angularVelocity = limb.AssemblyAngularVelocity * math.exp(-ARM_ANGULAR_DAMPING * math.min(deltaTime, 0.05))
+                if angularVelocity.Magnitude > ARM_MAX_ANGULAR_SPEED then
+                    angularVelocity = angularVelocity.Unit * ARM_MAX_ANGULAR_SPEED
+                end
+                limb.AssemblyAngularVelocity = angularVelocity
             end
         end
         recoverFootPlantAfterJump(state, now)
