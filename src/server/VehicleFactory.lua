@@ -208,7 +208,9 @@ local function addVehicleBody(model, chassis, config)
                 Vector3.new(0, y, 2.53), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
         end
         for _, x in ipairs({-2.85, 2.85}) do
-            addWheelDetail(model, chassis, "DumpsterCaster", x, 0.35, 0, 0.9, 0.3, steel)
+            for _, z in ipairs({-2.15, 2.15}) do
+                addWheelDetail(model, chassis, "DumpsterCaster", x, 0.35, z, 0.9, 0.3, steel)
+            end
         end
         makeVisualPart(model, chassis, "DumpsterLidLeft", Vector3.new(2.8, 0.14, 5.0),
             Vector3.new(-1.42, 3.4, 0), darkSteel, Enum.Material.Metal)
@@ -286,7 +288,9 @@ local function addVehicleBody(model, chassis, config)
         end
         makeBeam(model, chassis, "MowerHandleGrip", Vector3.new(-1.5, 3.45, 2.7), Vector3.new(1.5, 3.45, 2.7), 0.24, rubber, Enum.Material.Rubber)
         for _, x in ipairs({-2.15, 2.15}) do
-            addWheelDetail(model, chassis, "MowerWheel", x, 0.65, -0.2, 1.35, 0.42, steel)
+            for _, z in ipairs({-1.55, 1.55}) do
+                addWheelDetail(model, chassis, "MowerWheel", x, 0.65, z, 1.35, 0.42, steel)
+            end
         end
 
     elseif name == "Gaming Chair" then
