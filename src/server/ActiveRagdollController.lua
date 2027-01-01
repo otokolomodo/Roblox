@@ -249,14 +249,11 @@ local function updatePelvisTetherTarget(state)
         or state.facing
     if travel.Magnitude < 0.01 then return end
 
-    -- Use the commanded servo targets while the feet are actively stepping.
-    -- Reading only physical positions leaves the pelvis target one solver
-    -- frame behind each foot; at a faster cadence that lag can pull it behind
-    -- the support span and make the stride stall.
-    local leftPosition = leftState.align.Enabled
-        and leftState.align.Position or leftState.part.Position
-    local rightPosition = rightState.align.Enabled
-        and rightState.align.Position or rightState.part.Position
+    -- Base the pelvis target on the actual support points. Servo targets can
+    -- lead the physical feet during a swing and pull the pelvis outside the
+    -- real support span, especially with overlapping alternating steps.
+    local leftPosition = leftState.part.Position
+    local rightPosition = rightState.part.Position
     local leftProjection = leftPosition:Dot(travel)
     local rightProjection = rightPosition:Dot(travel)
     local rearPosition, frontPosition
