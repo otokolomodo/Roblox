@@ -80,6 +80,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('BowlSurfaceSupport', factory)
         self.assertIn('heightTarget = ArenaBowl.SurfaceHeight', factory)
         self.assertIn('heightError * 14 - verticalSpeed * 7', factory)
+        self.assertIn('heightError <= 0 and verticalSpeed > 14', factory)
         self.assertNotIn('hasGroundContact', factory)
         self.assertIn('SurfaceAlignDisabledUntil', factory)
         self.assertIn('SurfaceAlignDisabledUntil', skill)
