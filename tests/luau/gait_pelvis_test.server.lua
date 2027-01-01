@@ -13,6 +13,28 @@ end
 
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(bridge ~= nil, "Production ragdoll bridge is missing")
+local bridgeDeadline = os.clock() + 15
+while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < bridgeDeadline do
+    task.wait(0.1)
+end
+expect(bridge:GetAttribute("MadWheelBridgeReady") == true, "Physics bridge did not become ready")
+print("[GAIT TEST] bridge ready; beginning production ragdoll checks")
+local function invokeBridge(action, ...)
+    local args = table.pack(...)
+    local done, ok, result = false, false, nil
+    task.spawn(function()
+        ok, result = pcall(function()
+            return invokeBridge(action, table.unpack(args, 1, args.n))
+        end)
+        done = true
+    end)
+    local deadline = os.clock() + 18
+    while not done and os.clock() < deadline do task.wait(0.1) end
+    expect(done, "Physics bridge invocation timed out for action: " .. action)
+    expect(ok, "Physics bridge invocation errored for action " .. action .. ": " .. tostring(result))
+    return result
+end
+
 local arena = Workspace:WaitForChild("GeneratedArena", 20)
 expect(arena ~= nil, "Production arena was not created before the physics test")
 local arenaFloor = arena:WaitForChild("ArenaCollisionFloor", 20)
