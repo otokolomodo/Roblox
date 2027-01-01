@@ -1,17 +1,35 @@
 -- Server validates and stores loadout choices. Selecting does not spawn or reset the character.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local ArenaBowl = require(script.Parent.ArenaBowl)
 local VehicleDefinitions = require(script.Parent.VehicleDefinitions)
 local VehicleFactory = require(script.Parent.VehicleFactory)
 local CombatController = require(script.Parent.CombatController)
 local lastSelectionAt = {}
+local showcaseConnections = {}
 local LoadoutController = {}
+
+local function previewSpawnCFrame(player, config)
+    local character = player.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    -- Park the selected vehicle beside the lobby avatar, in the same bowl scene.
+    local position = root.Position + root.CFrame.RightVector * 6.5
+    local radius = Vector3.new(position.X, 0, position.Z).Magnitude
+    position = Vector3.new(position.X, ArenaBowl.SurfaceHeight(radius) + config.SeatOffsetY, position.Z)
+    return CFrame.lookAt(position, position + root.CFrame.LookVector)
+end
 
 local function refreshShowcase(player, vehicleName)
     local previous = workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
     if previous then previous:Destroy() end
     local config = VehicleDefinitions.get(vehicleName)
+    local spawnCFrame = previewSpawnCFrame(player, config)
+    if not spawnCFrame then return end
+
     local ok, model = pcall(function()
-        return VehicleFactory.create(player, CFrame.new(0, -1000, 0), config, true)
+        return VehicleFactory.create(player, spawnCFrame, config, true)
     end)
     if not ok then
         warn("[MadWheel] Could not build lobby vehicle preview: " .. tostring(model))
@@ -19,7 +37,21 @@ local function refreshShowcase(player, vehicleName)
 end
 
 function LoadoutController.Showcase(player)
+    if not showcaseConnections[player] then
+        showcaseConnections[player] = player.CharacterAdded:Connect(function()
+            task.defer(function()
+                if player.Parent == Players and player:GetAttribute("InLobby") == true then
+                    refreshShowcase(player, player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle)
+                end
+            end)
+        end)
+    end
     refreshShowcase(player, player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle)
+end
+
+function LoadoutController.ClearShowcase(player)
+    local showcase = workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
+    if showcase then showcase:Destroy() end
 end
 
 function LoadoutController.Init()
@@ -29,6 +61,13 @@ function LoadoutController.Init()
         event.Name = "SelectLoadout"
         event.Parent = ReplicatedStorage
     end
+    Players.PlayerRemoving:Connect(function(player)
+        local connection = showcaseConnections[player]
+        if connection then connection:Disconnect() end
+        showcaseConnections[player] = nil
+        lastSelectionAt[player] = nil
+    end)
+
     event.OnServerEvent:Connect(function(player, vehicleName, weaponName)
         local now = os.clock()
         if now - (lastSelectionAt[player] or 0) < 0.5 then return end
