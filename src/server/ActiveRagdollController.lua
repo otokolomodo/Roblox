@@ -27,12 +27,13 @@ local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
 local STEP_LIFT = 0.45
 local FOOT_SERVO_FORCE = 600000
-local STEP_IMPULSE_SPEED = 6.5
-local WALK_SPEED_LIMIT = 12.5
+local STEP_IMPULSE_SPEED = 7.2
+local WALK_SPEED_LIMIT = 14
 local FOOT_SERVO_RESPONSE = 100
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(78)
 local NEUTRAL_BRAKE_RESPONSE = 8
+local TURN_RESPONSIVENESS = 16
 local TORSO_MAX_SPRING_TORQUE = 180000
 local TORSO_ACCEL_LEAN_SCALE = 0.012
 local TORSO_MAX_LEAN = math.rad(20)
@@ -388,7 +389,7 @@ local function createPelvisController(character, pelvis)
     heading.Mode = Enum.OrientationAlignmentMode.OneAttachment
     heading.Attachment0 = headingAttachment
     heading.RigidityEnabled = false
-    heading.Responsiveness = 12
+    heading.Responsiveness = TURN_RESPONSIVENESS
     heading.MaxTorque = 90000
     heading.MaxAngularVelocity = 11
     heading.CFrame = CFrame.lookAt(Vector3.zero, initialFacing.Unit, Vector3.yAxis)
@@ -450,6 +451,8 @@ function ActiveRagdollController.Start(character)
         controller = controller,
         torsoStabilizer = torsoStabilizer,
         facing = initialFacing.Unit,
+        targetFacing = initialFacing.Unit,
+        inputMagnitude = 0,
         direction = Vector3.zero,
         feet = {
             createFootActuator(character, character:FindFirstChild("LeftFoot"), "Left"),
@@ -526,9 +529,17 @@ function ActiveRagdollController.Start(character)
         end
 
         local now = os.clock()
+        if state.inputMagnitude > 0.035 then
+            local turnAlpha = 1 - math.exp(-TURN_RESPONSIVENESS * math.min(deltaTime, 0.05))
+            local turned = state.facing:Lerp(state.targetFacing, turnAlpha)
+            if turned.Magnitude > 0.001 then state.facing = turned.Unit end
+            state.direction = state.facing * state.inputMagnitude
+        else
+            state.direction = Vector3.zero
+        end
         local root = controller.capsule
         if head and head.Parent then
-            head.AssemblyAngularVelocity *= math.exp(-7.0 * math.min(deltaTime, 0.05))
+            head.AssemblyAngularVelocity *= math.exp(-10.0 * math.min(deltaTime, 0.05))
         end
         -- Keep arms physically passive while dissipating excess spin from gait impulses.
         for _, name in ipairs({"LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -684,7 +695,13 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
         -- spawn-to-upright settling phase has already been verified.
         state.maxTorsoSwayDegrees = 0
     end
-    state.direction = flat.Magnitude > 1 and flat.Unit or flat
+    state.inputMagnitude = math.min(flat.Magnitude, 1)
+    if flat.Magnitude > 0.035 then
+        state.targetFacing = flat.Unit
+    end
+    if state.inputMagnitude <= 0.035 then
+        state.direction = Vector3.zero
+    end
     return true
 end
 
