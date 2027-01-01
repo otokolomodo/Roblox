@@ -27,6 +27,7 @@ local VISUAL_TARGET_SIZE = {
 }
 
 local assetTemplates = {}
+local unavailableAssetTemplates = {}
 
 local function loadCreatorStoreTemplate(vehicleName)
     local assetId = CREATOR_STORE_ASSETS[vehicleName]
@@ -34,6 +35,9 @@ local function loadCreatorStoreTemplate(vehicleName)
     if assetTemplates[vehicleName] and assetTemplates[vehicleName].Parent then
         return assetTemplates[vehicleName]
     end
+    -- Failed third-party access is stable for the lifetime of this server.
+    -- Do not retry slow Creator Store requests on every lobby preview or spawn.
+    if unavailableAssetTemplates[vehicleName] then return nil end
 
     local loaded
     -- Do not read AssetService.AllowInsertFreeAssets from game code: its access is
@@ -52,6 +56,7 @@ local function loadCreatorStoreTemplate(vehicleName)
         if ok then loaded = result end
     end
     if not loaded then
+        unavailableAssetTemplates[vehicleName] = true
         warn("[MadWheel] Cannot load Creator Store asset " .. tostring(assetId)
             .. " for " .. vehicleName .. ". Add it to the experience creator inventory or enable Allow Loading Third Party Assets.")
         return nil
