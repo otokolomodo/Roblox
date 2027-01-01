@@ -176,8 +176,6 @@ local function getWorldMoveVector()
 end
 RunService.RenderStepped:Connect(function(dt)
     local character = player.Character
-    if character and character:GetAttribute("MadWheelRagdollMode") == "active" then
-    end
     elapsed += dt
     if elapsed < SEND_INTERVAL then return end
     elapsed = 0
