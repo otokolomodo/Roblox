@@ -48,6 +48,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('ArenaBowl.Create(arena)', source)
         self.assertIn('ArenaBowl.SurfaceHeight(SPAWN_RADIUS)', source)
         self.assertIn('local SEGMENTS = 48', bowl)
+        self.assertIn('2 * r1 * math.tan(math.pi / SEGMENTS) * 1.08', bowl)
         self.assertIn('local RINGS = 6', bowl)
         self.assertIn('local INNER_RADIUS = 18', bowl)
         self.assertIn('local OUTER_RADIUS = 100', bowl)
