@@ -16,6 +16,22 @@ Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
 local AvatarRagdollFactory = require(script.Parent:WaitForChild("AvatarRagdollFactory"))
 local ActiveRagdollController = require(script.Parent:WaitForChild("ActiveRagdollController"))
+local CombatController = require(script.Parent:WaitForChild("CombatController"))
+local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"))
+
+local function ensureInstance(className, name)
+    local object = ReplicatedStorage:FindFirstChild(name)
+    if object then return object end
+    object = Instance.new(className)
+    object.Name = name
+    object.Parent = ReplicatedStorage
+    return object
+end
+
+local requestPlay = ensureInstance("RemoteEvent", "RequestPlay")
+ensureInstance("BindableEvent", "OpenMadWheelPage")
+ensureInstance("BindableEvent", "CloseMadWheelPage")
+LoadoutController.Init()
 
 local inputEvent = ReplicatedStorage:FindFirstChild("MadWheelRagdollInput")
 if not inputEvent then
@@ -146,6 +162,7 @@ local function spawnRagdoll(player, character)
     if RagdollController.EnableRagdoll(character) then
         RagdollController.ApplySpawnCollapse(character, player.UserId)
         if ActiveRagdollController.Start(character) then
+            CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
             character:SetAttribute("MadWheelSpawnReady", true)
         else
             warn("[MadWheel] Active on-foot ragdoll controller could not start for " .. player.Name)
@@ -189,7 +206,9 @@ loadAvatarRagdollCharacter = function(player)
     player.Character = character
     -- Explicit activation is required for this manually-created Character;
     -- CharacterAdded remains as a safe secondary path on Roblox.
-    task.spawn(spawnRagdoll, player, character)
+    if player:GetAttribute("InLobby") ~= true then
+        task.spawn(spawnRagdoll, player, character)
+    end
     print(string.format("[MadWheel] Replaced default spawn with player avatar ragdoll model: %s (%d)",
         player.Name, player.UserId))
 end
@@ -215,11 +234,24 @@ RunService.Heartbeat:Connect(function()
 end)
 
 local function onPlayerAdded(player)
+    player:SetAttribute("InLobby", true)
+    player:SetAttribute("SelectedVehicle", player:GetAttribute("SelectedVehicle") or "Lawnmower")
+    player:SetAttribute("SelectedWeapon", player:GetAttribute("SelectedWeapon") or "DualSwords")
     player.CharacterAdded:Connect(function(character)
-        task.spawn(spawnRagdoll, player, character)
+        if player:GetAttribute("InLobby") ~= true then
+            task.spawn(spawnRagdoll, player, character)
+        end
     end)
     task.spawn(loadAvatarRagdollCharacter, player)
 end
+
+requestPlay.OnServerEvent:Connect(function(player)
+    if player:GetAttribute("InLobby") ~= true then return end
+    local character = player.Character
+    if not character or not character.Parent then return end
+    player:SetAttribute("InLobby", false)
+    task.spawn(spawnRagdoll, player, character)
+end)
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
