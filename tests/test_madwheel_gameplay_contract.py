@@ -397,7 +397,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("local reversing = horizontal.Magnitude > 1.0", active)
         self.assertIn("local driven = horizontal + velocityDelta", active)
         self.assertNotIn("local driven = horizontal:Lerp(targetVelocity, driveAlpha)", active)
-        self.assertIn("INPUT_TURN_RESPONSIVENESS = 5.5", active)
+        self.assertIn("INPUT_TURN_RESPONSIVENESS = 12.5", active)
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("function ActiveRagdollController.Stop", active)
