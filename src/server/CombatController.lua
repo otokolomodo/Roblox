@@ -39,7 +39,7 @@ local function weldWeapon(hand, name, size, offset, color, material, density)
     weapon.Color = color
     weapon.Material = material or Enum.Material.Metal
     weapon.Anchored = false
-    weapon.CanCollide = false
+    weapon.CanCollide = true
     weapon.CanTouch = true
     weapon.Massless = false
     weapon.CustomPhysicalProperties = PhysicalProperties.new(
