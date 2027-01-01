@@ -128,14 +128,14 @@ for _ = 1, 30 do
     end
 end
 
-print(string.format("[GAIT PELVIS TEST] Stance width=%.2f target>=1.20", maxLateralWidth))
+print(string.format("[GAIT PELVIS TEST] Stance width=%.2f target>=0.55", maxLateralWidth))
 print(string.format("[GAIT PELVIS TEST] Foot span=%.2f pelvis fraction=%.3f target=0.400 rear=%.2f front=%.2f pelvis=%.2f",
     maxFootSpan, pelvisFraction, rearX, frontX, pelvisX))
 print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%.2f",
     pelvisTargetError, targetX))
 
-expect(maxLateralWidth > 1.2,
-    "Doubled stance width was not physically achieved")
+expect(maxLateralWidth > 0.55 and maxLateralWidth < 1.15,
+    "Walking stance is too wide or the feet are not separated laterally")
 expect(maxFootSpan > 0.6,
     "Walking gait did not create a measurable front/rear foot span")
 expect(pelvisTargetError < 2.5,
