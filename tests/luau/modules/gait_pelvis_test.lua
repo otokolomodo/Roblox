@@ -60,8 +60,11 @@ expect(ActiveRagdollController.Start(rig) == true,
 local controller = rig:FindFirstChild("MW_HalfSwordPelvisController")
 expect(controller and controller:IsA("BasePart"),
     "Pelvis controller capsule is missing")
-local controllerAttachment = controller:FindFirstChild("MW_ControllerAttachment")
-expect(controllerAttachment ~= nil, "Controller attachment is missing")
+local targetPart = rig:FindFirstChild("MW_PelvisTarget")
+expect(targetPart and targetPart:IsA("BasePart") and targetPart.Anchored,
+    "World-space pelvis target part is missing or not anchored")
+local controllerAttachment = targetPart:FindFirstChild("MW_ControllerAttachment")
+expect(controllerAttachment ~= nil, "World-space controller attachment is missing")
 expect(rig:FindFirstChild("MW_LeftFootStepServo", true) ~= nil
     and rig:FindFirstChild("MW_RightFootStepServo", true) ~= nil,
     "Physical foot-step servos were not created")
