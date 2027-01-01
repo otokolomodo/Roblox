@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: madwheel-weapon-mass-engine-test
+  group: madwheel-weapon-mass-engine-test-latest
   cancel-in-progress: true
 
 jobs:
