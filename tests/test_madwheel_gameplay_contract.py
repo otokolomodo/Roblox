@@ -639,6 +639,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('deathActionEvent.OnServerEvent:Connect', server)
         self.assertIn('player:SetAttribute("InLobby", action == "lobby")', server)
         self.assertIn('task.spawn(loadAvatarRagdollCharacter, player)', server)
+        self.assertIn('player.Character = nil', server)
+        self.assertIn('if player.Parent == Players and not player.Character then', server)
         self.assertNotIn('task.delay(RESPAWN_DELAY', server)
 
     def test_jump_is_locked_until_landing_and_allows_aerial_rotation(self):
