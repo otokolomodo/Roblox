@@ -6,6 +6,9 @@ local Workspace = game:GetService("Workspace")
 local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
 local gaitResult = ReplicatedStorage:WaitForChild("MadWheelGaitResult")
 local weaponResult = ReplicatedStorage:WaitForChild("MadWheelWeaponResult")
+gaitResult.Value = "RUNNING"
+weaponResult.Value = "RUNNING"
+print("[PHYSICS TEST] Result channels acquired; server runner active.")
 
 local function ensureTestArena()
     local arena = Workspace:FindFirstChild("GeneratedArena")
