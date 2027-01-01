@@ -109,7 +109,7 @@ local stepAttempts = rig:GetAttribute("MadWheelStepAttempts") or 0
 local stepGroundMisses = rig:GetAttribute("MadWheelStepGroundMisses") or 0
 print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d",
     moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses))
-expect(stepCount >= 2 and stepImpulses > 0,
+expect(stepCount >= 4 and stepImpulses >= 3,
     string.format("Alternating foot plants did not generate propulsion: distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d initialGround=%s",
         moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses,
         initialProbe and initialProbe.Instance.Name or "none"))
@@ -195,8 +195,8 @@ print(string.format("[GAIT FINAL SPRING] forceY=%.1f groundedFeet=%s pelvisY=%.2
     heightSpring.Force.Y, tostring(rig:GetAttribute("MadWheelFootGroundedCount")),
     lowerTorso.Position.Y, controller.Position.Y,
     (controllerAttachment.WorldPosition - lowerTorso.Position).Magnitude))
-expect(moveDistance > 2.5,
-    string.format("Faster gait moved only %.3f studs (steps=%d impulses=%d attempts=%d)",
+expect(moveDistance > 3.0,
+    string.format("Responsive gait moved only %.3f studs (steps=%d impulses=%d attempts=%d)",
         moveDistance, stepCount, stepImpulses, stepAttempts))
 expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
     string.format("Controller target is not near the 2/5 point: targetFraction=%.3f actualFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
