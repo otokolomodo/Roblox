@@ -40,5 +40,27 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('src/shared', serialized)
 
 
+    def test_bowl_arena_is_generated_and_vehicle_spawns_follow_the_bowl_profile(self):
+        source = (ROOT / "src/server/main.server.lua").read_text()
+        bowl = (ROOT / "src/server/ArenaBowl.lua").read_text()
+        self.assertIn('ArenaBowl.Create(arena)', source)
+        self.assertIn('ArenaBowl.SurfaceHeight(SPAWN_RADIUS)', source)
+        self.assertIn('local SEGMENTS = 48', bowl)
+        self.assertIn('local RINGS = 6', bowl)
+        self.assertIn('local INNER_RADIUS = 18', bowl)
+        self.assertIn('local OUTER_RADIUS = 100', bowl)
+        self.assertIn('Instance.new("WedgePart")', bowl)
+        self.assertIn('wedge.Anchored = true', bowl)
+
+    def test_play_spawns_selected_raycer_vehicle_and_keeps_driver_ragdoll_passive(self):
+        source = (ROOT / "src/server/main.server.lua").read_text()
+        damage = (ROOT / "src/server/DamageController.lua").read_text()
+        self.assertIn('VehicleDefinitions.get(selectedVehicle)', source)
+        self.assertIn('VehicleFactory.create(player', source)
+        self.assertIn('driveSeat:Sit(humanoid)', source)
+        self.assertIn('character:SetAttribute("MadWheelRagdollMode", "passive")', source)
+        self.assertIn('ActiveRagdollController.Start(character)', damage)
+        self.assertIn('character:SetAttribute("MadWheelRagdollMode", "active")', damage)
+
 if __name__ == "__main__":
     unittest.main()
