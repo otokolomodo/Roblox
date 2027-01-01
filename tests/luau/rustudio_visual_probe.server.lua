@@ -24,6 +24,7 @@ print(string.format("[BOWL TEST PASS] ramps=%d rim=%d sampleY=%.2f profileY=%.2f
     rampCount, rimCount, hit.Position.Y, expectedHeight))
 
 local server = game:GetService("ServerScriptService"):WaitForChild("MadWheelServer")
+local ArenaBowl = require(server:WaitForChild("ArenaBowl"))
 local VehicleDefinitions = require(server:WaitForChild("VehicleDefinitions"))
 local VehicleFactory = require(server:WaitForChild("VehicleFactory"))
 local previewDriver = {
