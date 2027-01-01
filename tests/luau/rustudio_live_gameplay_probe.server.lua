@@ -24,6 +24,14 @@ local body = vehicle:FindFirstChild("Body")
 local mowerDeck = body and body:FindFirstChild("MowerDeck")
 assert(mowerDeck and mowerDeck.Position.Y < seat.Position.Y,
     "[LIVE GAMEPLAY FAIL] Lawnmower deck is not below the driver seat on the ground plane")
+local ArenaBowl = require(game:GetService("ServerScriptService"):WaitForChild("MadWheelServer"):WaitForChild("ArenaBowl"))
+local expectedNormal = ArenaBowl.SurfaceNormalAt(seat.Position.X, seat.Position.Z)
+assert(seat.CFrame.UpVector:Dot(expectedNormal) > 0.97,
+    "[LIVE GAMEPLAY FAIL] Vehicle chassis is not aligned to the bowl slope")
+local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
+    Vector3.new(0, -16, 0), params)
+assert(deckGround and mowerDeck.Position.Y - mowerDeck.Size.Y * 0.5 >= deckGround.Position.Y - 0.2,
+    "[LIVE GAMEPLAY FAIL] Lawnmower deck clips through the bowl surface")
 
 local arena = Workspace:FindFirstChild("GeneratedArena")
 local bowl = arena and arena:FindFirstChild("BowlSurface")
