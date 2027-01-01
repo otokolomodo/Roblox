@@ -42,6 +42,25 @@ assert(wheels and wheels:FindFirstChild("FL") and wheels:FindFirstChild("FR")
 assert(body and body:FindFirstChild("#Hull"), "[VEHICLE TEST FAIL] Raycer collision hull is missing")
 assert(vehicle:HasTag("Raycer"), "[VEHICLE TEST FAIL] Vehicle was not registered with Raycer")
 print("[VEHICLE TEST PASS] Dumpster chassis, four wheels, collision hull and Raycer tag verified")
+
+local Players = game:GetService("Players")
+local RagdollController = require(server:WaitForChild("RagdollController"))
+local description = Instance.new("HumanoidDescription")
+local driverRig = Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
+description:Destroy()
+assert(driverRig, "[MOUNT TEST FAIL] Could not create driver rig")
+driverRig.Name = "MadWheelMountProbe"
+driverRig.Parent = Workspace
+driverRig:PivotTo(vehicle:GetPivot() + Vector3.new(0, 2.5, 0))
+local driverHumanoid = driverRig:FindFirstChildOfClass("Humanoid")
+assert(driverHumanoid and RagdollController.EnableRagdoll(driverRig),
+    "[MOUNT TEST FAIL] Could not convert driver into a physical ragdoll")
+driveSeat:Sit(driverHumanoid)
+task.wait(0.35)
+assert(driveSeat.Occupant == driverHumanoid,
+    "[MOUNT TEST FAIL] Raycer seat did not attach the ragdoll driver")
+print("[MOUNT TEST PASS] VehicleSeat attached the ragdoll driver")
+driverRig:Destroy()
 vehicle:Destroy()
 
 local Players = game:GetService("Players")
