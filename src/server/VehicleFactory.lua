@@ -212,16 +212,26 @@ local function addVehicleBody(model, chassis, config)
 
     elseif name == "Sitting Closet" then
         -- Portable toilet silhouette: moulded rounded cabin, domed roof and recognizable door hardware.
-        makeVisualPart(model, chassis, "PortaPottyCabin", Vector3.new(5.0, 4.8, 4.8),
-            Vector3.new(0, 1.1, 0), Color3.fromRGB(35, 115, 175), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
-        makeVisualPart(model, chassis, "PortaPottyDoor", Vector3.new(0.14, 3.8, 2.25),
-            Vector3.new(0, 1.0, -2.25), Color3.fromRGB(22, 91, 150), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "PortaPottyRoof", Vector3.new(5.25, 0.45, 5.1),
-            Vector3.new(0, 3.55, 0), Color3.fromRGB(22, 82, 132), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "PortaPottyCabin", Vector3.new(4.7, 4.2, 4.5),
+            Vector3.new(0, 1.35, 0), Color3.fromRGB(35, 115, 175), Enum.Material.SmoothPlastic)
+        for _, x in ipairs({-2.25, 2.25}) do
+            for _, z in ipairs({-2.15, 2.15}) do
+                makeVisualPart(model, chassis, "PortaPottyRoundedCorner", Vector3.new(0.38, 4.35, 0.38),
+                    Vector3.new(x, 1.35, z), Color3.fromRGB(28, 99, 154), Enum.Material.SmoothPlastic,
+                    Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+            end
+        end
+        makeVisualPart(model, chassis, "PortaPottyRoofDome", Vector3.new(5.05, 1.05, 4.85),
+            Vector3.new(0, 3.35, 0), Color3.fromRGB(22, 82, 132), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "PortaPottyDoor", Vector3.new(0.14, 3.45, 2.2),
+            Vector3.new(0, 1.25, -2.27), Color3.fromRGB(22, 91, 150), Enum.Material.SmoothPlastic)
+        makeBeam(model, chassis, "PortaPottyDoorFrame", Vector3.new(-1.18, 3.0, -2.32), Vector3.new(1.18, 3.0, -2.32), 0.12, steel)
         makeVisualPart(model, chassis, "PortaPottyVent", Vector3.new(1.4, 0.45, 0.16),
-            Vector3.new(0, 2.45, -2.36), darkSteel, Enum.Material.Metal)
+            Vector3.new(0, 2.35, -2.36), darkSteel, Enum.Material.Metal)
         makeVisualPart(model, chassis, "PortaPottyHandle", Vector3.new(0.16, 0.75, 0.16),
             Vector3.new(1.65, 1.25, -2.34), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "PortaPottyDoorLatch", Vector3.new(0.22, 0.22, 0.22),
+            Vector3.new(1.5, 1.45, -2.42), Color3.fromRGB(205, 178, 90), Enum.Material.Metal, Enum.PartType.Ball)
         makeVisualPart(model, chassis, "ToiletBowl", Vector3.new(1.8, 0.9, 1.8),
             Vector3.new(0, 0.45, 0.35), Color3.fromRGB(235, 238, 240), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
         makeVisualPart(model, chassis, "ToiletSeat", Vector3.new(2.0, 0.18, 2.0),
