@@ -630,14 +630,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('DEATH_COUNTDOWN_SECONDS = 10', client)
         self.assertIn('deathActionEvent:FireServer("respawn")', client)
         self.assertIn('deathActionEvent:FireServer("lobby")', client)
-        self.assertIn('deathActionEvent:FireServer("respawn")', client.split('countdownRemaining <= 0', 1)[1])
+        self.assertIn('deathActionEvent:FireServer("respawn")', client.split('if remaining == 0', 1)[1])
 
     def test_server_death_actions_replace_dead_avatar_and_choose_lobby_or_arena(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('ensureInstance("RemoteEvent", "MadWheelDeathAction")', server)
         self.assertIn('deathActionEvent.OnServerEvent:Connect', server)
         self.assertIn('player:SetAttribute("InLobby", action == "lobby")', server)
-        self.assertIn('loadAvatarRagdollCharacter(player)', server)
+        self.assertIn('task.spawn(loadAvatarRagdollCharacter, player)', server)
         self.assertNotIn('task.delay(RESPAWN_DELAY', server)
 
     def test_jump_is_locked_until_landing_and_allows_aerial_rotation(self):
@@ -655,7 +655,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('function ActiveRagdollController.FractureBone', active)
         self.assertIn('DEBUG: FULL BODY FLOPPY', client)
         self.assertIn('SkullFractured', active)
-        self.assertIn('HeadFractureCameraWobble', client)
+        self.assertIn('Skull-only camera response', client)
 
 
 if __name__ == "__main__":
