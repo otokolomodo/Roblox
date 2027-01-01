@@ -76,7 +76,7 @@ local ok, result = pcall(function()
     local staffMass, staffFolder = equip("Staff")
     assert(axeMass > swordMass, "DualAxes mass is not greater than DualSwords")
     assert(staffMass > swordMass, "Staff mass is not greater than DualSwords")
-    assert(staffFolder:FindFirstChild("MW_StaffLeftGripJoint"),
+    assert(staffFolder:FindFirstChild("MW_StaffLeftGripJoint", true),
         "Staff second hand BallSocketConstraint is missing")
     reportStage("re-equip Staff")
     equip("Staff")
