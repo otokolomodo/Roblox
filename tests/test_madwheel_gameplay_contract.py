@@ -92,6 +92,11 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass", landing)
         self.assertIn("* STEP_IMPULSE_SPEED * speedScale * 1.0", landing)
         self.assertIn("root:ApplyImpulse(state.direction.Unit * root.AssemblyMass", landing)
+        grounded = active.split("local function isFootGrounded", 1)[1].split("\nend", 1)[0]
+        self.assertIn("foot.Position + Vector3.new(0, foot.Size.Y * 0.5 + 0.12, 0)", grounded)
+        self.assertNotIn("foot.Position - Vector3.new(0, 0.1, 0)", grounded)
+        self.assertIn("footState.part.Size.Y * 0.5 + 0.02", active)
+        self.assertIn("foot.part.Size.Y * 0.5 + 0.02", active)
 
     def test_server_owns_the_aju_root_assembly(self):
         ragdoll = (SERVER / "RagdollController.lua").read_text()
