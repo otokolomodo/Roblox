@@ -84,6 +84,8 @@ jumpStroke.Transparency = 0.35
 jumpStroke.Thickness = 1.5
 jumpStroke.Parent = jumpButton
 
+local hideDeathScreen
+
 local function configureCharacter(character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     if not humanoid then return end
@@ -310,7 +312,7 @@ respawnButton.TextColor3 = Color3.fromRGB(20, 20, 20)
 local lobbyButton = makeDeathButton(
     "LobbyButton", "LOBBY", UDim2.new(0.5, 0, 0, 170), Color3.fromRGB(65, 65, 65))
 
-local function hideDeathScreen()
+hideDeathScreen = function()
     deathGeneration += 1
     deathChoiceMade = false
     if deathGui then deathGui.Enabled = false end
