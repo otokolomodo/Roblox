@@ -133,77 +133,203 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     return part
 end
 
+local function makeBeam(model, root, name, startOffset, endOffset, diameter, color, material)
+    local delta = endOffset - startOffset
+    if delta.Magnitude < 0.01 then return nil end
+    local axis = delta.Unit
+    local reference = math.abs(axis.Y) < 0.95 and Vector3.yAxis or Vector3.zAxis
+    local up = (reference - axis * reference:Dot(axis)).Unit
+    local back = axis:Cross(up)
+    local part = Instance.new("Part")
+    part.Name = name
+    part.Shape = Enum.PartType.Cylinder
+    part.Size = Vector3.new(delta.Magnitude, diameter, diameter)
+    part.Color = color
+    part.Material = material or Enum.Material.Metal
+    part.Anchored = false
+    part.CanCollide = false
+    part.CanTouch = true
+    part.CanQuery = false
+    part.Massless = true
+    part.CFrame = root.CFrame * CFrame.fromMatrix((startOffset + endOffset) * 0.5, axis, up, back)
+    part.Parent = model:FindFirstChild("Body") or model
+    return part
+end
+
+local function addWheelDetail(model, root, name, x, y, z, diameter, width, accent)
+    local offset = Vector3.new(x, y, z)
+    makeVisualPart(model, root, name .. "Tire", Vector3.new(width, diameter, diameter), offset,
+        Color3.fromRGB(22, 23, 26), Enum.Material.Rubber, Enum.PartType.Cylinder)
+    makeVisualPart(model, root, name .. "Rim", Vector3.new(width * 1.04, diameter * 0.68, diameter * 0.68), offset,
+        accent or Color3.fromRGB(145, 153, 162), Enum.Material.Metal, Enum.PartType.Cylinder)
+    makeVisualPart(model, root, name .. "Hub", Vector3.new(width * 1.12, diameter * 0.25, diameter * 0.25), offset,
+        Color3.fromRGB(65, 72, 82), Enum.Material.Metal, Enum.PartType.Cylinder)
+end
+
 local function addVehicleBody(model, chassis, config)
     local name = config.DisplayName
     if CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, chassis, config) then
         return
     elseif CREATOR_STORE_ASSETS[name] then
-        warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using visible procedural fallback.")
+        warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using detailed procedural fallback.")
     end
+
+    local steel = Color3.fromRGB(75, 83, 91)
+    local darkSteel = Color3.fromRGB(38, 43, 50)
+    local rubber = Color3.fromRGB(24, 25, 29)
+
     if name == "Dumpster" then
-        -- Gameplay placeholder silhouette: rectangular dumpster, not a round bin.
-        makeVisualPart(model, chassis, "DumpsterBody", Vector3.new(5.7, 3.2, 5.4), Vector3.new(0, 1.65, 0), config.BodyColor, Enum.Material.Metal)
-        makeVisualPart(model, chassis, "DumpsterRimFront", Vector3.new(5.9, 0.22, 0.22), Vector3.new(0, 3.28, -2.72), Color3.fromRGB(70, 76, 82), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "DumpsterRimBack", Vector3.new(5.9, 0.22, 0.22), Vector3.new(0, 3.28, 2.72), Color3.fromRGB(70, 76, 82), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "DumpsterLid", Vector3.new(5.8, 0.2, 5.5), Vector3.new(0, 3.38, 0), Color3.fromRGB(55, 62, 68), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "DumpsterFrontPanel", Vector3.new(5.4, 0.35, 0.16), Vector3.new(0, 0.25, -2.72), Color3.fromRGB(75, 82, 90), Enum.Material.Metal)
-    elseif name == "Sitting Closet" then
-        -- "Sitting Closet" is the portable toilet / porta-potty vehicle, not a wardrobe.
-        makeVisualPart(model, chassis, "PortaPottyCabin", Vector3.new(5.0, 4.8, 4.8), Vector3.new(0, 1.0, 0), Color3.fromRGB(35, 115, 175), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "PortaPottyRoof", Vector3.new(5.35, 0.35, 5.2), Vector3.new(0, 3.55, 0), Color3.fromRGB(24, 82, 132), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "PortaPottyDoor", Vector3.new(0.12, 4.0, 2.2), Vector3.new(0, 1.05, -2.46), Color3.fromRGB(20, 92, 148), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "PortaPottyDoorVent", Vector3.new(0.14, 0.55, 1.25), Vector3.new(0, 2.45, -2.54), Color3.fromRGB(12, 56, 90), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "ToiletBowl", Vector3.new(2.0, 1.05, 2.0), Vector3.new(0, 0.35, 0.35), Color3.fromRGB(238, 240, 242), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "ToiletSeat", Vector3.new(2.1, 0.18, 2.1), Vector3.new(0, 0.95, 0.35), Color3.fromRGB(250, 250, 248), Enum.Material.SmoothPlastic)
-        makeVisualPart(model, chassis, "ToiletTank", Vector3.new(2.0, 1.5, 0.65), Vector3.new(0, 1.0, 1.55), Color3.fromRGB(238, 240, 242), Enum.Material.SmoothPlastic)
-    elseif name == "Shopping Cart" then
-        for _, x in ipairs({-2, 2}) do
-            makeVisualPart(model, chassis, "CartSideRail", Vector3.new(0.22, 2.5, 0.22), Vector3.new(x, 2, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
-            makeVisualPart(model, chassis, "CartCrossRail", Vector3.new(4, 0.16, 0.16), Vector3.new(0, 2.9, 0), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+        -- Open-top commercial steel dumpster with folded lips, reinforced corners and caster assemblies.
+        makeVisualPart(model, chassis, "DumpsterBase", Vector3.new(5.6, 0.32, 5.1), Vector3.new(0, 0.55, 0),
+            config.BodyColor, Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterFrontWall", Vector3.new(5.55, 2.65, 0.22), Vector3.new(0, 1.95, -2.48),
+            config.BodyColor, Enum.Material.DiamondPlate)
+        makeVisualPart(model, chassis, "DumpsterBackWall", Vector3.new(5.55, 2.65, 0.22), Vector3.new(0, 1.95, 2.48),
+            config.BodyColor, Enum.Material.DiamondPlate)
+        makeVisualPart(model, chassis, "DumpsterLeftWall", Vector3.new(0.22, 2.65, 4.75), Vector3.new(-2.68, 1.95, 0),
+            config.BodyColor, Enum.Material.DiamondPlate)
+        makeVisualPart(model, chassis, "DumpsterRightWall", Vector3.new(0.22, 2.65, 4.75), Vector3.new(2.68, 1.95, 0),
+            config.BodyColor, Enum.Material.DiamondPlate)
+        for _, x in ipairs({-2.62, 2.62}) do
+            for _, z in ipairs({-2.38, 2.38}) do
+                makeVisualPart(model, chassis, "DumpsterCornerPost", Vector3.new(0.28, 2.9, 0.28),
+                    Vector3.new(x, 1.95, z), darkSteel, Enum.Material.Metal, Enum.PartType.Cylinder)
+            end
         end
-        for y = 1.1, 2.5, 0.45 do
-            makeVisualPart(model, chassis, "CartWireFront", Vector3.new(4, 0.12, 0.12), Vector3.new(0, y, 2.2), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
-            makeVisualPart(model, chassis, "CartWireBack", Vector3.new(4, 0.12, 0.12), Vector3.new(0, y, -2.2), Color3.fromRGB(190, 200, 205), Enum.Material.Metal)
+        for _, y in ipairs({0.72, 3.28}) do
+            makeVisualPart(model, chassis, "DumpsterFoldedLip", Vector3.new(5.95, 0.2, 0.2),
+                Vector3.new(0, y, -2.53), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+            makeVisualPart(model, chassis, "DumpsterFoldedLip", Vector3.new(5.95, 0.2, 0.2),
+                Vector3.new(0, y, 2.53), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+        end
+        for _, x in ipairs({-2.85, 2.85}) do
+            addWheelDetail(model, chassis, "DumpsterCaster", x, 0.35, 0, 0.9, 0.3, steel)
+        end
+        makeVisualPart(model, chassis, "DumpsterLidLeft", Vector3.new(2.8, 0.14, 5.0),
+            Vector3.new(-1.42, 3.4, 0), darkSteel, Enum.Material.Metal)
+        makeVisualPart(model, chassis, "DumpsterLidRight", Vector3.new(2.8, 0.14, 5.0),
+            Vector3.new(1.42, 3.4, 0), darkSteel, Enum.Material.Metal)
+
+    elseif name == "Sitting Closet" then
+        -- Portable toilet silhouette: moulded rounded cabin, domed roof and recognizable door hardware.
+        makeVisualPart(model, chassis, "PortaPottyCabin", Vector3.new(5.0, 4.8, 4.8),
+            Vector3.new(0, 1.1, 0), Color3.fromRGB(35, 115, 175), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "PortaPottyDoor", Vector3.new(0.14, 3.8, 2.25),
+            Vector3.new(0, 1.0, -2.25), Color3.fromRGB(22, 91, 150), Enum.Material.SmoothPlastic)
+        makeVisualPart(model, chassis, "PortaPottyRoof", Vector3.new(5.25, 0.45, 5.1),
+            Vector3.new(0, 3.55, 0), Color3.fromRGB(22, 82, 132), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "PortaPottyVent", Vector3.new(1.4, 0.45, 0.16),
+            Vector3.new(0, 2.45, -2.36), darkSteel, Enum.Material.Metal)
+        makeVisualPart(model, chassis, "PortaPottyHandle", Vector3.new(0.16, 0.75, 0.16),
+            Vector3.new(1.65, 1.25, -2.34), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "ToiletBowl", Vector3.new(1.8, 0.9, 1.8),
+            Vector3.new(0, 0.45, 0.35), Color3.fromRGB(235, 238, 240), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "ToiletSeat", Vector3.new(2.0, 0.18, 2.0),
+            Vector3.new(0, 0.95, 0.35), Color3.fromRGB(248, 248, 246), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "ToiletTank", Vector3.new(1.8, 1.35, 0.6),
+            Vector3.new(0, 1.0, 1.45), Color3.fromRGB(235, 238, 240), Enum.Material.SmoothPlastic)
+
+    elseif name == "Shopping Cart" then
+        -- Tubular steel basket with a deep wire grid, angled nose and four swivelling casters.
+        local silver = Color3.fromRGB(178, 190, 198)
+        for _, x in ipairs({-2.0, 2.0}) do
+            makeBeam(model, chassis, "CartUpperSideRail", Vector3.new(x, 3.05, -2.2), Vector3.new(x, 2.1, 2.05), 0.16, silver)
+            makeBeam(model, chassis, "CartLowerSideRail", Vector3.new(x, 1.0, -1.75), Vector3.new(x, 1.25, 2.05), 0.13, silver)
+            makeBeam(model, chassis, "CartHandleUpright", Vector3.new(x, 1.2, 2.0), Vector3.new(x, 3.8, 2.65), 0.14, darkSteel)
+        end
+        for _, y in ipairs({1.2, 1.65, 2.1, 2.55, 3.0}) do
+            makeBeam(model, chassis, "CartWireFront", Vector3.new(-2, y, -2.15), Vector3.new(2, y, -2.15), 0.1, silver)
+            makeBeam(model, chassis, "CartWireBack", Vector3.new(-2, y, 2.05), Vector3.new(2, y, 2.05), 0.1, silver)
+        end
+        for _, z in ipairs({-1.7, -0.8, 0.1, 1.0, 1.9}) do
+            makeBeam(model, chassis, "CartBasketFloor", Vector3.new(-1.95, 1.0, z), Vector3.new(1.95, 1.0, z), 0.1, silver)
         end
         for _, x in ipairs({-1.8, 1.8}) do
-            makeVisualPart(model, chassis, "CartHandleSupport", Vector3.new(0.14, 1.5, 0.14), Vector3.new(x, 3, -2.4), Color3.fromRGB(65, 70, 75), Enum.Material.Metal)
+            makeBeam(model, chassis, "CartHandleGrip", Vector3.new(x, 3.8, 2.65), Vector3.new(-x, 3.8, 2.65), 0.18, darkSteel)
         end
-        makeVisualPart(model, chassis, "CartHandle", Vector3.new(4.1, 0.22, 0.25), Vector3.new(0, 3.75, -2.4), Color3.fromRGB(45, 48, 52), Enum.Material.Metal)
+        for _, x in ipairs({-1.9, 1.9}) do
+            for _, z in ipairs({-2.0, 2.0}) do
+                makeBeam(model, chassis, "CartCasterFork", Vector3.new(x, 0.7, z), Vector3.new(x, 1.0, z), 0.16, steel)
+                addWheelDetail(model, chassis, "CartCaster", x, 0.45, z, 0.62, 0.24, steel)
+            end
+        end
+
     elseif name == "Lawnmower" then
-        -- Walk-behind push mower: compact deck, engine, rear grass catcher and long push handle.
-        makeVisualPart(model, chassis, "PushMowerDeck", Vector3.new(5.4, 0.72, 4.3), Vector3.new(0, 0.8, -0.15), Color3.fromRGB(45, 145, 58), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "PushMowerEngine", Vector3.new(2.5, 1.45, 2.2), Vector3.new(0, 1.75, -0.2), Color3.fromRGB(38, 55, 38), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "PushMowerEngineTop", Vector3.new(1.7, 0.22, 1.5), Vector3.new(0, 2.58, -0.2), Color3.fromRGB(28, 35, 30), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "GrassCatcher", Vector3.new(3.0, 1.45, 1.25), Vector3.new(0, 1.45, 1.8), Color3.fromRGB(35, 65, 38), Enum.Material.Fabric)
+        -- Rounded mower deck, engine housing, exhaust, catcher and tubular push handle.
+        makeVisualPart(model, chassis, "MowerDeck", Vector3.new(5.7, 0.85, 4.6),
+            Vector3.new(0, 0.85, -0.15), config.BodyColor, Enum.Material.Metal, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "MowerEngine", Vector3.new(2.5, 1.55, 2.25),
+            Vector3.new(0, 1.8, -0.15), Color3.fromRGB(38, 54, 39), Enum.Material.Metal, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "MowerEngineCover", Vector3.new(1.9, 0.5, 1.8),
+            Vector3.new(0, 2.55, -0.15), Color3.fromRGB(27, 37, 29), Enum.Material.Metal, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "MowerExhaust", Vector3.new(0.7, 0.35, 0.35),
+            Vector3.new(1.25, 1.95, -0.55), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+        makeVisualPart(model, chassis, "GrassCatcher", Vector3.new(2.9, 1.5, 1.4),
+            Vector3.new(0, 1.35, 1.8), Color3.fromRGB(35, 65, 38), Enum.Material.Fabric, Enum.PartType.Ball)
         for _, x in ipairs({-1.45, 1.45}) do
-            makeVisualPart(model, chassis, "PushHandleLeg", Vector3.new(0.16, 2.9, 0.16), Vector3.new(x, 2.05, 2.45), Color3.fromRGB(45, 50, 45), Enum.Material.Metal)
+            makeBeam(model, chassis, "MowerHandleLeg", Vector3.new(x, 1.3, 1.7), Vector3.new(x, 3.45, 2.7), 0.17, darkSteel)
         end
-        makeVisualPart(model, chassis, "PushHandleGrip", Vector3.new(3.1, 0.2, 0.24), Vector3.new(0, 3.45, 2.45), Color3.fromRGB(25, 30, 25), Enum.Material.Rubber)
-        makeVisualPart(model, chassis, "HandleCrossbar", Vector3.new(2.4, 0.12, 0.14), Vector3.new(0, 2.9, 2.45), Color3.fromRGB(55, 60, 55), Enum.Material.Metal)
+        makeBeam(model, chassis, "MowerHandleGrip", Vector3.new(-1.5, 3.45, 2.7), Vector3.new(1.5, 3.45, 2.7), 0.24, rubber, Enum.Material.Rubber)
+        for _, x in ipairs({-2.15, 2.15}) do
+            addWheelDetail(model, chassis, "MowerWheel", x, 0.65, -0.2, 1.35, 0.42, steel)
+        end
+
     elseif name == "Gaming Chair" then
-        makeVisualPart(model, chassis, "ChairSeat", Vector3.new(3.8, 0.7, 3.5), Vector3.new(0, 1.5, 0), config.BodyColor)
-        makeVisualPart(model, chassis, "ChairBack", Vector3.new(3.5, 4.4, 0.8), Vector3.new(0, 3.7, 1.7), config.BodyColor)
-        makeVisualPart(model, chassis, "ChairHeadrest", Vector3.new(2.4, 1, 0.9), Vector3.new(0, 6, 1.7), Color3.fromRGB(35, 30, 45))
-        for _, x in ipairs({-2.2, 2.2}) do
-            makeVisualPart(model, chassis, "ChairArm", Vector3.new(0.35, 0.35, 2), Vector3.new(x, 2.5, 0.2), Color3.fromRGB(30, 32, 40), Enum.Material.Metal)
+        -- Upholstered cushions, side bolsters, adjustable gas lift and five-star caster base.
+        makeVisualPart(model, chassis, "ChairSeatCushion", Vector3.new(3.8, 0.85, 3.4),
+            Vector3.new(0, 1.55, 0), config.BodyColor, Enum.Material.Fabric, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "ChairBackCushion", Vector3.new(3.5, 4.2, 0.9),
+            Vector3.new(0, 3.7, 1.45), config.BodyColor, Enum.Material.Fabric, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "ChairLumbar", Vector3.new(2.2, 1.0, 0.55),
+            Vector3.new(0, 2.8, 0.95), Color3.fromRGB(35, 30, 45), Enum.Material.Fabric, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "ChairHeadrest", Vector3.new(2.35, 0.95, 0.7),
+            Vector3.new(0, 5.6, 1.45), Color3.fromRGB(35, 30, 45), Enum.Material.Fabric, Enum.PartType.Ball)
+        for _, x in ipairs({-1.9, 1.9}) do
+            makeVisualPart(model, chassis, "ChairSideBolster", Vector3.new(0.55, 2.8, 0.75),
+                Vector3.new(x, 3.7, 1.35), Color3.fromRGB(35, 30, 45), Enum.Material.Fabric, Enum.PartType.Ball)
+            makeBeam(model, chassis, "ChairArmSupport", Vector3.new(x, 1.8, -0.4), Vector3.new(x, 2.35, 0.7), 0.2, darkSteel)
+            makeVisualPart(model, chassis, "ChairArmPad", Vector3.new(0.6, 0.28, 1.8),
+                Vector3.new(x, 2.4, 0.15), darkSteel, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+            makeBeam(model, chassis, "ChairBaseLeg", Vector3.new(0, 0.45, 0), Vector3.new(x * 1.05, 0.2, 0.75), 0.2, steel)
+            makeBeam(model, chassis, "ChairBaseLeg", Vector3.new(0, 0.45, 0), Vector3.new(x * 1.05, 0.2, -0.75), 0.2, steel)
         end
-        makeVisualPart(model, chassis, "ChairBase", Vector3.new(0.45, 1.4, 0.45), Vector3.new(0, 0.4, 0), Color3.fromRGB(45, 48, 55), Enum.Material.Metal)
+        makeVisualPart(model, chassis, "ChairGasLift", Vector3.new(0.38, 1.25, 0.38),
+            Vector3.new(0, 0.55, 0), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+        for angle = 0, 4 do
+            local a = angle * math.pi * 2 / 5
+            local x, z = math.cos(a) * 1.5, math.sin(a) * 1.5
+            addWheelDetail(model, chassis, "ChairCaster", x, 0.15, z, 0.55, 0.2, steel)
+        end
+
     elseif name == "Wheelchair" then
-        makeVisualPart(model, chassis, "WheelchairSeat", Vector3.new(3.8, 0.45, 3.5), Vector3.new(0, 1.2, 0), config.BodyColor)
-        makeVisualPart(model, chassis, "WheelchairBack", Vector3.new(3.8, 2.8, 0.45), Vector3.new(0, 2.6, 1.55), config.BodyColor)
-        -- Actual rear wheels and front casters are generated by the shared wheel modules below.
-        for _, x in ipairs({-1.6, 1.6}) do
-            makeVisualPart(model, chassis, "FootRest", Vector3.new(0.18, 0.18, 1.5), Vector3.new(x, 0.25, -2.1), Color3.fromRGB(75, 80, 88), Enum.Material.Metal)
-            makeVisualPart(model, chassis, "ArmRest", Vector3.new(0.22, 0.22, 2.4), Vector3.new(x, 2.1, 0.1), Color3.fromRGB(45, 48, 55), Enum.Material.Metal)
+        -- Pipe-frame wheelchair with large rear wheels, hand rims, spokes, front casters and footrests.
+        local frame = Color3.fromRGB(78, 88, 101)
+        makeVisualPart(model, chassis, "WheelchairSeat", Vector3.new(3.3, 0.55, 3.0),
+            Vector3.new(0, 1.55, 0), config.BodyColor, Enum.Material.Fabric, Enum.PartType.Ball)
+        makeVisualPart(model, chassis, "WheelchairBackCushion", Vector3.new(3.25, 2.5, 0.65),
+            Vector3.new(0, 2.85, 1.45), config.BodyColor, Enum.Material.Fabric, Enum.PartType.Ball)
+        for _, x in ipairs({-1.55, 1.55}) do
+            makeBeam(model, chassis, "WheelchairBackPost", Vector3.new(x, 0.65, 1.35), Vector3.new(x, 3.8, 1.55), 0.18, frame)
+            makeBeam(model, chassis, "WheelchairSeatRail", Vector3.new(x, 1.3, -1.4), Vector3.new(x, 1.55, 1.35), 0.16, frame)
+            makeBeam(model, chassis, "WheelchairFootRestStem", Vector3.new(x, 1.0, -1.1), Vector3.new(x, 0.25, -2.15), 0.14, frame)
+            makeVisualPart(model, chassis, "WheelchairFootPlate", Vector3.new(0.9, 0.16, 1.0),
+                Vector3.new(x, 0.2, -2.05), steel, Enum.Material.Metal, Enum.PartType.Ball)
+            addWheelDetail(model, chassis, "WheelchairRearWheel", x * 1.35, 1.55, 0.55, 3.25, 0.32, frame)
+            addWheelDetail(model, chassis, "WheelchairHandRim", x * 1.35, 1.55, 0.55, 2.55, 0.1, steel)
+            makeVisualPart(model, chassis, "WheelchairArmPad", Vector3.new(0.55, 0.28, 2.1),
+                Vector3.new(x, 2.3, 0.25), darkSteel, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+            for spoke = 0, 5 do
+                local a = spoke * math.pi / 3
+                makeBeam(model, chassis, "WheelchairSpoke",
+                    Vector3.new(x * 1.35, 1.55 + math.sin(a) * 0.22, 0.55 + math.cos(a) * 0.22),
+                    Vector3.new(x * 1.35, 1.55 + math.sin(a) * 1.25, 0.55 + math.cos(a) * 1.25),
+                    0.07, steel)
+            end
         end
-    else
-        makeVisualPart(model, chassis, "MowerDeck", Vector3.new(6.2, 0.85, 4.5), Vector3.new(0, 1, 0.5), config.BodyColor, Enum.Material.Metal)
-        makeVisualPart(model, chassis, "MowerEngine", Vector3.new(3.1, 1.7, 2.8), Vector3.new(0, 2.1, -0.1), Color3.fromRGB(45, 85, 38), Enum.Material.Metal)
-        makeVisualPart(model, chassis, "MowerEngineCap", Vector3.new(2.4, 0.35, 2.1), Vector3.new(0, 3.05, -0.1), Color3.fromRGB(35, 45, 35), Enum.Material.Metal)
-        for _, x in ipairs({-1.5, 1.5}) do
-            makeVisualPart(model, chassis, "MowerHandleSupport", Vector3.new(0.16, 2.5, 0.16), Vector3.new(x, 2.1, 2.6), Color3.fromRGB(35, 40, 35), Enum.Material.Metal)
+        for _, x in ipairs({-1.65, 1.65}) do
+            makeBeam(model, chassis, "WheelchairCasterFork", Vector3.new(x, 0.9, -1.6), Vector3.new(x, 0.45, -1.9), 0.12, frame)
+            addWheelDetail(model, chassis, "WheelchairCaster", x, 0.38, -1.95, 0.72, 0.24, steel)
         end
-        makeVisualPart(model, chassis, "MowerHandleGrip", Vector3.new(3.3, 0.22, 0.22), Vector3.new(0, 3.35, 2.6), Color3.fromRGB(25, 28, 25), Enum.Material.Rubber)
     end
 end
 
