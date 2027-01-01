@@ -87,7 +87,9 @@ vehicle:Destroy()
 -- The visual playtest clicks the real lobby Play button. Verify the actual
 -- player's selected vehicle and ragdoll mount, not only the isolated fixture.
 for _, player in ipairs(Players:GetPlayers()) do
-    if player:GetAttribute("InLobby") == false then
+    if os.clock() > 2 then
+        assert(player:GetAttribute("InLobby") == false,
+            "[LIVE GAMEPLAY FAIL] Rustudio did not activate the lobby Play button")
         local liveVehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
         local liveSeat = liveVehicle and liveVehicle:FindFirstChild("DriveSeat")
         local liveHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
