@@ -5,6 +5,10 @@ local RagdollController = require(script.Parent.RagdollController)
 local ActiveRagdollController = require(script.Parent.ActiveRagdollController)
 
 local DamageController = {}
+
+function DamageController.FractureBone(character, boneName)
+    return ActiveRagdollController.FractureBone(character, boneName)
+end
 local ImpactThreshold = 28
 local lastHitAt = setmetatable({}, {__mode = "k"})
 local lastVehicleHitAt = setmetatable({}, {__mode = "k"})
