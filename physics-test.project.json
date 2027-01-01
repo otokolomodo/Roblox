@@ -2,6 +2,12 @@
   "name": "MadWheelPhysicsTest",
   "tree": {
     "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "MadWheelShared": {
+        "$path": "src/shared"
+      }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "MadWheelServer": {
