@@ -631,7 +631,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('deathActionEvent:FireServer(action)', client)
         self.assertIn('chooseDeathAction("respawn")', client)
         self.assertIn('chooseDeathAction("lobby")', client)
-        self.assertIn('deathActionEvent:FireServer("respawn")', client.split('if remaining == 0', 1)[1])
+        self.assertIn('chooseDeathAction("respawn")', client.split('if remaining == 0', 1)[1])
 
     def test_server_death_actions_replace_dead_avatar_and_choose_lobby_or_arena(self):
         server = (SERVER / "main.server.lua").read_text()
