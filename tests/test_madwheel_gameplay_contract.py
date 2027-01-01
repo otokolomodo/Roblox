@@ -488,7 +488,9 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
         self.assertIn('foot.landingPending = true', active)
-        self.assertIn('elseif foot.initialPlanting and not state.fracturedBones[foot.part.Name] and isFootGrounded', active)
+        self.assertIn('elseif foot.initialPlanting and not state.fracturedBones[foot.part.Name] then', active)
+        self.assertIn('local closeToLanding = foot.finish', active)
+        self.assertIn('PLANT_CONTACT_TIMEOUT', active)
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.initialPlanting = true', active)
 
