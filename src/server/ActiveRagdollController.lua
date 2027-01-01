@@ -34,6 +34,10 @@ local STEP_IMPULSE_SPEED = 7.2
 local WALK_SPEED_LIMIT = 14
 local INPUT_WALK_SPEED = 9.5
 local INPUT_DRIVE_RESPONSE = 16
+local INPUT_ACCELERATION = 22
+local INPUT_BRAKE_ACCELERATION = 10
+local INPUT_LATERAL_ACCELERATION = 12
+local INPUT_TURN_RESPONSIVENESS = 5.5
 local JUMP_LAUNCH_FLIP_IMPULSE = 16.0
 local AIR_CONTROL_TORQUE = 3.0
 local FOOT_SERVO_RESPONSE = 120
@@ -602,7 +606,7 @@ function ActiveRagdollController.Start(character)
 
         local now = os.clock()
         if state.inputMagnitude > 0.035 then
-            local turnAlpha = 1 - math.exp(-TURN_RESPONSIVENESS * math.min(deltaTime, 0.05))
+            local turnAlpha = 1 - math.exp(-INPUT_TURN_RESPONSIVENESS * math.min(deltaTime, 0.05))
             local turned = state.facing:Lerp(state.targetFacing, turnAlpha)
             if turned.Magnitude > 0.001 then state.facing = turned.Unit end
             state.direction = state.facing * state.inputMagnitude
@@ -650,8 +654,29 @@ function ActiveRagdollController.Start(character)
             local velocity = root.AssemblyLinearVelocity
             local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
             local targetVelocity = state.direction * INPUT_WALK_SPEED
-            local driveAlpha = 1 - math.exp(-INPUT_DRIVE_RESPONSE * math.min(deltaTime, 0.05))
-            local driven = horizontal:Lerp(targetVelocity, driveAlpha)
+            local velocityDelta = targetVelocity - horizontal
+            local targetDirection = targetVelocity.Magnitude > 0.05 and targetVelocity.Unit or Vector3.zero
+            local reversing = horizontal.Magnitude > 1.0
+                and targetDirection.Magnitude > 0.05
+                and horizontal.Unit:Dot(targetDirection) < -0.2
+            local acceleration = reversing and INPUT_BRAKE_ACCELERATION or INPUT_ACCELERATION
+            -- Limit acceleration instead of snapping velocity to the new joystick
+            -- direction. Reversals first bleed existing momentum, then build speed
+            -- the other way; lateral changes retain a smaller physical carry-over.
+            local maxDelta = acceleration * math.min(deltaTime, 0.05)
+            local lateralDelta = INPUT_LATERAL_ACCELERATION * math.min(deltaTime, 0.05)
+            local forwardDelta = velocityDelta
+            if targetDirection.Magnitude > 0.05 then
+                local along = velocityDelta:Dot(targetDirection)
+                local forward = targetDirection * along
+                local lateral = velocityDelta - forward
+                if forward.Magnitude > maxDelta then forward = forward.Unit * maxDelta end
+                if lateral.Magnitude > lateralDelta then lateral = lateral.Unit * lateralDelta end
+                velocityDelta = forward + lateral
+            elseif velocityDelta.Magnitude > maxDelta then
+                velocityDelta = velocityDelta.Unit * maxDelta
+            end
+            local driven = horizontal + velocityDelta
             root.AssemblyLinearVelocity = Vector3.new(driven.X, velocity.Y, driven.Z)
         elseif state.inputMagnitude <= 0.035 then
             local velocity = root.AssemblyLinearVelocity
