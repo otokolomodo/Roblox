@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 807874dfd13ff2d1a0e0ec906e0f46b9de9b1e48.
-Build and structural validation passed. Roblox Engine active-ragdoll gait/pelvis test passed; weapon-mass and palm-grip test passed.
+Source commit: cf22313004df1339869bdfeb9fc401d399185ab4.
+Build and structural validation passed. Roblox Engine active-ragdoll gait/pelvis test passed; weapon-mass and palm-grip test passed. Visual playtest passed on the same gameplay source; latest commit only fixes the pelvis-test diagnostic.
 This is an experimental private test build, not a claim of completed vehicles or finished Half Sword parity.
