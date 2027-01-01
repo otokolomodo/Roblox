@@ -7,6 +7,21 @@ end
 reportStage("enter weapon test")
 local ServerScriptService = game:GetService("ServerScriptService")
 local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
+reportStage("require Raycer")
+local sharedFolder = ReplicatedStorage:WaitForChild("MadWheelShared")
+local raycerModule = sharedFolder:FindFirstChild("Raycer")
+assert(raycerModule, "Raycer ModuleScript is missing from ReplicatedStorage.MadWheelShared")
+require(raycerModule)
+reportStage("Raycer loaded")
+
+reportStage("require VehicleFactory")
+require(serverFolder:WaitForChild("VehicleFactory"))
+reportStage("VehicleFactory loaded")
+
+reportStage("require DamageController")
+require(serverFolder:WaitForChild("DamageController"))
+reportStage("DamageController loaded")
+
 reportStage("require CombatController")
 local CombatController = require(serverFolder:WaitForChild("CombatController"))
 reportStage("CombatController loaded")
