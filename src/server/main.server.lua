@@ -304,6 +304,7 @@ requestPlay.OnServerEvent:Connect(function(player)
     local character = player.Character
     if not character or not character.Parent then return end
     player:SetAttribute("InLobby", false)
+    LoadoutController.ClearShowcase(player)
     task.spawn(spawnRagdoll, player, character)
 end)
 
@@ -335,8 +336,7 @@ Players.PlayerRemoving:Connect(function(player)
     if player.Character then ActiveRagdollController.Stop(player.Character) end
     local record = activeVehicles[player]
     if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
-    local showcase = Workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
-    if showcase then showcase:Destroy() end
+    LoadoutController.ClearShowcase(player)
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
 print("[MadWheel] Arena + explicit spawn point + active on-foot physics controller ready.")
