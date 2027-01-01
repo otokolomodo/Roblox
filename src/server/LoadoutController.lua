@@ -26,6 +26,7 @@ local function previewSpawnCFrame(player, config)
 end
 
 local function refreshShowcase(player, vehicleName)
+    if player:GetAttribute("InLobby") ~= true then return end
     local previous = workspace:FindFirstChild("MadWheelShowcase_" .. player.UserId)
     if previous then previous:Destroy() end
     local config = VehicleDefinitions.get(vehicleName)
@@ -37,6 +38,10 @@ local function refreshShowcase(player, vehicleName)
     end)
     if not ok then
         warn("[MadWheel] Could not build lobby vehicle preview: " .. tostring(model))
+    elseif model and player:GetAttribute("InLobby") ~= true then
+        -- A preview build may yield while loading content; never leave a late
+        -- preview behind after the player has pressed Play.
+        model:Destroy()
     end
 end
 
