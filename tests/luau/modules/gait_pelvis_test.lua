@@ -91,6 +91,9 @@ print(string.format("[GAIT GROUND PROBE] floor=%s floorY=%.2f controller=(%.2f,%
     controller.Position.X, controller.Position.Y, controller.Position.Z,
     initialProbe and initialProbe.Instance.Name or "none"))
 local startPosition = lowerTorso.Position
+local initialLeftFootZ = leftFoot.Position.Z
+local initialRightFootZ = rightFoot.Position.Z
+local initialControllerZ = controller.Position.Z
 expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.new(1, 0, 0)) == true,
     "Controller rejected forward movement")
 task.wait(1.35)
@@ -140,8 +143,9 @@ print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%
     pelvisTargetError, targetX))
 
 expect(maxLateralWidth > 0.55 and maxLateralWidth < 1.15,
-    string.format("Walking stance is too wide or feet are not separated: width=%.3f leftZ=%.3f rightZ=%.3f",
-        maxLateralWidth, leftFoot.Position.Z, rightFoot.Position.Z))
+    string.format("Walking stance is too wide or feet are not separated: width=%.3f startZ=%.3f pelvisZ=%.3f controllerZ=%.3f initialFeetZ=(%.3f,%.3f) finalFeetZ=(%.3f,%.3f)",
+        maxLateralWidth, startPosition.Z, lowerTorso.Position.Z, controller.Position.Z,
+        initialLeftFootZ, initialRightFootZ, leftFoot.Position.Z, rightFoot.Position.Z))
 expect(maxFootSpan > 0.6,
     "Walking gait did not create a measurable front/rear foot span")
 expect(pelvisTargetError < 2.5,
