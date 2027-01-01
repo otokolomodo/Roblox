@@ -107,6 +107,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
     def test_debug_ragdoll_toggle_is_not_exposed_in_player_hud(self):
         source = (ROOT / "src/client/RagdollClient.client.lua").read_text()
         self.assertIn('debugFloppyButton.Visible = false', source)
+        self.assertIn('camera.CameraSubject = seat', source)
+        self.assertIn('MadWheelRagdollMode', source)
 
     def test_vehicle_skill_is_exposed_to_mobile_action_button(self):
         loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
