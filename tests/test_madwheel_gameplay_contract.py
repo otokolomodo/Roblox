@@ -218,7 +218,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("foot.align.Enabled = true", active)
         self.assertIn("local NEUTRAL_BRAKE_RESPONSE = 8", active)
         self.assertIn("if state.direction.Magnitude <= 0.035 then", active)
-        self.assertIn("state.controller.capsule.AssemblyLinearVelocity", active)
+        self.assertIn("root.AssemblyLinearVelocity = Vector3.new(velocity.X * brake", active)
 
     def test_client_camera_tracks_physical_body_not_massless_root(self):
         source = (CLIENT / "RagdollClient.client.lua").read_text()
