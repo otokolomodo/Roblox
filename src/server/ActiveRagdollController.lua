@@ -141,7 +141,7 @@ local function recoverFootPlantAfterJump(state, now)
     local recovered = 0
     for _, foot in ipairs(state.feet) do
         local hit = findGround(state.character, foot.part.Position)
-        if hit then
+        if hit and not state.fracturedBones[foot.part.Name] then
             local targetY = hit.Position.Y + foot.part.Size.Y * 0.5 + 0.02
             local clearance = foot.part.Position.Y - targetY
             local verticalSpeed = math.abs(foot.part.AssemblyLinearVelocity.Y)
@@ -169,7 +169,7 @@ local function recoverFootPlantAfterJump(state, now)
         -- never leave the gait permanently suspended in airborne mode.
         for _, foot in ipairs(state.feet) do
             local hit = findGround(state.character, foot.part.Position)
-            if hit then
+            if hit and not state.fracturedBones[foot.part.Name] then
                 local target = hit.Position + Vector3.new(0, foot.part.Size.Y * 0.5 + 0.02, 0)
                 foot.align.Position = target
                 foot.align.Enabled = true
@@ -203,7 +203,7 @@ local function updateFootSteps(state, now)
     local moving = state.direction.Magnitude > 0.035
 
     for _, foot in ipairs(state.feet) do
-        if foot.stepping then
+        if foot.stepping and not state.fracturedBones[foot.part.Name] then
             local alpha = math.clamp((now - foot.started) / STEP_DURATION, 0, 1)
             foot.stepAlpha = alpha
             local easedAlpha = alpha * alpha * (3 - 2 * alpha)
@@ -225,7 +225,7 @@ local function updateFootSteps(state, now)
                 foot.lastLanding = now
                 state.stepCount += 1
             end
-        elseif foot.initialPlanting and isFootGrounded(state.character, foot.part) then
+        elseif foot.initialPlanting and not state.fracturedBones[foot.part.Name] and isFootGrounded(state.character, foot.part) then
             foot.initialPlanting = false
             foot.planted = true
             if foot.landingPending then
@@ -255,7 +255,7 @@ local function updateFootSteps(state, now)
 
     if moving and now >= state.nextStep then
         local foot = state.feet[state.nextFoot]
-        if foot and not foot.stepping then
+        if foot and not foot.stepping and not state.fracturedBones[foot.part.Name] then
             if beginFootStep(state, foot, now) then
                 state.nextFoot = state.nextFoot == 1 and 2 or 1
                 state.nextStep = now + STEP_INTERVAL / math.max(state.direction.Magnitude, 0.4)
