@@ -140,7 +140,8 @@ print(string.format("[GAIT PELVIS TEST] Pelvis target error=%.2f studs targetX=%
     pelvisTargetError, targetX))
 
 expect(maxLateralWidth > 0.55 and maxLateralWidth < 1.15,
-    "Walking stance is too wide or the feet are not separated laterally")
+    string.format("Walking stance is too wide or feet are not separated: width=%.3f leftZ=%.3f rightZ=%.3f",
+        maxLateralWidth, leftFoot.Position.Z, rightFoot.Position.Z))
 expect(maxFootSpan > 0.6,
     "Walking gait did not create a measurable front/rear foot span")
 expect(pelvisTargetError < 2.5,
