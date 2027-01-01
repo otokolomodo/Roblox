@@ -272,6 +272,21 @@ local function updatePelvisTetherTarget(state)
     state.controller.targetPart.Position = targetWorld
 end
 
+local function createHeadLookController(head)
+    if not head or not head:IsA("BasePart") then return nil end
+    local attachment = makeAttachment(head, "MW_HeadLookAttachment")
+    local align = Instance.new("AlignOrientation")
+    align.Name = "MW_HeadCameraLook"
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.Attachment0 = attachment
+    align.RigidityEnabled = false
+    align.Responsiveness = 24
+    align.MaxTorque = 26000
+    align.MaxAngularVelocity = 18
+    align.Parent = head
+    return {attachment = attachment, align = align}
+end
+
 local function createSoftBodyStabilizer(part, name)
     if not part or not part:IsA("BasePart") then return nil end
     local attachment = makeAttachment(part, name .. "Attachment")
@@ -434,6 +449,7 @@ function ActiveRagdollController.Start(character)
         controller.capsule.CFrame.LookVector.X, 0, controller.capsule.CFrame.LookVector.Z)
     local upperTorso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
     local head = character:FindFirstChild("Head")
+    local headLook = createHeadLookController(head)
     local torsoStabilizer = createSoftBodyStabilizer(
         upperTorso, "MW_SoftTorsoSway")
     if initialFacing.Magnitude < 0.01 then initialFacing = Vector3.new(0, 0, -1) end
@@ -450,6 +466,8 @@ function ActiveRagdollController.Start(character)
         humanoid = humanoid,
         controller = controller,
         torsoStabilizer = torsoStabilizer,
+        headLook = headLook,
+        lookDirection = initialFacing.Unit,
         facing = initialFacing.Unit,
         targetFacing = initialFacing.Unit,
         inputMagnitude = 0,
@@ -540,6 +558,9 @@ function ActiveRagdollController.Start(character)
         local root = controller.capsule
         if head and head.Parent then
             head.AssemblyAngularVelocity *= math.exp(-10.0 * math.min(deltaTime, 0.05))
+            if state.headLook then
+                state.headLook.align.CFrame = CFrame.lookAt(Vector3.zero, state.lookDirection, Vector3.yAxis).Rotation
+            end
         end
         -- Keep arms physically passive while dissipating excess spin from gait impulses.
         for _, name in ipairs({"LeftUpperArm", "LeftLowerArm", "LeftHand",
@@ -715,6 +736,15 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
     return true
 end
 
+function ActiveRagdollController.SetLookDirection(character, direction)
+    local state = activeStates[character]
+    if not state or typeof(direction) ~= "Vector3" then return false end
+    local flat = Vector3.new(direction.X, 0, direction.Z)
+    if flat.Magnitude <= 0.01 then return false end
+    state.lookDirection = flat.Unit
+    return true
+end
+
 function ActiveRagdollController.Jump(character)
     local state = activeStates[character]
     if not state or not character or not character.Parent then return false end
@@ -757,6 +787,10 @@ function ActiveRagdollController.Stop(character, nextMode)
         if state.connection then state.connection:Disconnect() end
         local controller = state.controller
         if controller then
+            if state.headLook then
+                state.headLook.align:Destroy()
+                state.headLook.attachment:Destroy()
+            end
             for _, foot in ipairs(state.feet or {}) do
                 if foot.align then foot.align:Destroy() end
                 if foot.attachment then foot.attachment:Destroy() end
