@@ -257,7 +257,7 @@ local function updateFootSteps(state, now)
                             foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)
                             local pelvis = state.pelvis
                             pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass
-                                * STEP_IMPULSE_SPEED * speedScale)
+                                * STEP_IMPULSE_SPEED * speedScale * 1.0)
                             root:ApplyImpulse(state.direction.Unit * root.AssemblyMass
                                 * STEP_IMPULSE_SPEED * speedScale * 3.0)
                             state.stepImpulseCount += 1
