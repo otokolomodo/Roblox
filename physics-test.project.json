@@ -6,6 +6,20 @@
       "$className": "ReplicatedStorage",
       "MadWheelShared": {
         "$path": "src/shared"
+      },
+      "MadWheelGaitResult": {
+        "$className": "StringValue",
+        "$properties": {
+          "Sandboxed": true,
+          "Value": "WAITING"
+        }
+      },
+      "MadWheelWeaponResult": {
+        "$className": "StringValue",
+        "$properties": {
+          "Sandboxed": true,
+          "Value": "WAITING"
+        }
       }
     },
     "ServerScriptService": {
