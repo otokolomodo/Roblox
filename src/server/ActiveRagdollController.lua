@@ -21,15 +21,15 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.22
-local STEP_DURATION = 0.24
+local STEP_INTERVAL = 0.24
+local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
-local STEP_LIFT = 0.68
+local STEP_LIFT = 1.0
 local FOOT_SERVO_FORCE = 600000
 local STEP_IMPULSE_SPEED = 7.2
 local WALK_SPEED_LIMIT = 14
-local FOOT_SERVO_RESPONSE = 100
+local FOOT_SERVO_RESPONSE = 120
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(108)
 local NEUTRAL_BRAKE_RESPONSE = 8
@@ -68,7 +68,7 @@ local function createFootActuator(character, foot, side)
     align.RigidityEnabled = false
     align.Responsiveness = FOOT_SERVO_RESPONSE
     align.MaxForce = FOOT_SERVO_FORCE
-    align.MaxVelocity = 42
+    align.MaxVelocity = 60
     align.Enabled = false
     align.Parent = foot
 
