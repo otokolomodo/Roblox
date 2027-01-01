@@ -13,7 +13,7 @@
       "MadWheelPhysicsInvoke": {
         "$className": "BindableFunction",
         "$properties": {
-          "Sandboxed": true
+          "Sandboxed": false
         }
       },
       "MadWheelPhysicsTestBridge": {
