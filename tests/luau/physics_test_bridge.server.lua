@@ -22,6 +22,10 @@ bridge.OnInvoke = function(action, payload, seed)
         return ActiveRagdollController.Jump(payload)
     elseif action == "activeStop" then
         return ActiveRagdollController.Stop(payload, seed)
+    elseif action == "equipWeapon" then
+        local CombatController = require(serverFolder:WaitForChild("CombatController"))
+        CombatController.Equip(payload.player, payload.character, payload.weaponName)
+        return payload.character:FindFirstChild("MadWheelWeapons") ~= nil
     end
     error("Unknown physics test bridge action: " .. tostring(action))
 end
