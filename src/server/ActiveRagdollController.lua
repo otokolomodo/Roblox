@@ -20,20 +20,21 @@ local function makeAttachment(parent, name, cframe)
 end
 
 
-local STEP_INTERVAL = 0.40
-local STEP_DURATION = 0.40
+local STEP_INTERVAL = 0.32
+local STEP_DURATION = 0.32
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.42
 local STEP_LIFT = 0.8
 local FOOT_SERVO_FORCE = 350000
 local STEP_IMPULSE_SPEED = 5.0
-local TURN_RESPONSIVENESS = 5
+local TURN_RESPONSIVENESS = 12
 local WALK_SPEED_LIMIT = 12.5
-local FOOT_SERVO_RESPONSE = 70
+local FOOT_SERVO_RESPONSE = 85
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(78)
 local TORSO_SPRING_STIFFNESS = 2600
 local TORSO_SPRING_DAMPING = 360
+local NEUTRAL_BRAKE_RESPONSE = 8
 local TORSO_MAX_SPRING_TORQUE = 420000
 local TORSO_ACCEL_LEAN_SCALE = 0.028
 local TORSO_MAX_LEAN = math.rad(36)
@@ -103,7 +104,7 @@ end
 
 local function beginFootStep(state, footState, now)
     local root = state.controller.capsule
-    local direction = state.direction.Magnitude > 0.08 and state.direction.Unit
+    local direction = state.direction.Magnitude > 0.035 and state.direction.Unit
         or Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
     if direction.Magnitude < 0.01 then return end
     local side = footState.side == "Left" and -1 or 1
@@ -132,8 +133,40 @@ local function beginFootStep(state, footState, now)
     return true
 end
 
+local function recoverFootPlantAfterJump(state, now)
+    if not state.jumpRecoveryPending then return end
+    local recovered = 0
+    for _, foot in ipairs(state.feet) do
+        local hit = findGround(state.character, foot.part.Position)
+        if hit then
+            local targetY = hit.Position.Y + foot.part.Size.Y * 0.5 - 0.02
+            local clearance = foot.part.Position.Y - targetY
+            local verticalSpeed = math.abs(foot.part.AssemblyLinearVelocity.Y)
+            if clearance >= -0.12 and clearance <= 0.38 and verticalSpeed <= 6 then
+                foot.align.Position = Vector3.new(foot.part.Position.X, targetY, foot.part.Position.Z)
+                foot.align.RigidityEnabled = false
+                foot.align.Enabled = true
+                foot.stepping = false
+                foot.stepAlpha = 0
+                foot.initialPlanting = true
+                foot.landingPending = false
+                foot.planted = true
+                foot.plantStarted = now
+                foot.finish = foot.align.Position
+                foot.groundName = hit.Instance.Name
+                foot.groundY = hit.Position.Y
+                recovered += 1
+            end
+        end
+    end
+    if recovered == #state.feet then
+        state.jumpRecoveryPending = false
+        state.lastGroundedAt = now
+    end
+end
+
 local function updateFootSteps(state, now)
-    local moving = state.direction.Magnitude > 0.08
+    local moving = state.direction.Magnitude > 0.035
 
     for _, foot in ipairs(state.feet) do
         if foot.stepping then
@@ -469,8 +502,14 @@ function ActiveRagdollController.Start(character)
         if head and head.Parent then
             head.AssemblyAngularVelocity *= math.exp(-9.0 * math.min(deltaTime, 0.05))
         end
+        recoverFootPlantAfterJump(state, now)
         updateFootSteps(state, now)
         updatePelvisTetherTarget(state)
+        if state.direction.Magnitude <= 0.035 then
+            local velocity = root.AssemblyLinearVelocity
+            local brake = math.exp(-NEUTRAL_BRAKE_RESPONSE * math.min(deltaTime, 0.05))
+            root.AssemblyLinearVelocity = Vector3.new(velocity.X * brake, velocity.Y, velocity.Z * brake)
+        end
         local groundedFootCount = 0
         for _, foot in ipairs(state.feet) do
             if isFootGrounded(character, foot.part) then groundedFootCount += 1 end
@@ -606,7 +645,7 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
     local state = activeStates[character]
     if not state or typeof(direction) ~= "Vector3" then return false end
     local flat = Vector3.new(direction.X, 0, direction.Z)
-    if state.direction.Magnitude <= 0.08 and flat.Magnitude > 0.08 then
+    if state.direction.Magnitude <= 0.035 and flat.Magnitude > 0.08 then
         -- Measure the 45-degree envelope over active gait, after the initial
         -- spawn-to-upright settling phase has already been verified.
         state.maxTorsoSwayDegrees = 0
@@ -642,6 +681,7 @@ function ActiveRagdollController.Jump(character)
     end
     local controller = state.controller.capsule
     state.heightSpringDisabledUntil = now + 0.5
+    state.jumpRecoveryPending = true
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 46, 0))
     state.lastGroundedAt = 0
     return true
