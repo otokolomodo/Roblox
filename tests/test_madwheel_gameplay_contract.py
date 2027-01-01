@@ -389,6 +389,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("JUMP_LAUNCH_FLIP_IMPULSE = 16.0", active)
         self.assertIn("AIR_CONTROL_TORQUE = 3.0", active)
         self.assertIn('"LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"', active)
+    def test_direction_reversal_preserves_momentum_and_uses_bounded_acceleration(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("INPUT_BRAKE_ACCELERATION = 10", active)
+        self.assertIn("INPUT_ACCELERATION = 22", active)
+        self.assertIn("INPUT_LATERAL_ACCELERATION = 12", active)
+        self.assertIn("local reversing = horizontal.Magnitude > 1.0", active)
+        self.assertIn("local driven = horizontal + velocityDelta", active)
+        self.assertNotIn("local driven = horizontal:Lerp(targetVelocity, driveAlpha)", active)
+        self.assertIn("INPUT_TURN_RESPONSIVENESS = 5.5", active)
     def test_vehicle_passive_mode_can_stop_active_balance_without_changing_ragdoll_joints(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("function ActiveRagdollController.Stop", active)
