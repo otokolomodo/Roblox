@@ -414,7 +414,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.CanQuery = false
         wheel.Massless = true
         local wheelLocalY = wheelRadius - config.SeatOffsetY
-        if bowlSurface then
+        if bowlSurface and not isPreview then
             local wheelXZ = driveSeat.CFrame:PointToWorldSpace(Vector3.new(corner.x, 0, corner.z))
             local ground = workspace:Raycast(
                 Vector3.new(wheelXZ.X, driveSeat.Position.Y + 120, wheelXZ.Z),
