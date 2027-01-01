@@ -7,6 +7,9 @@
       "MadWheelServer": {
         "$path": "src/server"
       },
+      "MadWheelTestModules": {
+        "$path": "tests/luau/modules"
+      },
       "MadWheelPhysicsInvoke": {
         "$className": "BindableFunction",
         "$properties": {
