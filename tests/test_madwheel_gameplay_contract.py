@@ -670,6 +670,17 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('SkullFractured', active)
         self.assertIn('Skull-only camera response', client)
 
+    def test_on_foot_input_drives_controller_immediately_and_airborne_jump_keeps_flip_window(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("INPUT_DRIVE_RESPONSE", active)
+        self.assertIn("INPUT_WALK_SPEED", active)
+        self.assertIn("local targetVelocity = state.direction * INPUT_WALK_SPEED", active)
+        self.assertIn("state.jumpHasLeftGround", active)
+        self.assertIn("state.jumpStartY", active)
+        self.assertIn("if state.jumpRecoveryPending and state.jumpHasLeftGround then", active)
+        self.assertIn("JUMP_LAUNCH_FLIP_IMPULSE", active)
+        self.assertIn("AIR_CONTROL_TORQUE", active)
+
 
 if __name__ == "__main__":
     unittest.main()
