@@ -73,6 +73,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('ground.Position.Y + wheelRadius', factory)
         self.assertIn('visualRoot.CFrame = driveSeat.CFrame * CFrame.new(0, -config.SeatOffsetY, 0)', factory)
         self.assertIn('local function attachBowlSurfaceAlignment(model, driveSeat, config)', factory)
+        self.assertNotIn('ApplyAtCenterOfMass', factory)
         self.assertIn('ArenaBowl.SurfaceNormalAt(position.X, position.Z)', factory)
         self.assertIn('driveSeat.CFrame.UpVector:Dot(normal) < 0.2', factory)
         self.assertIn('hasGroundContact = grounded >= 3', factory)
