@@ -30,7 +30,13 @@ assert(seat.CFrame.UpVector:Dot(expectedNormal) > 0.97,
     "[LIVE GAMEPLAY FAIL] Vehicle chassis is not aligned to the bowl slope")
 local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
     Vector3.new(0, -16, 0), params)
-assert(deckGround and mowerDeck.Position.Y - mowerDeck.Size.Y * 0.5 >= deckGround.Position.Y - 0.2,
+local deckBottom = mowerDeck.Position.Y - mowerDeck.Size.Y * 0.5
+local deckClearance = deckGround and (deckBottom - deckGround.Position.Y) or -math.huge
+print(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
+    seat.Position.Y, mowerDeck.Position.Y, deckBottom,
+    deckGround and deckGround.Position.Y or -999, deckClearance,
+    seat.CFrame.UpVector:Dot(expectedNormal)))
+assert(deckGround and deckClearance >= -0.2,
     "[LIVE GAMEPLAY FAIL] Lawnmower deck clips through the bowl surface")
 
 local arena = Workspace:FindFirstChild("GeneratedArena")
