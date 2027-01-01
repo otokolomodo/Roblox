@@ -84,6 +84,23 @@ print("[MOUNT TEST PASS] Driver seats first, then stays attached through ragdoll
 driverRig:Destroy()
 vehicle:Destroy()
 
+-- The visual playtest clicks the real lobby Play button. Verify the actual
+-- player's selected vehicle and ragdoll mount, not only the isolated fixture.
+for _, player in ipairs(Players:GetPlayers()) do
+    if player:GetAttribute("InLobby") == false then
+        local liveVehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
+        local liveSeat = liveVehicle and liveVehicle:FindFirstChild("DriveSeat")
+        local liveHumanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        assert(liveVehicle and liveSeat and liveSeat:IsA("VehicleSeat"),
+            "[LIVE GAMEPLAY FAIL] Play did not create the selected Raycer vehicle")
+        assert(liveHumanoid and liveSeat.Occupant == liveHumanoid,
+            "[LIVE GAMEPLAY FAIL] Player is not mounted in the selected vehicle")
+        assert(player.Character:GetAttribute("MadWheelRagdoll") == true,
+            "[LIVE GAMEPLAY FAIL] Mounted player is not a physical ragdoll")
+        print("[LIVE GAMEPLAY PASS] Player entered the match mounted in a physical ragdoll vehicle")
+    end
+end
+
 local Players = game:GetService("Players")
 
 local function watchCharacter(player, character)
