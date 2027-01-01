@@ -7,7 +7,7 @@ local player = Players.LocalPlayer
 local event = ReplicatedStorage:WaitForChild("SelectLoadout")
 local playerGui = player:WaitForChild("PlayerGui")
 local vehicles = {
-    {"Wheelchair", "Wheelchair"}, {"TrashCan", "Trash Can"}, {"Lawnmower", "Lawnmower"},
+    {"Wheelchair", "Wheelchair"}, {"TrashCan", "Dumpster"}, {"Lawnmower", "Lawnmower"},
     {"GamingChair", "Gaming Chair"}, {"SittingCloset", "Sitting Closet"}, {"ShoppingCart", "Shopping Cart"},
 }
 local weapons = {{"DualSwords", "Dual Swords"}, {"DualAxes", "Dual Axes"}, {"Staff", "Two-Handed Staff"}, {"Lasso", "Lasso"}}
