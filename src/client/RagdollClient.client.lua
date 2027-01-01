@@ -367,3 +367,45 @@ end
 player.CharacterAdded:Connect(bindDeath)
 if player.Character then task.spawn(bindDeath, player.Character) end
 
+
+-- Temporary QA control. Remove this button and its RemoteEvent action before
+-- the public release; it deliberately has no combat/gameplay role.
+local debugFloppyEnabled = false
+local debugFloppyButton = Instance.new("TextButton")
+debugFloppyButton.Name = "DebugFullFloppyButton"
+debugFloppyButton.AnchorPoint = Vector2.new(0, 0)
+debugFloppyButton.Position = UDim2.new(0, 14, 0, 54)
+debugFloppyButton.Size = UDim2.fromOffset(190, 38)
+debugFloppyButton.BackgroundColor3 = Color3.fromRGB(70, 45, 45)
+debugFloppyButton.BorderSizePixel = 0
+debugFloppyButton.Text = "DEBUG: FULL BODY FLOPPY"
+debugFloppyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+debugFloppyButton.TextSize = 11
+debugFloppyButton.Font = Enum.Font.GothamBold
+debugFloppyButton.Parent = jumpGui
+local debugCorner = Instance.new("UICorner")
+debugCorner.CornerRadius = UDim.new(0, 7)
+debugCorner.Parent = debugFloppyButton
+debugFloppyButton.Activated:Connect(function()
+    debugFloppyEnabled = not debugFloppyEnabled
+    debugFloppyButton.BackgroundColor3 = debugFloppyEnabled
+        and Color3.fromRGB(145, 65, 65) or Color3.fromRGB(70, 45, 45)
+    inputEvent:FireServer("debugFloppy", debugFloppyEnabled)
+end)
+
+-- Skull-only camera response. Normal camera output remains untouched.
+local skullWobbleClock = 0
+RunService.RenderStepped:Connect(function(dt)
+    local character = player.Character
+    if not character or character:GetAttribute("SkullFractured") ~= true then
+        skullWobbleClock = 0
+        return
+    end
+    skullWobbleClock += dt
+    local camera = Workspace.CurrentCamera
+    if not camera then return end
+    local amount = math.rad(0.22)
+    local roll = math.sin(skullWobbleClock * 2.7) * amount
+    local pitch = math.sin(skullWobbleClock * 1.9) * amount * 0.45
+    camera.CFrame = camera.CFrame * CFrame.Angles(pitch, 0, roll)
+end)
