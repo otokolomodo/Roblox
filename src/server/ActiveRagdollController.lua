@@ -34,6 +34,10 @@ local STEP_LIFT = 1.0
 local FOOT_SERVO_FORCE = 600000
 local STEP_IMPULSE_SPEED = 7.2
 local WALK_SPEED_LIMIT = 14
+local INPUT_WALK_SPEED = 9.5
+local INPUT_DRIVE_RESPONSE = 16
+local JUMP_LAUNCH_FLIP_IMPULSE = 10.0
+local AIR_CONTROL_TORQUE = 1.15
 local FOOT_SERVO_RESPONSE = 120
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(108)
@@ -142,7 +146,7 @@ local function beginFootStep(state, footState, now)
 end
 
 local function recoverFootPlantAfterJump(state, now)
-    if not state.jumpRecoveryPending then return end
+    if not state.jumpRecoveryPending or not state.jumpHasLeftGround then return end
     local recovered = 0
     local expectedFeet = 0
     for _, foot in ipairs(state.feet) do
@@ -172,6 +176,7 @@ local function recoverFootPlantAfterJump(state, now)
         end
     end
     local controllerGrounded = findGround(state.character, state.controller.capsule.Position) ~= nil
+        and math.abs(state.controller.capsule.AssemblyLinearVelocity.Y) <= 2.5
     local recoveryExpired = now - (state.jumpRecoveryStartedAt or now) >= JUMP_RECOVERY_TIMEOUT
     if recovered < expectedFeet and controllerGrounded and recoveryExpired then
         -- Recover both feet to the traced floor after a missed/uneven landing;
@@ -197,6 +202,8 @@ local function recoverFootPlantAfterJump(state, now)
         state.jumpRecoveryPending = false
         state.jumpInProgress = false
         state.jumpRecoveryStartedAt = nil
+        state.jumpHasLeftGround = false
+        state.jumpStartY = nil
         state.controller.orientation.Enabled = true
         if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = true end
         state.lastGroundedAt = now
@@ -617,6 +624,12 @@ function ActiveRagdollController.Start(character)
                 limb.AssemblyAngularVelocity = angularVelocity
             end
         end
+        if state.jumpRecoveryPending and not state.jumpHasLeftGround then
+            local launchHeight = state.jumpStartY or root.Position.Y
+            if root.Position.Y >= launchHeight + 0.8 or root.AssemblyLinearVelocity.Y >= 4 then
+                state.jumpHasLeftGround = true
+            end
+        end
         recoverFootPlantAfterJump(state, now)
         if not state.jumpRecoveryPending then
             updateFootSteps(state, now)
@@ -626,10 +639,19 @@ function ActiveRagdollController.Start(character)
             local airAxis = Vector3.new(airInput.Z, airInput.X * 0.55, -airInput.X)
             if airAxis.Magnitude > 0.05 then
                 pelvis:ApplyAngularImpulse(
-                    airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * 0.42 * math.min(deltaTime, 0.05) * 60)
+                    airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * AIR_CONTROL_TORQUE * math.min(deltaTime, 0.05) * 60)
             end
         end
-        if state.inputMagnitude <= 0.035 then
+        if state.inputMagnitude > 0.035 and not state.jumpRecoveryPending then
+            -- Drive the hidden physical controller directly so touch input is felt
+            -- immediately; alternating foot plants remain responsible for gait visuals.
+            local velocity = root.AssemblyLinearVelocity
+            local horizontal = Vector3.new(velocity.X, 0, velocity.Z)
+            local targetVelocity = state.direction * INPUT_WALK_SPEED
+            local driveAlpha = 1 - math.exp(-INPUT_DRIVE_RESPONSE * math.min(deltaTime, 0.05))
+            local driven = horizontal:Lerp(targetVelocity, driveAlpha)
+            root.AssemblyLinearVelocity = Vector3.new(driven.X, velocity.Y, driven.Z)
+        elseif state.inputMagnitude <= 0.035 then
             local velocity = root.AssemblyLinearVelocity
             local brake = math.exp(-NEUTRAL_BRAKE_RESPONSE * math.min(deltaTime, 0.05))
             local horizontalVelocity = Vector3.new(velocity.X, 0, velocity.Z) * brake
@@ -830,6 +852,8 @@ function ActiveRagdollController.Jump(character)
     state.heightSpringDisabledUntil = now + 0.7
     state.jumpRecoveryPending = true
     state.jumpInProgress = true
+    state.jumpHasLeftGround = false
+    state.jumpStartY = controller.Position.Y
     state.jumpRecoveryStartedAt = now
     state.controller.orientation.Enabled = false
     if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = false end
@@ -837,7 +861,7 @@ function ActiveRagdollController.Jump(character)
     -- A small launch torque starts a controllable physical forward/back flip.
     local flipAxis = state.facing:Cross(Vector3.yAxis)
     if flipAxis.Magnitude > 0.01 then
-        state.pelvis:ApplyAngularImpulse(flipAxis.Unit * state.pelvis.AssemblyMass * 2.8)
+        state.pelvis:ApplyAngularImpulse(flipAxis.Unit * state.pelvis.AssemblyMass * JUMP_LAUNCH_FLIP_IMPULSE)
     end
     state.lastGroundedAt = 0
     return true
