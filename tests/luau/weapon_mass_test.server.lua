@@ -1,12 +1,12 @@
 local ServerScriptService = game:GetService("ServerScriptService")
-local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 15)
-assert(bridge, "MadWheel physics bridge is missing")
-local deadline = os.clock() + 20
-while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < deadline do
-    task.wait(0.1)
+local resultChannel = ServerScriptService:WaitForChild("MadWheelWeaponResult", 15)
+assert(resultChannel, "Weapon result channel is missing")
+local deadline = os.clock() + 90
+local result = resultChannel.Value
+while result == "WAITING" or result == "RUNNING" do
+    assert(os.clock() < deadline, "Timed out waiting for Roblox Engine weapon result")
+    task.wait(0.25)
+    result = resultChannel.Value
 end
-assert(bridge:GetAttribute("MadWheelBridgeReady") == true, "MadWheel bridge did not become ready")
-local result = bridge:Invoke("weapon")
-assert(type(result) == "table" and result.passed == true, "Weapon mass engine test failed")
-print(string.format("[WEAPON MASS TEST PASS] swords=%.3f axes=%.3f staff=%.3f",
-    result.swordMass, result.axeMass, result.staffMass))
+assert(string.sub(result, 1, 5) == "PASS|", "Weapon mass engine test failed: " .. tostring(result))
+print("[WEAPON MASS TEST PASS] " .. tostring(result))
