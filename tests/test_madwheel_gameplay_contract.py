@@ -48,7 +48,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joystickBase.Name = "MovementJoystick"', client)
         self.assertIn('joystickKnob.Name = "StickKnob"', client)
         self.assertIn('joystickBase.Visible = true', client)
-        self.assertIn('joystickKnob.Position = UDim2.fromOffset', client)
+        self.assertIn('joystickKnob.Position = UDim2.new(0.5, delta.X, 0.5, delta.Y)', client)
         self.assertIn('touchOrigin = joystickBase.AbsolutePosition + joystickBase.AbsoluteSize * 0.5', client)
         self.assertIn('jumpButton.Name = "JumpButton"', client)
         self.assertIn('jumpButton.Activated:Connect(requestJump)', client)
