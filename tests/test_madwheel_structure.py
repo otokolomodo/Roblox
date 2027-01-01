@@ -61,6 +61,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('VehicleFactory.create(player', source)
         self.assertIn('vehicleConfig.SeatOffsetY - SPAWN_HEIGHT', source)
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
+        self.assertIn('local unavailableAssetTemplates = {}', factory)
+        self.assertIn('if unavailableAssetTemplates[vehicleName] then return nil end', factory)
         self.assertIn('local wheelGroundParams = RaycastParams.new()', factory)
         self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
         self.assertIn('ground.Position.Y + wheelRadius', factory)
