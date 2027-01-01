@@ -185,20 +185,21 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     align.Mode = Enum.OrientationAlignmentMode.OneAttachment
     align.Attachment0 = attachment
     align.RigidityEnabled = false
-    align.Responsiveness = 5
-    align.MaxTorque = math.max(config.Mass * 1000, 25000)
-    align.MaxAngularVelocity = math.rad(75)
+    align.Responsiveness = 6
+    align.MaxTorque = math.max(config.Mass * 1200, 30000)
+    align.MaxAngularVelocity = math.rad(90)
     align.ReactionTorqueEnabled = false
     align.Parent = driveSeat
 
-    local arena = workspace:FindFirstChild("GeneratedArena")
-    local bowl = arena and arena:FindFirstChild("BowlSurface")
-    local groundParams = RaycastParams.new()
-    groundParams.FilterType = Enum.RaycastFilterType.Include
-    groundParams.FilterDescendantsInstances = bowl and {bowl} or {}
-    groundParams.RespectCanCollide = true
-    local nextGroundCheck = 0
-    local hasGroundContact = true
+    -- Supplemental vertical spring: Raycer's wheel springs handle normal tire
+    -- loads, while this prevents the chassis lagging below a rising bowl ramp.
+    local support = Instance.new("VectorForce")
+    support.Name = "BowlSurfaceSupport"
+    support.Attachment0 = attachment
+    support.RelativeTo = Enum.ActuatorRelativeTo.World
+    support.ApplyAtCenterOfMass = true
+    support.Force = Vector3.zero
+    support.Parent = driveSeat
 
     local connection
     connection = RunService.Heartbeat:Connect(function()
@@ -212,48 +213,38 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
         local now = os.clock()
         local skillDisabledUntil = model:GetAttribute("SurfaceAlignDisabledUntil") or 0
         local wheelieUntil = model:GetAttribute("WheelieGuardUntil") or 0
-        if now < skillDisabledUntil or now < wheelieUntil then
+        local heightTarget = ArenaBowl.SurfaceHeight(Vector3.new(position.X, 0, position.Z).Magnitude)
+            + config.SeatOffsetY
+        local heightError = heightTarget - position.Y
+        local verticalSpeed = driveSeat.AssemblyLinearVelocity.Y
+        local upright = driveSeat.CFrame.UpVector:Dot(normal) >= 0.2
+        local airborne = heightError < -1.25 or verticalSpeed > 14
+
+        -- Preserve jumps, wheelies and deliberate rollovers. The support spring
+        -- resumes when the vehicle returns near the surface in an upright pose.
+        if now < skillDisabledUntil or now < wheelieUntil or not upright or airborne then
             align.Enabled = false
-            return
-        end
-        -- Only stabilize while at least three wheels are on the bowl. This
-        -- preserves jumps, wheelies and airborne recovery instead of fighting
-        -- the vehicle's intended motion.
-        if now >= nextGroundCheck then
-            nextGroundCheck = now + 0.08
-            local wheelFolder = model:FindFirstChild("Wheels")
-            local grounded = 0
-            if bowl and wheelFolder then
-                for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
-                    local wheel = wheelFolder:FindFirstChild(wheelName)
-                    if wheel then
-                        local hit = workspace:Raycast(
-                            wheel.Position + Vector3.new(0, 1.0, 0),
-                            Vector3.new(0, -(wheel.Size.Y * 0.5 + 2.5), 0),
-                            groundParams
-                        )
-                        if hit then grounded += 1 end
-                    end
-                end
-            end
-            hasGroundContact = grounded >= 3
-        end
-        if not hasGroundContact then
-            align.Enabled = false
-            return
-        end
-        -- Let deliberate rollovers happen; only stabilize a vehicle while it
-        -- is still broadly upright. Once recovered, slope alignment resumes.
-        if driveSeat.CFrame.UpVector:Dot(normal) < 0.2 then
-            align.Enabled = false
+            support.Enabled = false
+            support.Force = Vector3.zero
             return
         end
 
         align.Enabled = true
+        support.Enabled = true
+
         local forward = driveSeat.CFrame.LookVector
         forward = forward - normal * forward:Dot(normal)
-        if forward.Magnitude < 0.01 then return end
-        align.CFrame = CFrame.lookAt(position, position + forward.Unit, normal)
+        if forward.Magnitude > 0.01 then
+            align.CFrame = CFrame.lookAt(position, position + forward.Unit, normal)
+        end
+
+        local mass = driveSeat.AssemblyMass
+        local correction = math.clamp(
+            heightError * 14 - verticalSpeed * 7,
+            -workspace.Gravity,
+            workspace.Gravity * 1.5
+        )
+        support.Force = Vector3.new(0, mass * correction, 0)
     end)
 
     model.Destroying:Connect(function()
