@@ -710,6 +710,12 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("PELVIS_TARGET_RESPONSE", active)
 
 
+    def test_active_ragdoll_ground_probes_include_bowl_ramps_and_centre_deck(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn('local bowl = arena and arena:FindFirstChild("BowlSurface")', active)
+        self.assertIn('table.insert(groundTargets, bowl)', active)
+        self.assertIn('params.FilterDescendantsInstances = groundTargets', active)
+
 if __name__ == "__main__":
     unittest.main()
     def test_active_gait_recovers_stalled_foot_plants_and_jump_recovery_constants_are_in_scope(self):
