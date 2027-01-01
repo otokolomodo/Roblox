@@ -1,14 +1,11 @@
 -- Unsandboxed server-side Roblox Engine regression runner.
--- Results are written to sandbox-readable StringValues for Open Cloud tasks.
+-- Tests execute sequentially to keep physics load isolated and predictable.
 local ServerScriptService = game:GetService("ServerScriptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
 local gaitResult = ReplicatedStorage:WaitForChild("MadWheelGaitResult")
 local weaponResult = ReplicatedStorage:WaitForChild("MadWheelWeaponResult")
-gaitResult.Value = "RUNNING"
-weaponResult.Value = "RUNNING"
-print("[PHYSICS TEST] Result channels acquired; server runner active.")
 
 local function ensureTestArena()
     local arena = Workspace:FindFirstChild("GeneratedArena")
@@ -37,27 +34,26 @@ task.spawn(function()
     task.wait(3)
     ensureTestArena()
     for _, entry in ipairs(tests) do
-        task.spawn(function()
-            entry.output.Value = "RUNNING"
-            print("[MADWHEEL ENGINE TEST START] " .. entry.name)
-            local module = modules:WaitForChild(entry.moduleName)
-            local loadOk, runTest = pcall(require, module)
-            if not loadOk then
-                entry.output.Value = "FAIL|module load: " .. tostring(runTest)
-                warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. " module load: " .. tostring(runTest))
-                return
-            end
-            local testOk, result = pcall(runTest)
-            if testOk and type(result) == "table" and result.passed == true then
-                local detail = tostring(result.moveDistance or result.swordMass or "ok")
-                entry.output.Value = "PASS|" .. detail
-                print("[MADWHEEL ENGINE TEST PASS] " .. entry.name .. " " .. detail)
-            else
-                entry.output.Value = "FAIL|" .. tostring(result)
-                warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. ": " .. tostring(result))
-            end
-        end)
+        entry.output.Value = "RUNNING"
+        print("[MADWHEEL ENGINE TEST START] " .. entry.name)
+        local module = modules:WaitForChild(entry.moduleName)
+        local loadOk, runTest = pcall(require, module)
+        if not loadOk then
+            entry.output.Value = "FAIL|module load: " .. tostring(runTest)
+            warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. " module load: " .. tostring(runTest))
+            continue
+        end
+        local testOk, result = pcall(runTest)
+        if testOk and type(result) == "table" and result.passed == true then
+            local detail = tostring(result.moveDistance or result.swordMass or "ok")
+            entry.output.Value = "PASS|" .. detail
+            print("[MADWHEEL ENGINE TEST PASS] " .. entry.name .. " " .. detail)
+        else
+            entry.output.Value = "FAIL|" .. tostring(result)
+            warn("[MADWHEEL ENGINE TEST FAIL] " .. entry.name .. ": " .. tostring(result))
+        end
     end
+    print("[MADWHEEL ENGINE TEST SUITE FINISHED]")
 end)
 
 print("[PHYSICS TEST] Unsandboxed server regression suite scheduled.")
