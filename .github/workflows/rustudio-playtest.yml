@@ -78,6 +78,7 @@ jobs:
             --headless --play-only --from-play \
             --window 1280x720 \
             --shots 2,4,7,10,13,15 \
+            --click 106,674@1.2 \
             --key W@3:2 --key A@6:2 --key S@9:2 --key D@12:2 \
             --luau server tests/luau/rustudio_visual_probe.server.lua@0.5 \
             --luau server tests/luau/rustudio_visual_probe.server.lua@4 \
