@@ -91,12 +91,29 @@ local function configureCharacter(character)
     local animate = character:FindFirstChild("Animate")
     if animate and animate:IsA("LocalScript") then animate.Disabled = true end
     hideDeathScreen()
-    local camera = Workspace.CurrentCamera
-    if camera then
-        -- Follow the stable root/controller proxy, not the floppy torso.
+
+    local function refreshCameraSubject()
+        local camera = Workspace.CurrentCamera
+        if not camera then return end
         camera.CameraType = Enum.CameraType.Custom
+        local mode = character:GetAttribute("MadWheelRagdollMode")
+        if mode == "passive" then
+            local vehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
+            local seat = vehicle and vehicle:FindFirstChild("DriveSeat")
+            if seat and seat:IsA("VehicleSeat") then
+                -- Track the actual vehicle chassis while mounted. The Humanoid
+                -- camera can lag behind a seat-welded passive ragdoll.
+                camera.CameraSubject = seat
+                return
+            end
+        end
         camera.CameraSubject = humanoid
     end
+
+    refreshCameraSubject()
+    character:GetAttributeChangedSignal("MadWheelRagdollMode"):Connect(refreshCameraSubject)
+    character:GetAttributeChangedSignal("MadWheelSpawnReady"):Connect(refreshCameraSubject)
+    humanoid:GetPropertyChangedSignal("SeatPart"):Connect(refreshCameraSubject)
 end
 
 player.CharacterAdded:Connect(configureCharacter)
