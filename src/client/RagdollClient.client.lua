@@ -91,7 +91,7 @@ local function configureCharacter(character)
     if camera then
         -- Follow the stable root/controller proxy, not the floppy torso.
         camera.CameraType = Enum.CameraType.Custom
-        camera.CameraSubject = character:FindFirstChild("HumanoidRootPart") or humanoid
+        camera.CameraSubject = humanoid
     end
 end
 
@@ -177,12 +177,6 @@ end
 RunService.RenderStepped:Connect(function(dt)
     local character = player.Character
     if character and character:GetAttribute("MadWheelRagdollMode") == "active" then
-        local controller = character:FindFirstChild("MW_HalfSwordPelvisController")
-        local camera = Workspace.CurrentCamera
-        if controller and camera and camera.CameraSubject ~= controller then
-            camera.CameraType = Enum.CameraType.Custom
-            camera.CameraSubject = controller
-        end
     end
     elapsed += dt
     if elapsed < SEND_INTERVAL then return end
