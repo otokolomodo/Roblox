@@ -180,8 +180,13 @@ local function spawnRagdoll(player, character)
 
         local selectedVehicle = player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle
         local vehicleConfig = VehicleDefinitions.get(selectedVehicle)
+        local characterSpawnCFrame = spawnCFrames[(player.UserId % #spawnCFrames) + 1]
+        -- Raycer wheel centres are positioned relative to the seat; place the
+        -- seat at its tuned suspension height so all four tyres meet the bowl.
+        local vehicleSpawnCFrame = characterSpawnCFrame
+            + Vector3.new(0, vehicleConfig.SeatOffsetY - SPAWN_HEIGHT, 0)
         local vehicleOk, vehicle, driveSeat = pcall(function()
-            return VehicleFactory.create(player, spawnCFrames[(player.UserId % #spawnCFrames) + 1], vehicleConfig, false)
+            return VehicleFactory.create(player, vehicleSpawnCFrame, vehicleConfig, false)
         end)
         if vehicleOk and vehicle and driveSeat then
             activeVehicles[player] = {model = vehicle, config = vehicleConfig}
