@@ -196,7 +196,7 @@ local function updateFootSteps(state, now)
             foot.planted = true
             if foot.landingPending then
                 foot.landingPending = false
-                if state.direction.Magnitude > 0.08 then
+                if state.direction.Magnitude > 0.035 then
                     local root = state.controller.capsule
                     local velocity = Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z)
                     local velocityAlongInput = velocity:Dot(state.direction.Unit)
@@ -240,7 +240,7 @@ local function updatePelvisTetherTarget(state)
     local rightFoot = state.feet[2] and state.feet[2].part
     if not leftFoot or not rightFoot then return end
 
-    local travel = state.direction.Magnitude > 0.08 and state.direction.Unit
+    local travel = state.direction.Magnitude > 0.035 and state.direction.Unit
         or state.facing
     if travel.Magnitude < 0.01 then return end
 
@@ -645,7 +645,7 @@ function ActiveRagdollController.SetMoveDirection(character, direction)
     local state = activeStates[character]
     if not state or typeof(direction) ~= "Vector3" then return false end
     local flat = Vector3.new(direction.X, 0, direction.Z)
-    if state.direction.Magnitude <= 0.035 and flat.Magnitude > 0.08 then
+    if state.direction.Magnitude <= 0.035 and flat.Magnitude > 0.035 then
         -- Measure the 45-degree envelope over active gait, after the initial
         -- spawn-to-upright settling phase has already been verified.
         state.maxTorsoSwayDegrees = 0
