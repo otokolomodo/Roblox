@@ -216,7 +216,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("STEP_LIFT = 0.45", active)
         self.assertIn("STEP_IMPULSE_SPEED = 6.5", active)
         self.assertIn("local facing = state.facing", active)
-        self.assertIn("local direction = right * move.X - forward * move.Z", client)
+        self.assertIn("local direction = Vector3.new(move.X, 0, -move.Z)", client)
+        self.assertNotIn("local direction = right * move.X - forward * move.Z", client)
         self.assertIn("SEND_INTERVAL = 0.033", client)
         self.assertIn("local INPUT_DEADZONE = 0.035", client)
 
