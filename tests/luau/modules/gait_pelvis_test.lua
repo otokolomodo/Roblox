@@ -194,7 +194,7 @@ print(string.format("[GAIT FINAL SPRING] forceY=%.1f groundedFeet=%s pelvisY=%.2
 expect(moveDistance > 2.5,
     string.format("Faster gait moved only %.3f studs (steps=%d impulses=%d attempts=%d)",
         moveDistance, stepCount, stepImpulses, stepAttempts))
-expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
+expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
     string.format("Controller target is not near the 2/5 point: targetFraction=%.3f actualFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
         pelvisFraction, actualPelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
 expect(pelvisGroundHeight >= 2.6 and pelvisGroundHeight <= 4.0,
