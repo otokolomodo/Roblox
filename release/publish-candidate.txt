@@ -1,4 +1,4 @@
 Publish current MadWheel candidate for private Roblox Android testing.
-Source commit: 97ffe02477d189b8649dccc2a8b7ee216ae2ed50.
-Build and structural validation passed. Focused Roblox Engine weapon-mass test is not yet verified because the Roblox runtime task timed out; this publish is explicitly requested by the user for in-game testing.
-This is an experimental test build, not a claim of completed Half Sword parity or finished vehicles.
+Source commit: 2f71c199140d740165ebbf72966630ed3a292d34.
+Build and structural validation passed. Roblox Engine active-ragdoll gait/pelvis and weapon-mass tests passed.
+This publish is explicitly requested by the user for private in-game testing. This is an experimental test build, not a claim of completed vehicles or finished Half Sword parity.
