@@ -1,7 +1,15 @@
 local function runWeaponMassTest()
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local resultChannel = ReplicatedStorage:FindFirstChild("MadWheelWeaponResult")
+local function reportStage(stage)
+    if resultChannel then resultChannel.Value = "RUNNING|" .. stage end
+end
+reportStage("enter weapon test")
 local ServerScriptService = game:GetService("ServerScriptService")
 local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
+reportStage("require CombatController")
 local CombatController = require(serverFolder:WaitForChild("CombatController"))
+reportStage("CombatController loaded")
 
 local testOwner = {
     UserId = 0,
@@ -27,7 +35,9 @@ rig.PrimaryPart = root
 rig.Parent = workspace
 
 local function equip(name)
+    reportStage("equip " .. name)
     CombatController.Equip(testOwner, rig, name)
+    reportStage("equipped " .. name)
     local folder = rig:FindFirstChild("MadWheelWeapons")
     assert(folder, "Weapon folder missing for " .. name)
     local mass, parts = 0, 0
@@ -51,6 +61,7 @@ local ok, result = pcall(function()
     assert(staffMass > swordMass, "Staff mass is not greater than DualSwords")
     assert(staffFolder:FindFirstChild("MW_StaffLeftGripJoint"),
         "Staff second hand BallSocketConstraint is missing")
+    reportStage("re-equip Staff")
     equip("Staff")
     local leftHand = rig:FindFirstChild("LeftHand")
     local gripCount = 0
