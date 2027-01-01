@@ -1,11 +1,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local resultChannel = ReplicatedStorage:WaitForChild("MadWheelGaitResult")
-local deadline = os.time() + 90
-local result = resultChannel.Value
-while result == "WAITING" or result == "RUNNING" do
-    assert(os.time() < deadline, "Timed out waiting for Roblox Engine gait result")
-    task.wait(0.25)
-    result = resultChannel.Value
+local resultChannel = ReplicatedStorage:FindFirstChild("MadWheelGaitResult")
+assert(resultChannel and resultChannel:IsA("StringValue"), "Gait result channel is missing")
+for attempt = 1, 180 do
+    local result = resultChannel.Value
+    if string.sub(result, 1, 5) == "PASS|" then
+        print("[GAIT PELVIS TEST PASS] " .. result)
+        return true
+    elseif string.sub(result, 1, 5) == "FAIL|" then
+        error("Gait engine test failed: " .. result)
+    end
+    if attempt % 20 == 0 then
+        print("[GAIT PELVIS TEST WAIT] " .. result)
+    end
+    task.wait(0.5)
 end
-assert(string.sub(result, 1, 5) == "PASS|", "Gait engine test failed: " .. tostring(result))
-print("[GAIT PELVIS TEST PASS] " .. tostring(result))
+error("Timed out waiting for server-side gait/pelvis regression result")
