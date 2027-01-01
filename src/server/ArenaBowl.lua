@@ -52,10 +52,11 @@ function ArenaBowl.Create(parent)
             wedge.Color = Color3.fromRGB(62 + ring, 66 + ring, 75 + ring)
             wedge.TopSurface = Enum.SurfaceType.Smooth
             wedge.BottomSurface = Enum.SurfaceType.Smooth
-            -- WedgePart rises toward local +Z; point local +Z radially outward.
+            -- Keep the wedge's local +Z edge at the outer, higher radius.
+            -- The extra 180-degree roll inverted its vertical face and caused
+            -- raycasts to hit the wrong side of the ramp.
             local position = Vector3.new(midpoint.X, (y0 + y1) * 0.5 - SURFACE_THICKNESS * 0.5, midpoint.Z)
             wedge.CFrame = CFrame.lookAt(position, position - radial)
-                * CFrame.Angles(0, 0, math.pi)
             wedge.Parent = folder
         end
     end
