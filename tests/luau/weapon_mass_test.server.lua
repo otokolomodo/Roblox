@@ -1,5 +1,5 @@
-local ServerScriptService = game:GetService("ServerScriptService")
-local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local modules = ReplicatedStorage:WaitForChild("MadWheelTestModules")
 local runTest = require(modules:WaitForChild("weapon_mass_test"))
 local result = runTest()
 assert(type(result) == "table" and result.passed == true, "Weapon mass engine test failed")
