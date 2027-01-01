@@ -75,6 +75,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('local function attachBowlSurfaceAlignment(model, driveSeat, config)', factory)
         self.assertNotIn('align.ApplyAtCenterOfMass', factory)
         self.assertIn('support.ApplyAtCenterOfMass = true', factory)
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        self.assertIn('wheel.rest = frame:PointToObjectSpace(wheel.motor.C0.Position)', raycer)
         self.assertIn('ArenaBowl.SurfaceNormalAt(position.X, position.Z)', factory)
         self.assertIn('local upright = driveSeat.CFrame.UpVector:Dot(normal) >= 0.2', factory)
         self.assertIn('BowlSurfaceSupport', factory)
