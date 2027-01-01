@@ -1,24 +1,25 @@
--- Unsandboxed server-side Roblox Engine regression runner.
--- Open Cloud task scripts are sandboxed and cannot require production modules.
--- Run the actual tests here, in the same unsandboxed server context as production.
+-- Unsandboxed server bridge. Sandbox Open Cloud tasks call this function;
+-- all production module requires and physical assertions execute here.
 local ServerScriptService = game:GetService("ServerScriptService")
 local modules = ServerScriptService:WaitForChild("MadWheelTestModules")
 local tests = {
-    {"gait", require(modules:WaitForChild("gait_pelvis_test"))},
-    {"weapon", require(modules:WaitForChild("weapon_mass_test"))},
+    gait = require(modules:WaitForChild("gait_pelvis_test")),
+    weapon = require(modules:WaitForChild("weapon_mass_test")),
 }
+local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke")
 
-task.spawn(function()
-    task.wait(3) -- allow the production arena and server modules to initialize
-    for _, entry in ipairs(tests) do
-        local name, test = entry[1], entry[2]
-        local ok, result = pcall(test)
-        if ok and type(result) == "table" and result.passed == true then
-            print("[MADWHEEL ENGINE TEST PASS] " .. name)
-        else
-            warn("[MADWHEEL ENGINE TEST FAIL] " .. name .. ": " .. tostring(result))
-        end
+bridge.OnInvoke = function(testName)
+    local test = tests[testName]
+    assert(test, "Unknown MadWheel engine test: " .. tostring(testName))
+    local ok, result = pcall(test)
+    if not ok then
+        error("[MADWHEEL ENGINE TEST FAIL] " .. tostring(testName) .. ": " .. tostring(result))
     end
-    print("[MADWHEEL ENGINE TEST SUITE FINISHED]")
-end)
-print("[PHYSICS TEST] Unsandboxed server-side test suite scheduled.")
+    assert(type(result) == "table" and result.passed == true,
+        "[MADWHEEL ENGINE TEST FAIL] " .. tostring(testName) .. " did not return passed=true")
+    print("[MADWHEEL ENGINE TEST PASS] " .. tostring(testName))
+    return result
+end
+
+bridge:SetAttribute("MadWheelBridgeReady", true)
+print("[PHYSICS TEST] Unsandboxed BindableFunction bridge ready.")
