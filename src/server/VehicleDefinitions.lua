@@ -10,7 +10,7 @@ local VehicleDefinitions = {
     },
     TrashCan = {
         WheelRadius = 1.2, WheelWidth = 0.62,
-        DisplayName = "Trash Can",
+        DisplayName = "Dumpster",
         Mass = 240,
         Durability = 260, BodyColor = Color3.fromRGB(105, 112, 120),
         CanJump = false, Skill = nil,
