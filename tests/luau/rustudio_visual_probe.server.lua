@@ -70,13 +70,17 @@ driverRig.Name = "MadWheelMountProbe"
 driverRig.Parent = Workspace
 driverRig:PivotTo(vehicle:GetPivot() + Vector3.new(0, 2.5, 0))
 local driverHumanoid = driverRig:FindFirstChildOfClass("Humanoid")
-assert(driverHumanoid and RagdollController.EnableRagdoll(driverRig),
-    "[MOUNT TEST FAIL] Could not convert driver into a physical ragdoll")
+assert(driverHumanoid, "[MOUNT TEST FAIL] Driver Humanoid is missing")
 driveSeat:Sit(driverHumanoid)
 task.wait(0.35)
 assert(driveSeat.Occupant == driverHumanoid,
-    "[MOUNT TEST FAIL] Raycer seat did not attach the ragdoll driver")
-print("[MOUNT TEST PASS] VehicleSeat attached the ragdoll driver")
+    "[MOUNT TEST FAIL] VehicleSeat could not attach an intact driver")
+assert(RagdollController.EnableRagdoll(driverRig),
+    "[MOUNT TEST FAIL] Could not convert the seated driver into a physical ragdoll")
+task.wait(0.35)
+assert(driveSeat.Occupant == driverHumanoid,
+    "[MOUNT TEST FAIL] Ragdoll activation released the driver from the seat")
+print("[MOUNT TEST PASS] Driver seats first, then stays attached through ragdoll activation")
 driverRig:Destroy()
 vehicle:Destroy()
 
