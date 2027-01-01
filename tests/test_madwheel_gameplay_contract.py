@@ -567,5 +567,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('requestPlay.OnServerEvent:Connect', server)
         self.assertIn('CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")', server)
 
+    def test_melee_weapons_physically_collide_with_all_bodies_without_self_damage(self):
+        combat = (SERVER / "CombatController.lua").read_text()
+        self.assertIn("weapon.CanCollide = true", combat)
+        self.assertIn("weapon.CanTouch = true", combat)
+        self.assertIn("target == ownerCharacter", combat)
+        self.assertIn("DamageController.DamageHumanoid(targetHumanoid, damage)", combat)
+        self.assertIn("DamageController.DamageVehicle(target, damage)", combat)
+        self.assertNotIn("weapon.CanCollide = false", combat)
+
+
 if __name__ == "__main__":
     unittest.main()
