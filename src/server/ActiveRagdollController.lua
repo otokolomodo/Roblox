@@ -162,7 +162,7 @@ local function recoverFootPlantAfterJump(state, now)
             end
         end
     end
-    local controllerGrounded = isGrounded(state.character, state.controller.capsule)
+    local controllerGrounded = findGround(state.character, state.controller.capsule.Position) ~= nil
     local recoveryExpired = now - (state.jumpRecoveryStartedAt or now) >= JUMP_RECOVERY_TIMEOUT
     if recovered < #state.feet and controllerGrounded and recoveryExpired then
         -- Recover both feet to the traced floor after a missed/uneven landing;
