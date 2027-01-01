@@ -502,15 +502,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn("leftWeld.Part1 = staff", combat)
 
 
-    def test_raycer_folder_requires_its_init_and_sibling_default_config_modules(self):
+    def test_raycer_rojo_directory_module_is_required_directly(self):
         raycer_module = (ROOT / "src" / "shared" / "Raycer" / "init.lua").read_text()
         vehicle_factory = (SERVER / "VehicleFactory.lua").read_text()
         client_bootstrap = (CLIENT / "RaycerBootstrap.client.lua").read_text()
         self.assertIn('require(script.Parent:WaitForChild("DefaultConfig"))', raycer_module)
         self.assertIn('WaitForChild("Raycer")', vehicle_factory)
-        self.assertIn('require(raycerFolder:WaitForChild("init"))', vehicle_factory)
+        self.assertIn('require(raycerModule)', vehicle_factory)
         self.assertIn('WaitForChild("Raycer")', client_bootstrap)
-        self.assertIn('require(raycerFolder:WaitForChild("init"))', client_bootstrap)
+        self.assertIn('require(raycerModule)', client_bootstrap)
         self.assertTrue((ROOT / "src" / "shared" / "Raycer" / "DefaultConfig.lua").exists())
         self.assertFalse((ROOT / "src" / "shared" / "Raycer.lua").exists(),
                          "A same-named file and folder collide in the Rojo tree")
