@@ -67,6 +67,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('local wheelGroundParams = RaycastParams.new()', factory)
         self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
         self.assertIn('ground.Position.Y + wheelRadius', factory)
+        self.assertIn('visualRoot.CFrame = driveSeat.CFrame * CFrame.new(0, -config.SeatOffsetY, 0)', factory)
+        self.assertIn('targetSize.Y * 0.5', factory)
         self.assertIn('driveSeat:Sit(humanoid)', source)
         self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character)'))
         self.assertIn('vehicle.Destroying:Connect', source)
