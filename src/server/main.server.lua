@@ -190,6 +190,10 @@ local function spawnRagdoll(player, character)
         end)
         if vehicleOk and vehicle and driveSeat then
             activeVehicles[player] = {model = vehicle, config = vehicleConfig}
+            vehicle.Destroying:Connect(function()
+                local current = activeVehicles[player]
+                if current and current.model == vehicle then activeVehicles[player] = nil end
+            end)
             DamageController.BindVehicle(vehicle)
             player:SetAttribute("VehicleDestroyed", false)
             player:SetAttribute("VehicleDurability", vehicleConfig.Durability)
