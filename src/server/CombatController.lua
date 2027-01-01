@@ -16,9 +16,9 @@ local WeaponNames = {
 -- Density is applied to real BaseParts. Geometry then determines each weapon's
 -- assembly mass and inertia; these are not cosmetic loadout statistics.
 local WEAPON_MASS_DENSITY = {
-    DualSwords = 1.2,
-    DualAxes = 3.8,
-    Staff = 2.8,
+    DualSwords = 1.8,
+    DualAxes = 5.0,
+    Staff = 3.8,
 }
 
 local function getHand(character, right)
