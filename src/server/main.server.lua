@@ -10,7 +10,6 @@ local ARENA_THICKNESS = 4
 local SPAWN_RADIUS = 28
 local SPAWN_COUNT = 8
 local SPAWN_HEIGHT = 4.0
-local RESPAWN_DELAY = 4
 
 Players.CharacterAutoLoads = false
 local RagdollController = require(script.Parent:WaitForChild("RagdollController"))
@@ -29,6 +28,7 @@ local function ensureInstance(className, name)
 end
 
 local requestPlay = ensureInstance("RemoteEvent", "RequestPlay")
+local deathActionEvent = ensureInstance("RemoteEvent", "MadWheelDeathAction")
 ensureInstance("BindableEvent", "OpenMadWheelPage")
 ensureInstance("BindableEvent", "CloseMadWheelPage")
 LoadoutController.Init()
@@ -175,12 +175,8 @@ local function spawnRagdoll(player, character)
 
     humanoid.Died:Connect(function()
         ActiveRagdollController.Stop(character)
-        task.delay(RESPAWN_DELAY, function()
-            if player.Parent == Players and player.Character == character then
-                character:Destroy()
-                task.spawn(loadAvatarRagdollCharacter, player)
-            end
-        end)
+        character:SetAttribute("MadWheelDeathHandled", true)
+        deathActionEvent:FireClient(player, "died")
     end)
 end
 
@@ -255,9 +251,34 @@ requestPlay.OnServerEvent:Connect(function(player)
     task.spawn(spawnRagdoll, player, character)
 end)
 
+local deathActionPending = {}
+deathActionEvent.OnServerEvent:Connect(function(player, action)
+    if action ~= "respawn" and action ~= "lobby" then return end
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not character or not humanoid or humanoid.Health > 0
+        or character:GetAttribute("MadWheelDeathHandled") ~= true
+        or deathActionPending[player] then
+        return
+    end
+
+    deathActionPending[player] = true
+    player:SetAttribute("InLobby", action == "lobby")
+    if character then
+        character:Destroy()
+    end
+    if player.Parent == Players then
+        task.spawn(loadAvatarRagdollCharacter, player)
+    end
+    task.delay(8, function()
+        deathActionPending[player] = nil
+    end)
+end)
+
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
     jumpTimes[player] = nil
+    deathActionPending[player] = nil
     if player.Character then ActiveRagdollController.Stop(player.Character) end
 end)
 for _, player in ipairs(Players:GetPlayers()) do onPlayerAdded(player) end
