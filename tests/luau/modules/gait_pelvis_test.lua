@@ -172,6 +172,17 @@ expect(maxFootSpan > 0.6,
 expect(pelvisTargetError < 0.6,
     string.format("Physical pelvis is lagging too far from the controller target: error=%.3f", pelvisTargetError))
 
+-- Camera-relative strafe must translate without rotating the character to face travel.
+local headingBeforeStrafe = controller.CFrame.LookVector
+expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.new(0, 0, 1)) == true,
+    "Controller rejected lateral movement")
+task.wait(0.3)
+local headingAfterStrafe = controller.CFrame.LookVector
+local headingPreservation = headingBeforeStrafe:Dot(headingAfterStrafe)
+print(string.format("[GAIT STRAFE TEST] headingDot=%.4f", headingPreservation))
+expect(headingPreservation > 0.995,
+    string.format("Sideways movement rotated the character instead of strafing: headingDot=%.4f",
+        headingPreservation))
 expect(ActiveRagdollController.SetMoveDirection(rig, Vector3.zero) == true,
     "Controller rejected neutral input")
 task.wait(0.6)
