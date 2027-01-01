@@ -50,10 +50,13 @@ wheelParams.FilterDescendantsInstances = {bowl}
 wheelParams.RespectCanCollide = true
 for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
     local wheel = wheels:FindFirstChild(wheelName)
-    local ground = Workspace:Raycast(wheel.Position + Vector3.new(0, 0.45, 0),
-        Vector3.new(0, -2, 0), wheelParams)
+    local ground = Workspace:Raycast(wheel.Position + Vector3.new(0, 5, 0),
+        Vector3.new(0, -10, 0), wheelParams)
     assert(ground and ground.Instance:IsDescendantOf(bowl),
-        "[VEHICLE TEST FAIL] Wheel " .. wheelName .. " cannot reach the bowl surface")
+        string.format("[VEHICLE TEST FAIL] Wheel %s cannot reach bowl: wheelY=%.2f", wheelName, wheel.Position.Y))
+    assert(math.abs((wheel.Position.Y - ground.Position.Y) - wheel.Size.Y * 0.5) < 0.55,
+        string.format("[VEHICLE TEST FAIL] Wheel %s is not seated on ramp: wheelY=%.2f groundY=%.2f radius=%.2f",
+            wheelName, wheel.Position.Y, ground.Position.Y, wheel.Size.Y * 0.5))
 end
 print("[VEHICLE TEST PASS] Dumpster chassis, four grounded wheels, collision hull and Raycer tag verified")
 
