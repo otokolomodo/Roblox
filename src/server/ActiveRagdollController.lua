@@ -264,7 +264,7 @@ local function updatePelvisTetherTarget(state)
         frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(spanTarget.X, capsule.Position.Y, spanTarget.Z)
-    state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)
+    state.controller.targetPart.Position = targetWorld
 end
 
 local function createSoftBodyStabilizer(part, name)
@@ -317,12 +317,28 @@ local function createPelvisController(character, pelvis)
     capsule.CFrame = CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)
     capsule.Parent = character
 
-    local controllerAttachment = makeAttachment(capsule, "MW_ControllerAttachment")
+    -- Keep the pelvis target on its own unrotated anchored part. Parenting the
+    -- target attachment to the turning controller capsule rotates its local
+    -- offset and shifts the world-space 2/5 point during heading changes.
+    local targetPart = Instance.new("Part")
+    targetPart.Name = "MW_PelvisTarget"
+    targetPart.Size = Vector3.new(0.2, 0.2, 0.2)
+    targetPart.Transparency = 1
+    targetPart.Anchored = true
+    targetPart.CanCollide = false
+    targetPart.CanTouch = false
+    targetPart.CanQuery = false
+    targetPart.Massless = true
+    targetPart.CFrame = CFrame.new(controllerPosition)
+    targetPart.Parent = character
+
+    local controllerAttachment = makeAttachment(targetPart, "MW_ControllerAttachment")
+    local headingAttachment = makeAttachment(capsule, "MW_ControllerHeadingAttachment")
     local pelvisAttachment = makeAttachment(pelvis, "MW_PelvisTetherAttachment")
 
     local noCollision = {}
     for _, part in ipairs(character:GetDescendants()) do
-        if part:IsA("BasePart") and part ~= capsule then
+        if part:IsA("BasePart") and part ~= capsule and part ~= targetPart then
             local pair = Instance.new("NoCollisionConstraint")
             pair.Name = "MW_ControllerNoCollision"
             pair.Part0 = capsule
@@ -366,7 +382,7 @@ local function createPelvisController(character, pelvis)
     local heading = Instance.new("AlignOrientation")
     heading.Name = "MW_ControllerHeading"
     heading.Mode = Enum.OrientationAlignmentMode.OneAttachment
-    heading.Attachment0 = controllerAttachment
+    heading.Attachment0 = headingAttachment
     heading.RigidityEnabled = false
     heading.Responsiveness = 12
     heading.MaxTorque = 90000
@@ -377,7 +393,9 @@ local function createPelvisController(character, pelvis)
 
     return {
         capsule = capsule,
+        targetPart = targetPart,
         attachment = controllerAttachment,
+        headingAttachment = headingAttachment,
         tether = tether,
         heightSpring = heightSpring,
         orientation = orientation,
@@ -721,6 +739,8 @@ function ActiveRagdollController.Stop(character, nextMode)
             if controller.tether then controller.tether:Destroy() end
             if controller.heightSpring then controller.heightSpring:Destroy() end
             if controller.attachment then controller.attachment:Destroy() end
+            if controller.headingAttachment then controller.headingAttachment:Destroy() end
+            if controller.targetPart then controller.targetPart:Destroy() end
             for _, pair in ipairs(controller.noCollision or {}) do
                 if pair.Parent then pair:Destroy() end
             end
