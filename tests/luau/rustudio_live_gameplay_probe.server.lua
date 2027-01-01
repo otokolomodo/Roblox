@@ -20,6 +20,10 @@ assert(character:GetAttribute("MadWheelRagdoll") == true,
     "[LIVE GAMEPLAY FAIL] Mounted player is not a physical ragdoll")
 assert(character:GetAttribute("MadWheelSpawnReady") == true,
     "[LIVE GAMEPLAY FAIL] Spawn readiness was set before gameplay initialization")
+local body = vehicle:FindFirstChild("Body")
+local mowerDeck = body and body:FindFirstChild("MowerDeck")
+assert(mowerDeck and mowerDeck.Position.Y < seat.Position.Y,
+    "[LIVE GAMEPLAY FAIL] Lawnmower deck is not below the driver seat on the ground plane")
 
 local arena = Workspace:FindFirstChild("GeneratedArena")
 local bowl = arena and arena:FindFirstChild("BowlSurface")
