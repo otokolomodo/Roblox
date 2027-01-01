@@ -98,8 +98,12 @@ end
 
 local function isFootGrounded(character, foot)
     local params = makeGroundParams(character)
-    local soleOrigin = foot.Position - Vector3.new(0, 0.1, 0)
-    return workspace:Raycast(soleOrigin, Vector3.new(0, -1.15, 0), params) ~= nil
+    -- Start above the foot, not inside the floor: the planted target can be
+    -- within a few hundredths of a stud of the surface, where an origin below
+    -- the sole can begin inside the collision part and miss the ground ray.
+    local rayOrigin = foot.Position + Vector3.new(0, foot.Size.Y * 0.5 + 0.12, 0)
+    local rayLength = foot.Size.Y + 0.6
+    return workspace:Raycast(rayOrigin, Vector3.new(0, -rayLength, 0), params) ~= nil
 end
 
 local function beginFootStep(state, footState, now)
@@ -118,7 +122,7 @@ local function beginFootStep(state, footState, now)
         return false
     end
     footState.start = start
-    footState.finish = hit.Position + Vector3.new(0, math.max(0.04, footState.part.Size.Y * 0.5 - 0.10), 0)
+    footState.finish = hit.Position + Vector3.new(0, math.max(0.04, footState.part.Size.Y * 0.5 + 0.02), 0)
     footState.groundName = hit.Instance.Name
     footState.groundY = hit.Position.Y
     footState.started = now
@@ -139,7 +143,7 @@ local function recoverFootPlantAfterJump(state, now)
     for _, foot in ipairs(state.feet) do
         local hit = findGround(state.character, foot.part.Position)
         if hit then
-            local targetY = hit.Position.Y + foot.part.Size.Y * 0.5 - 0.02
+            local targetY = hit.Position.Y + foot.part.Size.Y * 0.5 + 0.02
             local clearance = foot.part.Position.Y - targetY
             local verticalSpeed = math.abs(foot.part.AssemblyLinearVelocity.Y)
             if clearance >= -0.12 and clearance <= 0.38 and verticalSpeed <= 6 then
