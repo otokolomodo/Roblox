@@ -77,7 +77,11 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         loadout = (ROOT / "src/server/LoadoutController.lua").read_text()
         server = (ROOT / "src/server/main.server.lua").read_text()
         self.assertIn('function LoadoutController.Showcase(player)', loadout)
-        self.assertIn('VehicleFactory.create(player, CFrame.new(0, -1000, 0), config, true)', loadout)
+        self.assertIn('previewSpawnCFrame(player, config)', loadout)
+        self.assertIn('ArenaBowl.SurfaceHeight(radius) + config.SeatOffsetY', loadout)
+        self.assertNotIn('CFrame.new(0, -1000, 0)', loadout)
+        self.assertIn('player.CharacterAdded:Connect', loadout)
+        self.assertIn('LoadoutController.ClearShowcase(player)', server)
         self.assertIn('refreshShowcase(player, vehicleName)', loadout)
         self.assertIn('LoadoutController.Showcase(player)', server)
 
