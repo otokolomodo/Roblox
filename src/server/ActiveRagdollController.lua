@@ -510,7 +510,6 @@ function ActiveRagdollController.Start(character)
         end
         recoverFootPlantAfterJump(state, now)
         updateFootSteps(state, now)
-        updatePelvisTetherTarget(state)
         if state.direction.Magnitude <= 0.035 then
             local velocity = root.AssemblyLinearVelocity
             local brake = math.exp(-NEUTRAL_BRAKE_RESPONSE * math.min(deltaTime, 0.05))
@@ -553,6 +552,9 @@ function ActiveRagdollController.Start(character)
         local headingFrame = CFrame.lookAt(Vector3.zero, facing, Vector3.yAxis)
         controller.heading.CFrame = headingFrame
         controller.orientation.CFrame = headingFrame
+        -- Recompute the pelvis target after heading rotation so the attachment's
+        -- local offset remains aligned with the current world-space foot span.
+        updatePelvisTetherTarget(state)
         if state.torsoStabilizer and upperTorso then
             local accelerationLean = now >= state.leanStartTime
                 and -horizontalAcceleration * TORSO_ACCEL_LEAN_SCALE or Vector3.zero
