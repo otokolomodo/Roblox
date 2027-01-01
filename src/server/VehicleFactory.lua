@@ -228,8 +228,8 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
                     local wheel = wheelFolder:FindFirstChild(wheelName)
                     if wheel then
                         local hit = workspace:Raycast(
-                            wheel.Position + Vector3.new(0, 0.35, 0),
-                            Vector3.new(0, -(wheel.Size.Y * 0.5 + 0.65), 0),
+                            wheel.Position + Vector3.new(0, 1.0, 0),
+                            Vector3.new(0, -(wheel.Size.Y * 0.5 + 2.5), 0),
                             groundParams
                         )
                         if hit then grounded += 1 end
