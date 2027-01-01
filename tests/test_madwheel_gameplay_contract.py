@@ -402,6 +402,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('capsule.Size = Vector3.new(1.0, standingHeight * 2, 1.0)', active)
         self.assertIn('CFrame.lookAt(controllerPosition, controllerPosition + initialFacing.Unit, Vector3.yAxis)', active)
         self.assertIn('ground.Position + Vector3.new(0, standingHeight, 0)', active)
+        self.assertIn('local STANDING_HEIGHT_BIAS = 0.30', active)
+        self.assertIn('standingHeight += STANDING_HEIGHT_BIAS', active)
         self.assertNotIn('capsule.CFrame = pelvis.CFrame * CFrame.Angles', active)
         self.assertIn('foot.align.Enabled = true', active)
         self.assertIn('foot.planted = true', active)
