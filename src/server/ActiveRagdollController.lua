@@ -186,6 +186,7 @@ local function recoverFootPlantAfterJump(state, now)
     end
     if recovered >= #state.feet then
         state.jumpRecoveryPending = false
+        state.jumpInProgress = false
         state.jumpRecoveryStartedAt = nil
         state.controller.orientation.Enabled = true
         if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = true end
@@ -520,6 +521,9 @@ function ActiveRagdollController.Start(character)
         leanStartTime = os.clock() + 0.75,
         maxTorsoSwayDegrees = 0,
         lastGroundedAt = os.clock(),
+        jumpInProgress = false,
+        fracturedBones = {},
+        fullFloppy = false,
         previousHorizontalVelocity = Vector3.zero,
         totalMass = 0,
     }
@@ -786,6 +790,7 @@ function ActiveRagdollController.Jump(character)
     local humanoid = state.humanoid
     if not humanoid or humanoid.Health <= 0 then return false end
 
+    if state.jumpInProgress then return false end
     local now = os.clock()
     local grounded = isGrounded(character, state.controller.capsule)
     if not grounded then
@@ -808,11 +813,74 @@ function ActiveRagdollController.Jump(character)
     local controller = state.controller.capsule
     state.heightSpringDisabledUntil = now + 0.7
     state.jumpRecoveryPending = true
+    state.jumpInProgress = true
     state.jumpRecoveryStartedAt = now
     state.controller.orientation.Enabled = false
     if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = false end
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 54, 0))
+    -- A small launch torque starts a controllable physical forward/back flip.
+    local flipAxis = state.facing:Cross(Vector3.yAxis)
+    if flipAxis.Magnitude > 0.01 then
+        state.pelvis:ApplyAngularImpulse(flipAxis.Unit * state.pelvis.AssemblyMass * 2.8)
+    end
     state.lastGroundedAt = 0
+    return true
+end
+
+
+function ActiveRagdollController.SetFullFloppy(character, enabled)
+    local state = activeStates[character]
+    if not state then return false end
+    state.fullFloppy = enabled == true
+    local active = not state.fullFloppy
+    state.controller.tether.Enabled = active
+    state.controller.orientation.Enabled = active and not state.jumpRecoveryPending
+    state.controller.heading.Enabled = active
+    state.controller.heightSpring.Enabled = active
+    if state.torsoStabilizer then
+        state.torsoStabilizer.spring.Enabled = active and not state.jumpRecoveryPending
+    end
+    if state.headLook then state.headLook.align.Enabled = active end
+    for _, foot in ipairs(state.feet) do
+        foot.align.Enabled = active and (foot.planted or foot.stepping)
+    end
+    for _, leg in ipairs(state.legs) do
+        if not state.fracturedBones[leg.part.Name] then
+            leg.align.Enabled = active
+        end
+    end
+    character:SetAttribute("MadWheelDebugFullFloppy", state.fullFloppy)
+    return true
+end
+
+function ActiveRagdollController.FractureBone(character, boneName)
+    local state = activeStates[character]
+    if not state or type(boneName) ~= "string" then return false end
+    local part = character:FindFirstChild(boneName, true)
+    if not part or not part:IsA("BasePart") then return false end
+    if state.fracturedBones[boneName] then return false end
+    state.fracturedBones[boneName] = true
+    part:SetAttribute("MadWheelBoneBroken", true)
+    character:SetAttribute("MadWheelBoneBroken_" .. boneName, true)
+
+    for _, leg in ipairs(state.legs) do
+        if leg.part == part then leg.align.Enabled = false end
+    end
+    for _, foot in ipairs(state.feet) do
+        if foot.part == part then foot.align.Enabled = false end
+    end
+    if boneName == "Head" then
+        character:SetAttribute("SkullFractured", true)
+        if state.headLook then state.headLook.align.Enabled = false end
+    elseif boneName == "LowerTorso" or boneName == "UpperTorso" or boneName == "Torso" then
+        if state.torsoStabilizer and state.torsoStabilizer.part == part then
+            state.torsoStabilizer.spring.Enabled = false
+        end
+        if boneName == "LowerTorso" then
+            state.controller.tether.Enabled = false
+            state.controller.orientation.Enabled = false
+        end
+    end
     return true
 end
 
