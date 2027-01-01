@@ -9,10 +9,7 @@
         "$properties": {
           "Sandboxed": true
         }
-      }
-    },
-    "ServerScriptService": {
-      "$className": "ServerScriptService",
+      },
       "MadWheelServer": {
         "$className": "Folder",
         "$properties": {
