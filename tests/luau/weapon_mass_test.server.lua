@@ -1,11 +1,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local resultChannel = ReplicatedStorage:WaitForChild("MadWheelWeaponResult")
-local deadline = os.time() + 90
-local result = resultChannel.Value
-while result == "WAITING" or result == "RUNNING" do
-    assert(os.time() < deadline, "Timed out waiting for Roblox Engine weapon result")
-    task.wait(0.25)
-    result = resultChannel.Value
+local resultChannel = ReplicatedStorage:FindFirstChild("MadWheelWeaponResult")
+assert(resultChannel and resultChannel:IsA("StringValue"), "Weapon result channel is missing")
+for attempt = 1, 180 do
+    local result = resultChannel.Value
+    if string.sub(result, 1, 5) == "PASS|" then
+        print("[WEAPON MASS TEST PASS] " .. result)
+        return true
+    elseif string.sub(result, 1, 5) == "FAIL|" then
+        error("Weapon mass engine test failed: " .. result)
+    end
+    if attempt % 20 == 0 then
+        print("[WEAPON MASS TEST WAIT] " .. result)
+    end
+    task.wait(0.5)
 end
-assert(string.sub(result, 1, 5) == "PASS|", "Weapon mass engine test failed: " .. tostring(result))
-print("[WEAPON MASS TEST PASS] " .. tostring(result))
+error("Timed out waiting for server-side weapon mass regression result")
