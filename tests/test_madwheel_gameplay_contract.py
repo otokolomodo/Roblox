@@ -312,7 +312,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("rightFoot.Position:Dot(travel)", active)
         self.assertIn("rearFoot.Position:Lerp(", active)
         self.assertIn("frontFoot.Position, PELVIS_FOOT_SPAN_FRACTION)", active)
-        self.assertIn("state.controller.attachment.Position = capsule.CFrame:PointToObjectSpace(targetWorld)", active)
+        self.assertIn("state.controller.targetPart.Position = targetWorld", active)
         self.assertIn("updatePelvisTetherTarget(state)", active)
 
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
