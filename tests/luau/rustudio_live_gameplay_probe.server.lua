@@ -30,7 +30,10 @@ assert(seat.CFrame.UpVector:Dot(expectedNormal) > 0.97,
     "[LIVE GAMEPLAY FAIL] Vehicle chassis is not aligned to the bowl slope")
 local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
     Vector3.new(0, -16, 0), params)
-local deckBottom = mowerDeck.Position.Y - mowerDeck.Size.Y * 0.5
+local deckVerticalSize = math.abs(mowerDeck.CFrame.RightVector.Y) * mowerDeck.Size.X
+    + math.abs(mowerDeck.CFrame.UpVector.Y) * mowerDeck.Size.Y
+    + math.abs(mowerDeck.CFrame.LookVector.Y) * mowerDeck.Size.Z
+local deckBottom = mowerDeck.Position.Y - deckVerticalSize * 0.5
 local deckClearance = deckGround and (deckBottom - deckGround.Position.Y) or -math.huge
 warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
     seat.Position.Y, mowerDeck.Position.Y, deckBottom,
