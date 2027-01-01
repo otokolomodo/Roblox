@@ -74,7 +74,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MW_SoftTorsoSway", active)
         self.assertIn("TORSO_SPRING_STIFFNESS = 2600", active)
         self.assertIn("TORSO_ACCEL_LEAN_SCALE = 0.028", active)
-        self.assertIn("STEP_IMPULSE_SPEED = 5.2", active)
+        self.assertIn("STEP_IMPULSE_SPEED = 6.5", active)
         self.assertIn("TURN_RESPONSIVENESS = 12", active)
         self.assertIn("local turnAngle = math.atan2(", active)
         self.assertIn("CFrame.fromAxisAngle(Vector3.yAxis, turnStep)", active)
@@ -418,7 +418,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('foot.planted = true', active)
         self.assertIn('foot.align.Position = foot.finish', active)
         self.assertIn('STEP_LENGTH = 1.05', active)
-        self.assertIn('STEP_LIFT = 0.8', active)
+        self.assertIn('STEP_LIFT = 0.45', active)
         self.assertIn('footState.part:ApplyImpulse', active)
         self.assertNotIn('controller.drive.Force = force', active)
         self.assertNotIn('local target = state.direction * WALK_SPEED', active)
@@ -477,7 +477,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('local desiredLean = accelerationLean + neutralLean + movementLean', active)
         self.assertIn('local desiredUp = (Vector3.yAxis + desiredLean).Unit', active)
         self.assertIn('STEP_LENGTH = 1.05', active)
-        self.assertIn('STEP_LIFT = 0.8', active)
+        self.assertIn('STEP_LIFT = 0.45', active)
 
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
