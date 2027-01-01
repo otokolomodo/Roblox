@@ -1,0 +1,207 @@
+name: Test Weapon Mass in Roblox Engine
+# Run this against Roblox Engine whenever production ragdoll setup changes.
+
+on:
+  push:
+    branches: [feature/madwheel-release-candidate]
+    paths:
+      - tests/luau/physics_test_bridge.server.lua
+      - tests/luau/weapon_mass_test.server.lua
+      - src/server/CombatController.lua
+      - physics-test.project.json
+      - .github/workflows/test-weapon-mass.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: madwheel-weapon-mass-engine-test
+  cancel-in-progress: false
+
+jobs:
+  engine-physics-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+
+      - name: Run candidate structural tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Install Rojo
+        uses: notthebestdev/setup-rojo@v1
+        with:
+          version: "v7.8.1"
+
+      - name: Build physics test place
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          rojo build physics-test.project.json --output build/madwheel-active-ragdoll-test.rbxlx
+          test -s build/madwheel-active-ragdoll-test.rbxlx
+
+      - name: Save candidate as unpublished Roblox place version
+        id: save
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ROBLOX_API}" ]; then
+            echo "::error::Missing repository Actions secret ROBLOX_API"
+            exit 1
+          fi
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/universes/v1/8742343483/places/131714220255648/versions?versionType=Saved" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/xml" \
+            --data-binary "@build/madwheel-active-ragdoll-test.rbxlx")"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Unpublished Roblox save failed with HTTP $status"
+            exit 1
+          fi
+          version="$(jq -r '.versionNumber // empty' "$response_file")"
+          if [ -z "$version" ]; then
+            echo "::error::Roblox did not return a saved place version number"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Saved unpublished physics test version: $version"
+
+      - name: Provision Roblox TEAM_TEST server
+        id: server
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+          PLACE_VERSION: ${{ steps.save.outputs.version }}
+        run: |
+          set -euo pipefail
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --location \
+            --output "$response_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/json" \
+            --data '{"serverType":"TEAM_TEST"}')"
+          cat "$response_file"
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Could not provision Roblox TEAM_TEST server (HTTP $status)"
+            exit 1
+          fi
+          server_path="$(jq -r '.path // empty' "$response_file")"
+          job_id="${server_path##*/}"
+          if [ -z "$job_id" ] || [ "$job_id" = "$server_path" ]; then
+            echo "::error::Roblox did not return a GameServer job ID"
+            exit 1
+          fi
+          echo "job_id=$job_id" >> "$GITHUB_OUTPUT"
+          ready=false
+          for attempt in $(seq 1 30); do
+            status_file="$(mktemp)"
+            status_code="$(curl --silent --show-error --location \
+              --output "$status_file" --write-out "%{http_code}" \
+              "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers/${job_id}" \
+              --header "x-api-key: ${ROBLOX_API}")"
+            if [ "$status_code" -ge 200 ] && [ "$status_code" -lt 300 ]; then
+              cat "$status_file"
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != true ]; then
+            echo "::error::TEAM_TEST server did not become queryable"
+            exit 1
+          fi
+          sleep 5
+
+      - name: Execute isolated weapon mass physics test
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+          PLACE_VERSION: ${{ steps.save.outputs.version }}
+          JOB_ID: ${{ steps.server.outputs.job_id }}
+        run: |
+          set -euo pipefail
+          combined_script="$(mktemp)"
+          {
+            printf 'local function runGait()\n'
+            cat tests/luau/gait_pelvis_test.server.lua
+            printf '\nend\nlocal function runWeaponMass()\n'
+            cat tests/luau/weapon_mass_test.server.lua
+            printf '\nend\nrunWeaponMass()\nrunGait()\n'
+          } > "$combined_script"
+          task_body="$(jq -n --rawfile script "$combined_script" '{script: $script, timeoutSeconds: 120}')"
+          task_file="$(mktemp)"
+          task_status="$(curl --silent --show-error --location \
+            --output "$task_file" --write-out "%{http_code}" \
+            --request POST \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${JOB_ID}/tasks" \
+            --header "x-api-key: ${ROBLOX_API}" \
+            --header "Content-Type: application/json" \
+            --data "$task_body")"
+          cat "$task_file"
+          if [ "$task_status" -lt 200 ] || [ "$task_status" -ge 300 ]; then
+            echo "::error::Could not submit physics test task (HTTP $task_status)"
+            exit 1
+          fi
+          task_path="$(jq -r '.path // empty' "$task_file")"
+          task_id="${task_path##*/}"
+          if [ -z "$task_id" ] || [ "$task_id" = "$task_path" ]; then
+            echo "::error::Roblox did not return a task ID"
+            exit 1
+          fi
+          completed=false
+          for attempt in $(seq 1 60); do
+            task_file="$(mktemp)"
+            curl --silent --show-error --location \
+              "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${JOB_ID}/tasks/${task_id}" \
+              --header "x-api-key: ${ROBLOX_API}" --output "$task_file"
+            state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
+            echo "Roblox physics task state: $state"
+            if [ "$state" != "QUEUED" ] && [ "$state" != "PROCESSING" ] && [ "$state" != "RUNNING" ]; then
+              cat "$task_file"
+              completed=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$completed" != true ]; then
+            echo "::error::Roblox physics task did not finish before timeout"
+            exit 1
+          fi
+          logs_file="$(mktemp)"
+          curl --silent --show-error --location \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/game-servers/${JOB_ID}/tasks/${task_id}/logs" \
+            --header "x-api-key: ${ROBLOX_API}" --output "$logs_file"
+          logs_text="$(jq -r '.gameServerLogs[]?.message' "$logs_file" 2>/dev/null || cat "$logs_file")"
+          echo "===== Roblox Engine physics logs ====="
+          printf '%s\\n' "$logs_text"
+          echo "===== End physics logs ====="
+          printf '%s' "$logs_text" | grep -Fq '[WEAPON MASS TEST PASS]' || {
+            echo "::error::Roblox Engine did not emit the physical weapon mass test pass marker"
+            jq '.error // .output' "$task_file"
+            exit 1
+          }
+          if jq -e '.error != null' "$task_file" >/dev/null; then
+            echo "::error::Roblox Engine physics task returned an error"
+            jq '.error' "$task_file"
+            exit 1
+          fi
+          echo "Physical weapon mass passed on unpublished Roblox place version ${PLACE_VERSION}"
+
+      # Deliberately no publish step: physics tests must never publish a place.
+      - name: Clean up Roblox TEAM_TEST server
+        if: always() && steps.server.outputs.job_id != ''
+        env:
+          ROBLOX_API: ${{ secrets.ROBLOX_API }}
+          PLACE_VERSION: ${{ steps.save.outputs.version }}
+          JOB_ID: ${{ steps.server.outputs.job_id }}
+        run: |
+          curl --silent --show-error --location --request DELETE \
+            "https://apis.roblox.com/game-runtime/v1/universes/8742343483/places/131714220255648/versions/${PLACE_VERSION}/game-servers/${JOB_ID}" \
+            --header "x-api-key: ${ROBLOX_API}" || true
