@@ -17,7 +17,10 @@
         }
       },
       "MadWheelPhysicsTestBridge": {
-        "$path": "tests/luau/physics_test_bridge.server.lua"
+        "$path": "tests/luau/physics_test_bridge.server.lua",
+        "$properties": {
+          "Sandboxed": false
+        }
       }
     },
     "StarterPlayer": {
