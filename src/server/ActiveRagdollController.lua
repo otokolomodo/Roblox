@@ -22,11 +22,9 @@ end
 
 
 local STEP_INTERVAL = 0.24
-local PLANT_CONTACT_TIMEOUT = 0.24
+local PLANT_CONTACT_TIMEOUT = 0.06
 local JUMP_RECOVERY_TIMEOUT = 1.25
 local JUMP_LANDING_HORIZONTAL_SPEED = 0.65
-local ARM_ANGULAR_DAMPING = 9.0
-local ARM_MAX_ANGULAR_SPEED = 12.0
 local STEP_DURATION = 0.30
 local STEP_LENGTH = 1.05
 local STEP_STANCE_WIDTH = 0.34
@@ -36,8 +34,8 @@ local STEP_IMPULSE_SPEED = 7.2
 local WALK_SPEED_LIMIT = 14
 local INPUT_WALK_SPEED = 9.5
 local INPUT_DRIVE_RESPONSE = 16
-local JUMP_LAUNCH_FLIP_IMPULSE = 10.0
-local AIR_CONTROL_TORQUE = 1.15
+local JUMP_LAUNCH_FLIP_IMPULSE = 16.0
+local AIR_CONTROL_TORQUE = 3.0
 local FOOT_SERVO_RESPONSE = 120
 local HIP_STANCE_SPLAY = math.rad(3)
 local KNEE_FLEX_ANGLE = math.rad(108)
@@ -618,18 +616,8 @@ function ActiveRagdollController.Start(character)
                 state.headLook.align.CFrame = CFrame.lookAt(Vector3.zero, state.lookDirection, Vector3.yAxis).Rotation
             end
         end
-        -- Keep arms physically passive while dissipating excess spin from gait impulses.
-        for _, name in ipairs({"LeftUpperArm", "LeftLowerArm", "LeftHand",
-            "RightUpperArm", "RightLowerArm", "RightHand"}) do
-            local limb = character:FindFirstChild(name)
-            if limb and limb:IsA("BasePart") then
-                local angularVelocity = limb.AssemblyAngularVelocity * math.exp(-ARM_ANGULAR_DAMPING * math.min(deltaTime, 0.05))
-                if angularVelocity.Magnitude > ARM_MAX_ANGULAR_SPEED then
-                    angularVelocity = angularVelocity.Unit * ARM_MAX_ANGULAR_SPEED
-                end
-                limb.AssemblyAngularVelocity = angularVelocity
-            end
-        end
+        -- Arms and hands are intentionally untouched: their AJU joints and
+        -- weapon contacts must generate the swing through passive inertia.
         if state.jumpRecoveryPending and not state.jumpHasLeftGround then
             local launchHeight = state.jumpStartY or root.Position.Y
             if root.Position.Y >= launchHeight + 0.8 or root.AssemblyLinearVelocity.Y >= 4 then
@@ -640,12 +628,20 @@ function ActiveRagdollController.Start(character)
         if not state.jumpRecoveryPending then
             updateFootSteps(state, now)
         else
-            -- Joystick X rolls and joystick Y pitches the body while airborne.
+            -- Apply equal angular acceleration to the torso and leg assemblies.
+            -- The shoulders/arms are excluded so weapons keep passive inertia.
             local airInput = state.direction
             local airAxis = Vector3.new(airInput.Z, airInput.X * 0.55, -airInput.X)
             if airAxis.Magnitude > 0.05 then
-                pelvis:ApplyAngularImpulse(
-                    airAxis.Unit * pelvis.AssemblyMass * math.min(airAxis.Magnitude, 1) * AIR_CONTROL_TORQUE * math.min(deltaTime, 0.05) * 60)
+                local impulse = airAxis.Unit * math.min(airAxis.Magnitude, 1)
+                    * AIR_CONTROL_TORQUE * math.min(deltaTime, 0.05) * 60
+                for _, name in ipairs({"LowerTorso", "UpperTorso",
+                    "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"}) do
+                    local segment = character:FindFirstChild(name)
+                    if segment and segment:IsA("BasePart") and not state.fracturedBones[name] then
+                        segment:ApplyAngularImpulse(impulse * segment.AssemblyMass)
+                    end
+                end
             end
         end
         if state.inputMagnitude > 0.035 and not state.jumpRecoveryPending then
@@ -864,10 +860,18 @@ function ActiveRagdollController.Jump(character)
     state.controller.orientation.Enabled = false
     if state.torsoStabilizer then state.torsoStabilizer.spring.Enabled = false end
     controller:ApplyImpulse(Vector3.new(0, controller.AssemblyMass * 54, 0))
-    -- A small launch torque starts a controllable physical forward/back flip.
+    -- Launch the torso and legs together so the jump visibly rotates the
+    -- articulated body instead of spinning only the pelvis. Arms stay passive.
     local flipAxis = state.facing:Cross(Vector3.yAxis)
     if flipAxis.Magnitude > 0.01 then
-        state.pelvis:ApplyAngularImpulse(flipAxis.Unit * state.pelvis.AssemblyMass * JUMP_LAUNCH_FLIP_IMPULSE)
+        for _, name in ipairs({"LowerTorso", "UpperTorso",
+            "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"}) do
+            local segment = character:FindFirstChild(name)
+            if segment and segment:IsA("BasePart") and not state.fracturedBones[name] then
+                segment:ApplyAngularImpulse(
+                    flipAxis.Unit * segment.AssemblyMass * JUMP_LAUNCH_FLIP_IMPULSE)
+            end
+        end
     end
     state.lastGroundedAt = 0
     return true
