@@ -82,9 +82,10 @@ task.wait(0.5)
 local arena = Workspace:FindFirstChild("GeneratedArena")
 local arenaFloor = arena and arena:FindFirstChild("ArenaCollisionFloor")
 local probeParams = RaycastParams.new()
+local bowlSurface = arena and arena:FindFirstChild("BowlSurface")
 if arenaFloor then
     probeParams.FilterType = Enum.RaycastFilterType.Include
-    probeParams.FilterDescendantsInstances = {arenaFloor}
+    probeParams.FilterDescendantsInstances = bowlSurface and {arenaFloor, bowlSurface} or {arenaFloor}
 end
 local initialProbe = arenaFloor and Workspace:Raycast(
     controller.Position + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), probeParams)
