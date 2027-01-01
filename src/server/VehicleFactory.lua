@@ -201,6 +201,13 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
 
         local position = driveSeat.Position
         local normal = ArenaBowl.SurfaceNormalAt(position.X, position.Z)
+        local now = os.clock()
+        local skillDisabledUntil = model:GetAttribute("SurfaceAlignDisabledUntil") or 0
+        local wheelieUntil = model:GetAttribute("WheelieGuardUntil") or 0
+        if now < skillDisabledUntil or now < wheelieUntil then
+            align.Enabled = false
+            return
+        end
         -- Let deliberate rollovers happen; only stabilize a vehicle while it
         -- is still broadly upright. Once recovered, slope alignment resumes.
         if driveSeat.CFrame.UpVector:Dot(normal) < 0.2 then
