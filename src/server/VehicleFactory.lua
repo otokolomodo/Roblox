@@ -189,6 +189,7 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     align.MaxTorque = math.max(config.Mass * 1200, 30000)
     align.MaxAngularVelocity = math.rad(90)
     align.ReactionTorqueEnabled = false
+    align.Enabled = false
     align.Parent = driveSeat
 
     -- Supplemental vertical spring: Raycer's wheel springs handle normal tire
@@ -199,6 +200,7 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     support.RelativeTo = Enum.ActuatorRelativeTo.World
     support.ApplyAtCenterOfMass = true
     support.Force = Vector3.zero
+    support.Enabled = false
     support.Parent = driveSeat
 
     local connection
