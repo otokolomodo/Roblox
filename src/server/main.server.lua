@@ -19,6 +19,7 @@ local ArenaBowl = require(script.Parent:WaitForChild("ArenaBowl"))
 local VehicleDefinitions = require(script.Parent:WaitForChild("VehicleDefinitions"))
 local VehicleFactory = require(script.Parent:WaitForChild("VehicleFactory"))
 local DamageController = require(script.Parent:WaitForChild("DamageController"))
+local SkillController = require(script.Parent:WaitForChild("SkillController"))
 local CombatController = require(script.Parent:WaitForChild("CombatController"))
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"))
 
@@ -47,6 +48,7 @@ end
 local jumpTimes = {}
 local deathActionPending = {}
 local activeVehicles = {}
+SkillController.Init(activeVehicles)
 
 inputEvent.OnServerEvent:Connect(function(player, action, value)
     local character = player.Character
@@ -172,6 +174,7 @@ local function spawnRagdoll(player, character)
     end
 
     if RagdollController.EnableRagdoll(character) then
+        DamageController.BindCharacter(character, arenaCollisionFloor)
         RagdollController.ApplySpawnCollapse(character, player.UserId)
         CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
 
