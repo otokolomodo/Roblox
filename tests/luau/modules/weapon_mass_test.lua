@@ -1,6 +1,6 @@
 local function runWeaponMassTest()
-local ServerScriptService = game:GetService("ServerScriptService")
-local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local serverFolder = ReplicatedStorage:WaitForChild("MadWheelServer")
 local CombatController = require(serverFolder:WaitForChild("CombatController"))
 
 local testOwner = {
