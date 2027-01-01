@@ -5,6 +5,8 @@ local AssetService = game:GetService("AssetService")
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ArenaBowl = require(script.Parent.ArenaBowl)
 local raycerFolder = ReplicatedStorage:WaitForChild("MadWheelShared"):WaitForChild("Raycer")
 local Raycer = require(raycerFolder:WaitForChild("initModule"))
 
@@ -171,6 +173,51 @@ local function addWheelDetail(model, root, name, x, y, z, diameter, width, accen
         accent or Color3.fromRGB(145, 153, 162), Enum.Material.Metal, Enum.PartType.Cylinder)
     makeVisualPart(model, root, name .. "Hub", Vector3.new(width * 1.12, diameter * 0.25, diameter * 0.25), offset,
         Color3.fromRGB(65, 72, 82), Enum.Material.Metal, Enum.PartType.Cylinder)
+end
+
+local function attachBowlSurfaceAlignment(model, driveSeat, config)
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "BowlSurfaceAttachment"
+    attachment.Parent = driveSeat
+
+    local align = Instance.new("AlignOrientation")
+    align.Name = "BowlSurfaceAlign"
+    align.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    align.Attachment0 = attachment
+    align.RigidityEnabled = false
+    align.Responsiveness = 5
+    align.MaxTorque = math.max(config.Mass * 1000, 25000)
+    align.MaxAngularVelocity = math.rad(75)
+    align.ApplyAtCenterOfMass = true
+    align.ReactionTorqueEnabled = false
+    align.Parent = driveSeat
+
+    local connection
+    connection = RunService.Heartbeat:Connect(function()
+        if not model.Parent or not driveSeat.Parent then
+            if connection then connection:Disconnect() end
+            return
+        end
+
+        local position = driveSeat.Position
+        local normal = ArenaBowl.SurfaceNormalAt(position.X, position.Z)
+        -- Let deliberate rollovers happen; only stabilize a vehicle while it
+        -- is still broadly upright. Once recovered, slope alignment resumes.
+        if driveSeat.CFrame.UpVector:Dot(normal) < 0.2 then
+            align.Enabled = false
+            return
+        end
+
+        align.Enabled = true
+        local forward = driveSeat.CFrame.LookVector
+        forward = forward - normal * forward:Dot(normal)
+        if forward.Magnitude < 0.01 then return end
+        align.CFrame = CFrame.lookAt(position, position + forward.Unit, normal)
+    end)
+
+    model.Destroying:Connect(function()
+        if connection then connection:Disconnect() end
+    end)
 end
 
 local function addVehicleBody(model, visualRoot, config)
@@ -498,6 +545,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
             hull.CustomPhysicalProperties = PhysicalProperties.new(targetHullDensity, 0, 0.2, 100, 1)
         end
         model.Parent = workspace
+        attachBowlSurfaceAlignment(model, driveSeat, config)
     end
     return model, driveSeat
 end
