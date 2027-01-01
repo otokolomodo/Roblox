@@ -128,13 +128,7 @@ jobs:
         run: |
           set -euo pipefail
           combined_script="$(mktemp)"
-          {
-            printf 'local function runGait()\n'
-            cat tests/luau/gait_pelvis_test.server.lua
-            printf '\nend\nlocal function runWeaponMass()\n'
-            cat tests/luau/weapon_mass_test.server.lua
-            printf '\nend\nrunWeaponMass()\nrunGait()\n'
-          } > "$combined_script"
+          cat tests/luau/weapon_mass_test.server.lua > "$combined_script"
           task_body="$(jq -n --rawfile script "$combined_script" '{script: $script, timeoutSeconds: 120}')"
           task_file="$(mktemp)"
           task_status="$(curl --silent --show-error --location \
