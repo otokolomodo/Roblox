@@ -60,15 +60,21 @@ function ArenaBowl.Create(parent)
         end
     end
 
-    local rim = Instance.new("Part")
-    rim.Name = "BowlRim"
-    rim.Shape = Enum.PartType.Cylinder
-    rim.Size = Vector3.new(3, OUTER_RADIUS * 2 + 2, OUTER_RADIUS * 2 + 2)
-    rim.CFrame = CFrame.new(0, RIM_HEIGHT + 1.5, 0) * CFrame.Angles(0, 0, math.rad(90))
-    rim.Anchored = true
-    rim.Material = Enum.Material.Metal
-    rim.Color = Color3.fromRGB(35, 39, 48)
-    rim.Parent = folder
+    -- A segmented perimeter guard, not a solid cylinder: the bowl stays open.
+    local rimWidth = 2 * OUTER_RADIUS * math.tan(math.pi / SEGMENTS) * 1.04
+    for segment = 1, SEGMENTS do
+        local angle = (segment - 0.5) * (2 * math.pi / SEGMENTS)
+        local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
+        local position = radial * (OUTER_RADIUS - 0.2) + Vector3.new(0, RIM_HEIGHT + 2.5, 0)
+        local rim = Instance.new("Part")
+        rim.Name = string.format("BowlRim_%02d", segment)
+        rim.Size = Vector3.new(rimWidth, 5, 2)
+        rim.CFrame = CFrame.lookAt(position, position - radial)
+        rim.Anchored = true
+        rim.Material = Enum.Material.Metal
+        rim.Color = Color3.fromRGB(35, 39, 48)
+        rim.Parent = folder
+    end
 
     return folder
 end
