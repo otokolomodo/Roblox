@@ -352,13 +352,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("TETHER_MAX_FORCE = 5000000", active)
         self.assertIn("tether.MaxVelocity = 80", active)
         self.assertIn("local function updatePelvisTetherTarget(state, deltaTime)", active)
-        self.assertIn("PELVIS_SUPPORT_BLEND = 0.28", active)
-        self.assertIn("PELVIS_TARGET_RESPONSE = 18", active)
-        self.assertIn("leftState.stepping and not rightState.stepping", active)
-        self.assertIn("rightState.stepping and not leftState.stepping", active)
-        self.assertIn("leftPosition:Lerp(rightPosition, 0.5)", active)
-        self.assertIn("current:Lerp(targetWorld, alpha)", active)
+        self.assertIn("local PELVIS_SUPPORT_FRACTION = 0.4", active)
+        self.assertIn("local supportPosition = rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)", active)
         self.assertIn("state.controller.targetPart.Position = targetWorld", active)
+        self.assertNotIn("PELVIS_TARGET_RESPONSE", active)
         self.assertIn("updatePelvisTetherTarget(state, deltaTime)", active)
 
     def test_active_ragdoll_preserves_passive_aju_limb_joints(self):
@@ -622,11 +619,11 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_pelvis_balance_target_tracks_support_foot_and_smooths_between_feet(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("PELVIS_SUPPORT_BLEND", active)
-        self.assertIn("foot.stepping", active)
-        self.assertIn("PELVIS_TARGET_RESPONSE", active)
-        self.assertIn("state.pelvisTargetPosition", active)
+        self.assertIn("PELVIS_SUPPORT_FRACTION", active)
+        self.assertIn("rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)", active)
+        self.assertIn("state.pelvisTargetPosition = targetWorld", active)
         self.assertIn("state.controller.targetPart.Position = targetWorld", active)
+        self.assertNotIn("PELVIS_TARGET_RESPONSE", active)
 
 
     def test_death_screen_has_two_actions_and_ten_second_respawn_fallback(self):
