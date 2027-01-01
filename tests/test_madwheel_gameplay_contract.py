@@ -507,8 +507,10 @@ class PhysicalRagdollTests(unittest.TestCase):
         vehicle_factory = (SERVER / "VehicleFactory.lua").read_text()
         client_bootstrap = (CLIENT / "RaycerBootstrap.client.lua").read_text()
         self.assertIn('require(script.Parent:WaitForChild("DefaultConfig"))', raycer_module)
-        self.assertIn('WaitForChild("Raycer"):WaitForChild("init")', vehicle_factory)
-        self.assertIn('WaitForChild("Raycer"):WaitForChild("init")', client_bootstrap)
+        self.assertIn('WaitForChild("Raycer")', vehicle_factory)
+        self.assertIn('require(raycerFolder:WaitForChild("init"))', vehicle_factory)
+        self.assertIn('WaitForChild("Raycer")', client_bootstrap)
+        self.assertIn('require(raycerFolder:WaitForChild("init"))', client_bootstrap)
         self.assertTrue((ROOT / "src" / "shared" / "Raycer" / "DefaultConfig.lua").exists())
         self.assertFalse((ROOT / "src" / "shared" / "Raycer.lua").exists(),
                          "A same-named file and folder collide in the Rojo tree")
