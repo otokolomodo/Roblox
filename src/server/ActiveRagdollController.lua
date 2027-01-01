@@ -36,7 +36,7 @@ local NEUTRAL_BRAKE_RESPONSE = 8
 local TORSO_MAX_SPRING_TORQUE = 180000
 local TORSO_ACCEL_LEAN_SCALE = 0.012
 local TORSO_MAX_LEAN = math.rad(20)
-local TORSO_HARD_LIMIT = math.rad(42)
+local TORSO_HARD_LIMIT = math.rad(60)
 local TORSO_LIMIT_STIFFNESS = 45000
 local TORSO_LIMIT_DAMPING = 2200
 
@@ -600,7 +600,7 @@ function ActiveRagdollController.Start(character)
                 currentUp:Dot(Vector3.yAxis), -1, 1)))
             state.maxTorsoSwayDegrees = math.max(state.maxTorsoSwayDegrees or 0, observedTilt)
             -- Engage a temporary physical hard stop before the torso can roll
-            -- beyond the 42-degree envelope; release with hysteresis for sway.
+            -- beyond the 60-degree envelope; release with hysteresis for sway.
             if observedTilt > math.deg(TORSO_HARD_LIMIT) then
                 state.torsoStabilizer.spring.RigidityEnabled = true
             elseif observedTilt < 34 then
