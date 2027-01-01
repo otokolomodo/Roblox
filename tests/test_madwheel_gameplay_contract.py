@@ -275,7 +275,9 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_active_pelvis_tracks_between_rear_and_front_foot_positions(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
         self.assertIn("PELVIS_FOOT_SPAN_FRACTION = 0.4", active)
-        self.assertIn("HIP_STANCE_SPLAY = math.rad(12)", active)
+        self.assertIn("STEP_STANCE_WIDTH = 0.42", active)
+        self.assertIn("HIP_STANCE_SPLAY = math.rad(3)", active)
+        self.assertIn("local easedAlpha = alpha * alpha * (3 - 2 * alpha)", active)
         self.assertIn("local stanceSplay = leg.segment == \"Upper\" and sideSign * HIP_STANCE_SPLAY or 0", active)
         self.assertIn("TETHER_RESPONSIVENESS = 100", active)
         self.assertIn("TETHER_MAX_FORCE = 5000000", active)
@@ -443,7 +445,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_head_spin_is_damped_without_orientation_lock_and_gait_uses_ground_reaction(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("head.AssemblyAngularVelocity *= math.exp(-4.5 * math.min(deltaTime, 0.05))", active)
+        self.assertIn("head.AssemblyAngularVelocity *= math.exp(-9.0 * math.min(deltaTime, 0.05))", active)
         self.assertNotIn('createSoftBodyStabilizer(\n        head', active)
         self.assertIn('foot.part:ApplyImpulse(-state.direction.Unit * stepImpulse * 0.25)', active)
         self.assertIn('pelvis:ApplyImpulse(state.direction.Unit * pelvis.AssemblyMass', active)
@@ -479,6 +481,22 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('Staff = 2.8', combat)
         self.assertNotIn("leftWeld.Part0 = left", combat)
         self.assertNotIn("leftWeld.Part1 = staff", combat)
+
+
+    def test_rojo_place_includes_lobby_loadout_combat_and_shared_scripts(self):
+        project = (ROOT / "default.project.json").read_text()
+        self.assertIn('"$path": "src/client"', project)
+        self.assertIn('"$path": "src/server"', project)
+        self.assertIn('"$path": "src/shared"', project)
+
+    def test_lobby_state_is_initialized_and_play_equips_selected_weapon(self):
+        server = (SERVER / "main.server.lua").read_text()
+        self.assertIn('ensureInstance("RemoteEvent", "RequestPlay")', server)
+        self.assertIn('ensureInstance("BindableEvent", "OpenMadWheelPage")', server)
+        self.assertIn('LoadoutController.Init()', server)
+        self.assertIn('player:SetAttribute("InLobby", true)', server)
+        self.assertIn('requestPlay.OnServerEvent:Connect', server)
+        self.assertIn('CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")', server)
 
 if __name__ == "__main__":
     unittest.main()
