@@ -104,7 +104,9 @@ local stepGroundMisses = rig:GetAttribute("MadWheelStepGroundMisses") or 0
 print(string.format("[GAIT PELVIS TEST] Locomotion distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d",
     moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses))
 expect(stepCount >= 2 and stepImpulses > 0,
-    "Alternating foot plants did not generate propulsion")
+    string.format("Alternating foot plants did not generate propulsion: distance=%.2f steps=%d impulses=%d attempts=%d groundMisses=%d initialGround=%s",
+        moveDistance, stepCount, stepImpulses, stepAttempts, stepGroundMisses,
+        initialProbe and initialProbe.Instance.Name or "none"))
 
 local forwardAxis = Vector3.new(1, 0, 0)
 local maxFootSpan = 0
