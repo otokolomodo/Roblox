@@ -162,7 +162,7 @@ jobs:
               --header "x-api-key: ${ROBLOX_API}" --output "$task_file"
             state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
             echo "Roblox physics task state: $state"
-            if [ "$state" = "SUCCEEDED" ] || [ "$state" = "FAILED" ] || [ "$state" = "CANCELLED" ] || [ "$state" = "CANCELED" ]; then
+            if [ "$state" = "COMPLETE" ] || [ "$state" = "SUCCEEDED" ] || [ "$state" = "FAILED" ] || [ "$state" = "CANCELLED" ] || [ "$state" = "CANCELED" ]; then
               cat "$task_file"
               completed=true
               break
