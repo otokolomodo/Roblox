@@ -175,9 +175,11 @@ end
 
 local function addVehicleBody(model, visualRoot, config)
     local name = config.DisplayName
-    if CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, visualRoot, config) then
+    -- Lobby previews use the fast procedural model so third-party asset
+    -- requests cannot stall the lobby or race with the Play transition.
+    if not isPreview and CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, visualRoot, config) then
         return
-    elseif CREATOR_STORE_ASSETS[name] then
+    elseif not isPreview and CREATOR_STORE_ASSETS[name] then
         warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using detailed procedural fallback.")
     end
 
