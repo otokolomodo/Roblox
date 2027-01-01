@@ -4,8 +4,8 @@ local function runGaitPelvisTest()
 -- of the rear-to-front foot span. Deliberately excludes torso/arm tests.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local serverFolder = ReplicatedStorage:WaitForChild("MadWheelServer")
+local ServerScriptService = game:GetService("ServerScriptService")
+local serverFolder = ServerScriptService:WaitForChild("MadWheelServer")
 local RagdollController = require(serverFolder:WaitForChild("RagdollController"))
 local ActiveRagdollController = require(serverFolder:WaitForChild("ActiveRagdollController"))
 
