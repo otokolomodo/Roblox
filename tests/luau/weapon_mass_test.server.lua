@@ -15,8 +15,16 @@ while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < deadli
 end
 expect(bridge:GetAttribute("MadWheelBridgeReady") == true,
     "Production physics bridge did not finish startup")
-print("[WEAPON MASS TEST] invoking unsandboxed production test")
-local result = bridge:Invoke("weaponMass")
+print("[WEAPON MASS TEST] bridge ready; invoking production test")
+local done, ok, result = false, false, nil
+task.spawn(function()
+    ok, result = pcall(function() return bridge:Invoke("weaponMass") end)
+    done = true
+end)
+local invokeDeadline = os.clock() + 18
+while not done and os.clock() < invokeDeadline do task.wait(0.1) end
+expect(done, "Physics bridge invocation timed out for weaponMass")
+expect(ok, "Physics bridge invocation errored: " .. tostring(result))
 expect(type(result) == "table" and result.passed == true,
     "Production weapon mass test did not return a pass result")
 expect(result.axeMass > result.swordMass,
