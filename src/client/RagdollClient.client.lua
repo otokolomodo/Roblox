@@ -57,6 +57,22 @@ jumpButton.TextSize = 14
 jumpButton.Font = Enum.Font.GothamBold
 jumpButton.AutoButtonColor = true
 jumpButton.Parent = jumpGui
+
+-- Consume touches on the left movement half before Roblox's default camera
+-- controller sees them. The right half remains available for camera dragging.
+local movementTouchShield = Instance.new("TextButton")
+movementTouchShield.Name = "MovementTouchShield"
+movementTouchShield.AnchorPoint = Vector2.zero
+movementTouchShield.Position = UDim2.new(0, 0, 0, 0)
+movementTouchShield.Size = UDim2.new(0.55, 0, 1, 0)
+movementTouchShield.BackgroundTransparency = 1
+movementTouchShield.BorderSizePixel = 0
+movementTouchShield.Text = ""
+movementTouchShield.AutoButtonColor = false
+movementTouchShield.Active = true
+movementTouchShield.Selectable = false
+movementTouchShield.ZIndex = 1
+movementTouchShield.Parent = jumpGui
 local jumpCorner = Instance.new("UICorner")
 jumpCorner.CornerRadius = UDim.new(1, 0)
 jumpCorner.Parent = jumpButton
