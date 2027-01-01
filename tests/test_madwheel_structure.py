@@ -28,15 +28,16 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('RagdollController.EnableRagdoll(character)', source)
         self.assertIn('Players.CharacterAutoLoads = false', source)
 
-    def test_vehicle_and_raycer_systems_are_not_runtime_dependencies(self):
+    def test_lobby_loadout_and_shared_systems_are_in_runtime_tree(self):
         source = (ROOT / "src/server/main.server.lua").read_text()
         project = json.loads((ROOT / "default.project.json").read_text())
         serialized = json.dumps(project)
         self.assertNotIn('VehicleFactory', source)
         self.assertNotIn('Raycer', source)
-        self.assertNotIn('MadWheelShared', serialized)
-        self.assertNotIn('VehicleControls.client.lua', serialized)
-        self.assertNotIn('VehicleFactory.lua', serialized)
+        self.assertIn('MadWheelShared', serialized)
+        self.assertIn('src/client', serialized)
+        self.assertIn('src/server', serialized)
+        self.assertIn('src/shared', serialized)
 
 
 if __name__ == "__main__":
