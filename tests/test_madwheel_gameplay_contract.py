@@ -671,3 +671,19 @@ class PhysicalRagdollTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_active_gait_recovers_stalled_foot_plants_and_jump_recovery_constants_are_in_scope(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        recovery_fn = active.index("local function recoverFootPlantAfterJump")
+        timeout_decl = active.index("local JUMP_RECOVERY_TIMEOUT =")
+        self.assertLess(timeout_decl, recovery_fn, "Jump recovery timeout must be declared before the function that reads it")
+        self.assertIn("PLANT_CONTACT_TIMEOUT", active)
+        self.assertIn("foot.plantStarted", active)
+        self.assertIn("foot.landingPending = false", active)
+        self.assertIn("state.nextStep = now + 0.08", active)
+
+    def test_passive_arms_have_bounded_spin_without_becoming_pose_locked(self):
+        active = (SERVER / "ActiveRagdollController.lua").read_text()
+        self.assertIn("ARM_ANGULAR_DAMPING", active)
+        self.assertIn("ARM_MAX_ANGULAR_SPEED", active)
+        self.assertIn("limb.AssemblyAngularVelocity = angularVelocity.Unit * ARM_MAX_ANGULAR_SPEED", active)
+        self.assertNotIn("LeftUpperArmPose", active)
