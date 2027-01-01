@@ -188,7 +188,7 @@ expect(moveDistance > 3.0,
         moveDistance, stepCount, stepImpulses, stepAttempts))
 expect(pelvisFraction >= 0.2 and pelvisFraction <= 0.6,
     string.format("Controller target is not near the 2/5 point: targetFraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
-        pelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
+        targetFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
 
 -- Joystick direction is a facing command: side input must turn the body,
 -- then the gait advances along that new forward heading rather than crab-walking.
