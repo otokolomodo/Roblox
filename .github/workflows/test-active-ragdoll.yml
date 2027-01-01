@@ -13,6 +13,7 @@ on:
       - tests/luau/gait_pelvis_test.server.lua
       - tests/luau/weapon_mass_test.server.lua
       - src/server/CombatController.lua
+      - src/server/VehicleFactory.lua
       - tests/test_madwheel_gameplay_contract.py
       - tests/test_madwheel_structure.py
       - physics-test.project.json
