@@ -91,9 +91,13 @@ local function makeGroundParams(character)
     params.RespectCanCollide = true
     local arena = workspace:FindFirstChild("GeneratedArena")
     local floor = arena and arena:FindFirstChild("ArenaCollisionFloor")
-    if floor and floor:IsA("BasePart") then
+    local bowl = arena and arena:FindFirstChild("BowlSurface")
+    local groundTargets = {}
+    if floor and floor:IsA("BasePart") then table.insert(groundTargets, floor) end
+    if bowl then table.insert(groundTargets, bowl) end
+    if #groundTargets > 0 then
         params.FilterType = Enum.RaycastFilterType.Include
-        params.FilterDescendantsInstances = {floor}
+        params.FilterDescendantsInstances = groundTargets
     else
         params.FilterType = Enum.RaycastFilterType.Exclude
         params.FilterDescendantsInstances = {character}
