@@ -1,4 +1,4 @@
-Publish current MadWheel candidate for private Roblox Android visual testing.
-Source commit: ad92c1e4b4250c81c6a304d9dcc9dec008ac0831.
-Build and structural validation passed. Focused Roblox Engine gait/pelvis test is currently failing its upright pelvis-height assertion; this publish is explicitly requested by the user to inspect the lowered-pelvis behavior in the live game before further tuning.
+Publish current MadWheel candidate for private Roblox Android testing.
+Source commit: 97ffe02477d189b8649dccc2a8b7ee216ae2ed50.
+Build and structural validation passed. Focused Roblox Engine weapon-mass test is not yet verified because the Roblox runtime task timed out; this publish is explicitly requested by the user for in-game testing.
 This is an experimental test build, not a claim of completed Half Sword parity or finished vehicles.
