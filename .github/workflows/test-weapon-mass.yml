@@ -11,6 +11,7 @@ on:
       - src/server/CombatController.lua
       - src/server/VehicleFactory.lua
       - src/client/RaycerBootstrap.client.lua
+      - src/shared/**
       - physics-test.project.json
       - .github/workflows/test-weapon-mass.yml
   workflow_dispatch:
