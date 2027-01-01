@@ -289,8 +289,7 @@ local function updateFootSteps(state, now)
 end
 
 
-local PELVIS_SUPPORT_BLEND = 0.28
-local PELVIS_TARGET_RESPONSE = 18
+local PELVIS_SUPPORT_FRACTION = 0.4
 local function updatePelvisTetherTarget(state, deltaTime)
     local leftState = state.feet[1]
     local rightState = state.feet[2]
@@ -298,24 +297,26 @@ local function updatePelvisTetherTarget(state, deltaTime)
 
     local leftPosition = leftState.part.Position
     local rightPosition = rightState.part.Position
-    local supportPosition
-    if leftState.stepping and not rightState.stepping then
-        -- Keep the pelvis close to the planted right foot while the left leg swings.
-        supportPosition = rightPosition:Lerp(leftPosition, PELVIS_SUPPORT_BLEND)
-    elseif rightState.stepping and not leftState.stepping then
-        -- Mirror the support response for a right-foot swing.
-        supportPosition = leftPosition:Lerp(rightPosition, PELVIS_SUPPORT_BLEND)
+    local forward = state.facing
+    if forward.Magnitude < 0.01 then forward = Vector3.new(0, 0, -1) end
+    forward = forward.Unit
+    local leftProjection = leftPosition:Dot(forward)
+    local rightProjection = rightPosition:Dot(forward)
+    local rearPosition, frontPosition
+    if leftProjection <= rightProjection then
+        rearPosition, frontPosition = leftPosition, rightPosition
     else
-        -- Double support: balance centrally between the two feet.
-        supportPosition = leftPosition:Lerp(rightPosition, 0.5)
+        rearPosition, frontPosition = rightPosition, leftPosition
     end
 
+    -- Put the pelvis target at 2/5 of the current rear-to-front support span.
+    -- Do not low-pass this world-space target: smoothing creates a large lag
+    -- behind the feet at mobile walking speed and can pull the tether backward.
+    local supportPosition = rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)
     local capsule = state.controller.capsule
     local targetWorld = Vector3.new(supportPosition.X, capsule.Position.Y, supportPosition.Z)
-    local current = state.pelvisTargetPosition or state.controller.targetPart.Position
-    local alpha = 1 - math.exp(-PELVIS_TARGET_RESPONSE * math.clamp(deltaTime, 1 / 240, 0.05))
-    state.pelvisTargetPosition = current:Lerp(targetWorld, alpha)
-    state.controller.targetPart.Position = state.pelvisTargetPosition
+    state.pelvisTargetPosition = targetWorld
+    state.controller.targetPart.Position = targetWorld
 end
 
 local function createHeadLookController(head)
