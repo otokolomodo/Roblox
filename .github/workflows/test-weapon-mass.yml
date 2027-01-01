@@ -159,10 +159,13 @@ jobs:
               --header "x-api-key: ${ROBLOX_API}" --output "$task_file"
             state="$(jq -r '.state // "UNKNOWN"' "$task_file")"
             echo "Roblox physics task state: $state"
-            if [ "$state" != "QUEUED" ] && [ "$state" != "PROCESSING" ] && [ "$state" != "RUNNING" ]; then
+            if [ "$state" = "SUCCEEDED" ] || [ "$state" = "FAILED" ] || [ "$state" = "CANCELLED" ] || [ "$state" = "CANCELED" ]; then
               cat "$task_file"
               completed=true
               break
+            fi
+            if [ "$state" = "UNKNOWN" ]; then
+              echo "Roblox task status temporarily unavailable; retrying"
             fi
             sleep 2
           done
