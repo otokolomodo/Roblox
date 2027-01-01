@@ -191,7 +191,8 @@ print(string.format("[GAIT FINAL SPRING] forceY=%.1f groundedFeet=%s pelvisY=%.2
     lowerTorso.Position.Y, controller.Position.Y,
     (controllerAttachment.WorldPosition - lowerTorso.Position).Magnitude))
 expect(moveDistance > 2.5,
-    "Faster gait did not move the physical body at least 2.5 studs in 1.35 seconds")
+    string.format("Faster gait moved only %.3f studs (steps=%d impulses=%d attempts=%d)",
+        moveDistance, stepCount, stepImpulses, stepAttempts))
 expect(pelvisFraction >= 0.25 and pelvisFraction <= 0.55,
     string.format("Physical pelvis is not near the 2/5 point: fraction=%.3f span=%.3f rear=%.3f front=%.3f pelvis=%.3f targetError=%.3f",
         pelvisFraction, maxFootSpan, rearX, frontX, pelvisX, pelvisTargetError))
