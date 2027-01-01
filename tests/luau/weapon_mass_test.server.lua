@@ -9,6 +9,12 @@ end
 
 local bridge = ServerScriptService:WaitForChild("MadWheelPhysicsInvoke", 10)
 expect(bridge ~= nil, "Production physics bridge is missing")
+local deadline = os.clock() + 15
+while bridge:GetAttribute("MadWheelBridgeReady") ~= true and os.clock() < deadline do
+    task.wait(0.1)
+end
+expect(bridge:GetAttribute("MadWheelBridgeReady") == true,
+    "Production physics bridge did not finish startup")
 print("[WEAPON MASS TEST] invoking unsandboxed production test")
 local result = bridge:Invoke("weaponMass")
 expect(type(result) == "table" and result.passed == true,
