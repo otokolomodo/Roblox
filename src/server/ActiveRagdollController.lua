@@ -296,6 +296,7 @@ end
 
 
 local PELVIS_SUPPORT_FRACTION = 0.4
+local PELVIS_TARGET_HEIGHT_OFFSET = 0.25
 local function updatePelvisTetherTarget(state, deltaTime)
     local leftState = state.feet[1]
     local rightState = state.feet[2]
@@ -325,7 +326,7 @@ local function updatePelvisTetherTarget(state, deltaTime)
         and rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)
         or leftPosition:Lerp(rightPosition, 0.5)
     local capsule = state.controller.capsule
-    local targetWorld = Vector3.new(supportPosition.X, capsule.Position.Y, supportPosition.Z)
+    local targetWorld = Vector3.new(supportPosition.X, capsule.Position.Y - PELVIS_TARGET_HEIGHT_OFFSET, supportPosition.Z)
     state.pelvisTargetPosition = targetWorld
     state.controller.targetPart.Position = targetWorld
 end
