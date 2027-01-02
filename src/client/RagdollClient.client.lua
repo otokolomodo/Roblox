@@ -85,6 +85,54 @@ jumpStroke.Parent = jumpButton
 
 local hideDeathScreen
 
+local cameraAnchor = nil
+local cameraFollowConnection = nil
+
+local function clearCameraAnchor(fallbackSubject)
+    if cameraFollowConnection then
+        cameraFollowConnection:Disconnect()
+        cameraFollowConnection = nil
+    end
+    if cameraAnchor then
+        if Workspace.CurrentCamera and Workspace.CurrentCamera.CameraSubject == cameraAnchor then
+            Workspace.CurrentCamera.CameraSubject = fallbackSubject
+        end
+        cameraAnchor:Destroy()
+        cameraAnchor = nil
+    end
+end
+
+local function createUprightCameraAnchor(character, humanoid)
+    clearCameraAnchor(humanoid)
+    local anchor = Instance.new("Part")
+    anchor.Name = "MadWheelCameraAnchor"
+    anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+    anchor.Transparency = 1
+    anchor.Anchored = true
+    anchor.CanCollide = false
+    anchor.CanTouch = false
+    anchor.CanQuery = false
+    anchor.CastShadow = false
+    anchor.CFrame = CFrame.new(character:GetPivot().Position)
+    anchor.Parent = Workspace
+    cameraAnchor = anchor
+    cameraFollowConnection = RunService.RenderStepped:Connect(function()
+        if not character.Parent or not anchor.Parent then
+            clearCameraAnchor(humanoid)
+            return
+        end
+        local focus = character:FindFirstChild("LowerTorso")
+            or character:FindFirstChild("Torso")
+            or character:FindFirstChild("HumanoidRootPart")
+        if focus and focus:IsA("BasePart") then
+            -- Position follows the ragdoll, but identity rotation keeps the
+            -- default camera horizon stable when the body tumbles or falls.
+            anchor.CFrame = CFrame.new(focus.Position)
+        end
+    end)
+    return anchor
+end
+
 local function configureCharacter(character)
     local humanoid = character:WaitForChild("Humanoid", 10)
     if not humanoid then return end
@@ -98,6 +146,7 @@ local function configureCharacter(character)
         camera.CameraType = Enum.CameraType.Custom
         local mode = character:GetAttribute("MadWheelRagdollMode")
         if mode == "passive" then
+            clearCameraAnchor(humanoid)
             local vehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
             local seat = vehicle and vehicle:FindFirstChild("DriveSeat")
             if seat and seat:IsA("VehicleSeat") then
@@ -106,7 +155,11 @@ local function configureCharacter(character)
                 camera.CameraSubject = seat
                 return
             end
+        elseif mode == "active" then
+            camera.CameraSubject = createUprightCameraAnchor(character, humanoid)
+            return
         end
+        clearCameraAnchor(humanoid)
         camera.CameraSubject = humanoid
     end
 
