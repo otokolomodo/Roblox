@@ -195,6 +195,10 @@ local function spawnRagdoll(player, character)
         warn("[MadWheel] Vehicle creation failed; using on-foot ragdoll: " .. tostring(vehicle))
         vehicle, driveSeat = nil, nil
     elseif vehicle and driveSeat then
+        local driverCharacter = Instance.new("ObjectValue")
+        driverCharacter.Name = "DriverCharacter"
+        driverCharacter.Value = character
+        driverCharacter.Parent = vehicle
         -- The avatar is initially staged several studs above the bowl so its
         -- feet can clear the ramp. VehicleSeat:Sit can silently reject a
         -- Humanoid that is outside its activation radius, even when both
