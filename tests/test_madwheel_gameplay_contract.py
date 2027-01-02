@@ -793,3 +793,4 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn('seat:Sit(humanoid)', source)
         self.assertIn('character:SetAttribute("DriverUserId", -9000 - index)', source)
         self.assertIn("record.orbitDirection", source)
+        self.assertIn("radius >= 98.5 or position.Y < -8", source)
