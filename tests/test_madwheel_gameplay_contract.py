@@ -20,6 +20,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertNotIn('base.Name = "MovementJoystick"', client)
         self.assertNotIn('knob.Name = "StickKnob"', client)
         self.assertNotIn('hint.Text = "DRIVE"', client)
+        self.assertIn("invisible touch-zone origin", client)
+        self.assertNotIn("virtual stick origin", client)
 
     def test_every_motor_is_replaced_by_physical_ball_socket(self):
         source = (SERVER / "RagdollController.lua").read_text()
