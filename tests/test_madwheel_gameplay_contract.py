@@ -885,3 +885,9 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn('driverCharacter.Name = "DriverCharacter"', server)
         self.assertIn('driverCharacter.Name = "DriverCharacter"', bots)
         self.assertNotIn("vehicle.Destroying:Connect(function()\n            if humanoid.Parent and humanoid.Health > 0 then humanoid.Health = 0 end", bots)
+    def test_active_ragdoll_camera_tracks_body_without_following_tumble_rotation(self):
+        client = (ROOT / "src/client/RagdollClient.client.lua").read_text()
+        self.assertIn("function createUprightCameraAnchor(character, humanoid)", client)
+        self.assertIn("anchor.CFrame = CFrame.new(focus.Position)", client)
+        self.assertIn('elseif mode == "active" then', client)
+        self.assertIn("camera.CameraSubject = createUprightCameraAnchor(character, humanoid)", client)
