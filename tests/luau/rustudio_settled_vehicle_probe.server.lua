@@ -46,8 +46,32 @@ end
 print("[SETTLED WHEEL PASS] Four wheels remained planted after throttle, reverse and steering")
 
 local DamageController = require(serverFolder:WaitForChild("DamageController"))
+for _, attribute in ipairs({
+    "VehicleMass", "VehicleTopSpeed", "VehicleAcceleration", "VehicleBraking",
+    "VehicleSteering", "VehicleGrip", "VehicleStability", "VehicleImpactResistance",
+}) do
+    assert(type(vehicle:GetAttribute(attribute)) == "number",
+        "[LIVE GAMEPLAY FAIL] Vehicle stat attribute is missing: " .. attribute)
+end
 local playerDurability = vehicle:GetAttribute("Durability")
 assert(type(playerDurability) == "number", "[LIVE GAMEPLAY FAIL] Player vehicle durability is missing")
+local dentablePart
+for _, part in ipairs(vehicle:GetDescendants()) do
+    if part:IsA("BasePart") then
+        local name = string.lower(part.Name)
+        if string.find(name, "wall") or string.find(name, "deck") or string.find(name, "door")
+            or string.find(name, "cabin") or string.find(name, "cushion") or string.find(name, "lid") then
+            dentablePart = part
+            break
+        end
+    end
+end
+assert(dentablePart, "[LIVE GAMEPLAY FAIL] No structural vehicle panel is available for deformation test")
+local originalPanelSize = dentablePart.Size
+DamageController.DamageVehicle(vehicle, playerDurability * 0.5)
+assert((vehicle:GetAttribute("MW_DamageVisualStage") or 0) >= 2
+    and dentablePart.Size ~= originalPanelSize,
+    "[LIVE GAMEPLAY FAIL] Vehicle durability damage did not produce visible panel dents")
 DamageController.DamageVehicle(vehicle, playerDurability + 1)
 task.wait(0.25)
 assert(vehicle.Parent == nil and humanoid.Health > 0
