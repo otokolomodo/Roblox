@@ -76,19 +76,30 @@ local lobby = makeButton("ReturnToLobby", "RETURN TO LOBBY", 204, Color3.fromRGB
 respawn.Activated:Connect(function()
     respawn.Active = false
     lobby.Active = false
-    actionRemote:FireServer("Respawn")
+    actionRemote:FireServer("respawn")
 end)
 lobby.Activated:Connect(function()
     respawn.Active = false
     lobby.Active = false
-    actionRemote:FireServer("Lobby")
+    actionRemote:FireServer("lobby")
+end)
+
+local serverDeathSignal = false
+actionRemote.OnClientEvent:Connect(function(action)
+    if action == "died" then
+        serverDeathSignal = true
+        refresh()
+    end
 end)
 
 local function refresh()
-    gui.Enabled = player:GetAttribute("Eliminated") == true and player:GetAttribute("InLobby") ~= true
+    gui.Enabled = (serverDeathSignal or player:GetAttribute("Eliminated") == true)
+        and player:GetAttribute("InLobby") ~= true
     if gui.Enabled then
         respawn.Active = true
         lobby.Active = true
+    else
+        serverDeathSignal = false
     end
 end
 
