@@ -1,7 +1,4 @@
-Publish the corrected MadWheel candidate for private Roblox Android testing.
-Source commit: c068dbd86b8251b4a683131569919d1b33b10ec7.
-Structural regression tests and Roblox place build passed.
-Roblox Engine active-ragdoll physics test passed, including the gait/pelvis runtime marker.
-Roblox Engine weapon-mass physics test passed.
-Active gait now has bounded foot-plant recovery; passive arms have angular damping and a spin-speed cap without pose locking.
-Mobile movement retains a dynamic invisible touch origin anywhere in the left control zone.
+Publish the current MadWheel candidate for private Roblox Android testing.
+Source commit: 6e5a211feeb2d51d4ab26a940aa860de24836629.
+88 structural regression tests passed; Roblox place build passed; Roblox Engine active-ragdoll and weapon-mass tests passed; Rustudio visual playtest passed.
+This publication is requested by the user for Android gameplay testing.
