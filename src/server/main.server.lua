@@ -98,9 +98,9 @@ arenaFloor.Color = Color3.fromRGB(55, 59, 68)
 arenaFloor.Material = Enum.Material.Concrete
 arenaFloor.Parent = arena
 
--- R15 ragdoll limbs tunnel through Roblox's cylinder collider. Keep the round
--- cylinder as the visible arena, and use a flat hidden deck for stable contact.
--- The radial boundary check below preserves the circular playable footprint.
+-- Keep this legacy deck only as a non-colliding query-free safety reference.
+-- The bowl centre and ramp wedges are the sole physical ground surface; a flat
+-- hidden deck here would flatten the bowl gameplay and create stacked floors.
 local arenaCollisionFloor = Instance.new("Part")
 arenaCollisionFloor.Name = "ArenaCollisionFloor"
 arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)
