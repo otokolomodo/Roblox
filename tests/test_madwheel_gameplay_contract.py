@@ -736,7 +736,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('DEBUG: FULL BODY FLOPPY', client)
         self.assertIn('SkullFractured', active)
         raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
-        self.assertIn('up.Y < 0.2 and groundedCount >= 2', raycer)
+        self.assertIn('up.Y < 0.2 and (groundedCount >= 1 or chassisSupported)', raycer)
         self.assertIn('ground.Position + normal * 3', raycer)
         for tune in ("Wheelchair.lua", "Dumpster.lua", "Lawnmower.lua",
                      "GamingChair.lua", "SittingCloset.lua", "ShoppingCart.lua"):
