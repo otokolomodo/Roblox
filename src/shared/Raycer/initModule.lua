@@ -294,9 +294,24 @@ end
 
 local function flipUpright(vehicle: Vehicle)
 	const seat = vehicle.seat
-	const look = (seat.CFrame * vehicle.frame).LookVector * Vector3.new(1, 0, 1)
-	const flatLook = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
-	const target = CFrame.lookAt(seat.Position, seat.Position + flatLook) + Vector3.yAxis * 3
+	const params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	const excluded = { vehicle.car }
+	for _, player in Players:GetPlayers() do
+		if player.Character then table.insert(excluded, player.Character) end
+	end
+	params.FilterDescendantsInstances = excluded
+	params.RespectCanCollide = true
+	const ground = workspace:Raycast(seat.Position + Vector3.yAxis * 16, -Vector3.yAxis * 64, params)
+	const normal = if ground then ground.Normal else Vector3.yAxis
+	const position = if ground then ground.Position + normal * 3 else seat.Position + normal * 3
+	local look = (seat.CFrame * vehicle.frame).LookVector
+	look -= normal * look:Dot(normal)
+	if look.Magnitude < 0.01 then
+		const fallback = if math.abs(normal:Dot(Vector3.xAxis)) < 0.9 then Vector3.xAxis else Vector3.zAxis
+		look = fallback - normal * fallback:Dot(normal)
+	end
+	const target = CFrame.lookAt(position, position + look.Unit, normal)
 	vehicle.car:PivotTo((target * vehicle.frame:Inverse()) * seat.CFrame:ToObjectSpace(vehicle.car:GetPivot()))
 	seat.AssemblyLinearVelocity = Vector3.zero
 	seat.AssemblyAngularVelocity = Vector3.zero
@@ -414,7 +429,9 @@ local function stepVehicle(
 		totalTorque += frame.RightVector * mass * 8
 	end
 
-	vehicle.flipTime = if up.Y < 0.2 then vehicle.flipTime + dt else 0
+	-- Recover only after remaining inverted while grounded. Aerial flips and
+	-- deliberate tumbles keep their momentum instead of being teleported upright.
+	vehicle.flipTime = if up.Y < 0.2 and groundedCount >= 2 then vehicle.flipTime + dt else 0
 	if vehicle.flipTime > config.FLIP_DELAY then
 		vehicle.flipTime = 0
 		flipUpright(vehicle)
