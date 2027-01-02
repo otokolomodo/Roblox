@@ -268,6 +268,22 @@ local function spawnRagdoll(player, character)
         player:SetAttribute("Eliminated", true)
         player:SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())
         deathActionEvent:FireClient(player, "died")
+        -- Server-owned fallback: the client countdown is presentation only.
+        task.delay(10, function()
+            if player.Parent ~= Players or player.Character ~= character
+                or player:GetAttribute("Eliminated") ~= true or deathActionPending[player] then
+                return
+            end
+            deathActionPending[player] = true
+            player:SetAttribute("Eliminated", false)
+            player:SetAttribute("EliminatedAt", nil)
+            player:SetAttribute("InLobby", false)
+            if character.Parent then character:Destroy() end
+            if player.Character == character then player.Character = nil end
+            if player.Parent == Players then
+                task.spawn(loadAvatarRagdollCharacter, player)
+            end
+        end)
     end)
 end
 
