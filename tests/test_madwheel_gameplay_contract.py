@@ -864,6 +864,9 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("local SEGMENTS = 48", bowl)
         self.assertIn("local RINGS = 10", bowl)
         self.assertIn("wedge.CanCollide = true", bowl)
+        self.assertIn("wedge.Size = Vector3.new(arcWidth, rise, radialDepth + 0.12)", bowl)
+        self.assertIn("local position = Vector3.new(midpoint.X, (y0 + y1) * 0.5, midpoint.Z)", bowl)
+        self.assertNotIn("SURFACE_THICKNESS", bowl)
         self.assertIn('wedge.CollisionGroup = "Default"', bowl)
         self.assertIn("centre.CanCollide = true", bowl)
     def test_destroyed_vehicle_releases_player_and_npc_driver_as_surviving_active_ragdoll(self):
