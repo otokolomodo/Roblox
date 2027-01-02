@@ -1,4 +1,4 @@
--- Faceted concave bowl arena. Wedge surfaces form a continuous radial descent to a flat centre.
+-- Concave bowl arena. Dense radial ramp tessellation creates one continuous playable surface.
 local ArenaBowl = {}
 
 -- Dense tessellation keeps the radial slope visually continuous on mobile.
