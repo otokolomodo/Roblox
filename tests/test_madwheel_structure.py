@@ -65,6 +65,8 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('vehicleConfig.SeatOffsetY - SPAWN_HEIGHT', source)
         factory = (ROOT / "src/server/VehicleFactory.lua").read_text()
         skill = (ROOT / "src/server/SkillController.lua").read_text()
+        self.assertIn('local function addVehicleBody(model, visualRoot, config, isPreview)', factory)
+        self.assertIn('addVehicleBody(model, visualRoot, config, isPreview)', factory)
         self.assertIn('if not isPreview and CREATOR_STORE_ASSETS[name]', factory)
         self.assertIn('local unavailableAssetTemplates = {}', factory)
         self.assertIn('if unavailableAssetTemplates[vehicleName] then return nil end', factory)
