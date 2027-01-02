@@ -290,7 +290,8 @@ class PhysicalRagdollTests(unittest.TestCase):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertNotIn('MW_RagdollFootCollider', source)
         self.assertNotIn('function addFootContactCollider', source)
-        self.assertNotIn('Instance.new("WeldConstraint")', source)
+        # Mounted lower-body welds plant the seated legs; they are not floor colliders.
+        self.assertIn('weld.Name = "MW_MountedLowerBodyWeld"', source)
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
