@@ -171,7 +171,6 @@ function DamageController.BindVehicle(vehicle)
             return
         end
 
-        local now = os.clock()
         if now - (lastVehicleHitAt[vehicle] or 0) < 0.6 then return end
         local otherChassis = otherVehicle.PrimaryPart
         if not otherChassis or not chassis.Parent or not otherChassis.Parent then return end
