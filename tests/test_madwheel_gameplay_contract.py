@@ -771,6 +771,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('table.insert(groundTargets, bowl)', active)
         self.assertIn('params.FilterDescendantsInstances = groundTargets', active)
 
+    def test_vehicle_rollover_recovery_accepts_chassis_ground_contact_when_wheels_are_airborne(self):
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        self.assertIn('workspace:Raycast(seat.Position, -Vector3.yAxis * 4.5, rayParams)', raycer)
+        self.assertIn('(groundedCount >= 1 or chassisSupported)', raycer)
+        self.assertNotIn('groundedCount >= 2 then vehicle.flipTime', raycer)
+
+
 if __name__ == "__main__":
     unittest.main()
     def test_active_gait_recovers_stalled_foot_plants_and_jump_recovery_constants_are_in_scope(self):
