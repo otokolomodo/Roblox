@@ -15,6 +15,12 @@ class MadWheelRespawnAndPhysicsContractTests(unittest.TestCase):
         self.assertIn('player:SetAttribute("DriverHP", 100)', source)
         self.assertIn('player:SetAttribute("EliminatedAt", nil)', source)
 
+    def test_server_auto_respawns_after_ten_seconds_if_no_choice_is_made(self):
+        source = (SERVER / "main.server.lua").read_text()
+        self.assertIn('task.delay(10, function()', source)
+        self.assertIn('player:GetAttribute("Eliminated") ~= true or deathActionPending[player]', source)
+        self.assertIn('task.spawn(loadAvatarRagdollCharacter, player)', source)
+
     def test_only_one_death_screen_owns_respawn_and_lobby_actions(self):
         ragdoll_client = (CLIENT / "RagdollClient.client.lua").read_text()
         death_screen = (CLIENT / "DeathScreen.client.lua").read_text()
