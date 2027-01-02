@@ -50,6 +50,10 @@ function ArenaBowl.Create(parent)
             wedge.Name = string.format("BowlRamp_%02d_%02d", ring, segment)
             wedge.Size = Vector3.new(arcWidth, rise + SURFACE_THICKNESS, radialDepth + 0.12)
             wedge.Anchored = true
+            wedge.CanCollide = true
+            wedge.CanTouch = false
+            wedge.CanQuery = true
+            wedge.CollisionGroup = "Default"
             wedge.Material = Enum.Material.Concrete
             wedge.Color = Color3.fromRGB(78 + ring, 84 + ring, 96 + ring)
             wedge.TopSurface = Enum.SurfaceType.Smooth
