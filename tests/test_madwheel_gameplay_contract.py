@@ -868,8 +868,12 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn('object.Name == "MW_MountedLowerBodyWeld"', ragdoll)
         self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", true)', secure)
         self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", false)', ragdoll)
-        self.assertIn('character:GetAttribute("MadWheelRagdollMode") ~= "active"', 
+        self.assertIn('character:GetAttribute("MadWheelRagdollMode") ~= "active"',
                       (SERVER / "main.server.lua").read_text())
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('local onFoot = character ~= nil', client)
+        self.assertIn('jumpButton.Visible = onFoot', client)
+        self.assertIn('movementTouchShield.Visible = onFoot', client)
 
     def test_raycer_physics_wheels_are_hidden_behind_single_visible_wheel_detail_set(self):
         factory = (SERVER / "VehicleFactory.lua").read_text()
