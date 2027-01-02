@@ -85,9 +85,6 @@ print("[MOUNT TEST PASS] Driver seats first, then stays attached through ragdoll
 -- Breakable-bone contract: a fractured limb must lose its physical joints,
 -- while a crushed skull must kill the character immediately.
 local ActiveRagdollController = require(server:WaitForChild("ActiveRagdollController"))
-local upperArm = driverRig:FindFirstChild("LeftUpperArm")
-assert(upperArm and upperArm:IsA("BasePart"),
-    "[BONE TEST FAIL] R15 upper-arm segment is missing")
 local function enabledSocketTouches(character, bodyPart)
     for _, item in ipairs(character:GetDescendants()) do
         if item:IsA("BallSocketConstraint") and item.Enabled then
@@ -99,19 +96,27 @@ local function enabledSocketTouches(character, bodyPart)
     end
     return false
 end
-assert(enabledSocketTouches(driverRig, upperArm),
-    "[BONE TEST FAIL] Upper arm has no enabled physical joint before fracture")
-assert(ActiveRagdollController.FractureBone(driverRig, "LeftUpperArm"),
-    "[BONE TEST FAIL] Upper-arm fracture was rejected")
-assert(upperArm:GetAttribute("MadWheelBoneBroken") == true,
-    "[BONE TEST FAIL] Upper-arm fracture state was not recorded")
-assert(not enabledSocketTouches(driverRig, upperArm),
-    "[BONE TEST FAIL] Broken upper arm remains connected by an enabled physical joint")
+for _, boneName in ipairs({
+    "LeftUpperArm", "LeftLowerArm", "RightUpperArm", "RightLowerArm",
+    "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg",
+}) do
+    local segment = driverRig:FindFirstChild(boneName)
+    assert(segment and segment:IsA("BasePart"),
+        "[BONE TEST FAIL] R15 segment is missing: " .. boneName)
+    assert(enabledSocketTouches(driverRig, segment),
+        "[BONE TEST FAIL] Segment has no enabled physical joint before fracture: " .. boneName)
+    assert(ActiveRagdollController.FractureBone(driverRig, boneName),
+        "[BONE TEST FAIL] Segment fracture was rejected: " .. boneName)
+    assert(segment:GetAttribute("MadWheelBoneBroken") == true,
+        "[BONE TEST FAIL] Segment fracture state was not recorded: " .. boneName)
+    assert(not enabledSocketTouches(driverRig, segment),
+        "[BONE TEST FAIL] Broken segment remains connected by an enabled physical joint: " .. boneName)
+end
 assert(ActiveRagdollController.FractureBone(driverRig, "Head"),
     "[BONE TEST FAIL] Skull fracture was rejected")
 assert(driverHumanoid.Health <= 0,
     "[BONE TEST FAIL] Crushed skull did not kill the character immediately")
-print("[BONE TEST PASS] Broken arm is physically detached; crushed skull is fatal")
+print("[BONE TEST PASS] All eight limb segments physically detach; crushed skull is fatal")
 driverRig:Destroy()
 vehicle:Destroy()
 
