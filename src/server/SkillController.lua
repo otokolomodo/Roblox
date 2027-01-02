@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ArenaBowl = require(script.Parent.ArenaBowl)
+local CombatController = require(script.Parent.CombatController)
 
 local SkillController = {}
 local cooldownUntil = {}
@@ -119,6 +120,13 @@ function SkillController.Init(vehicles)
     event.OnServerEvent:Connect(function(player)
         local record = vehicles[player]
         if not isActiveDriver(player, record) then return end
+        -- The existing mobile SKILL action activates the selected lasso as well
+        -- as vehicle abilities; no separate attack button is required.
+        if player:GetAttribute("SelectedWeapon") == "Lasso" then
+            CombatController.TryLasso(player, vehicles)
+            return
+        end
+
         local model = record.model
         local config = record.config
         local chassis = model.PrimaryPart
