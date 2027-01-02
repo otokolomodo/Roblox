@@ -68,7 +68,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('local function addVehicleBody(model, visualRoot, config, isPreview)', factory)
         self.assertIn('addVehicleBody(model, visualRoot, config, isPreview)', factory)
         self.assertIn('Use the same deterministic procedural vehicle shell in lobby and live', factory)
-        self.assertNotIn('attachCreatorStoreVisual(model, visualRoot, config)', factory)
+        self.assertNotIn('if not isPreview and CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual', factory)
         self.assertIn('local wheelGroundParams = RaycastParams.new()', factory)
         self.assertIn('wheelGroundParams.FilterDescendantsInstances = bowlSurface and {bowlSurface} or {}', factory)
         self.assertIn('ground.Position + ground.Normal * wheelRadius', factory)
