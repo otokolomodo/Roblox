@@ -27,6 +27,17 @@ local lastHitAt = setmetatable({}, {__mode = "k"})
 local lastVehicleHitAt = setmetatable({}, {__mode = "k"})
 local lastWorldHitAt = setmetatable({}, {__mode = "k"})
 
+local function effectiveCollisionMass(partA, partB)
+    local rootA = partA.AssemblyRootPart or partA
+    local rootB = partB.AssemblyRootPart or partB
+    local massA = math.max(partA.AssemblyMass, 0.1)
+    local massB = math.max(partB.AssemblyMass, 0.1)
+    if rootA.Anchored and rootB.Anchored then return 0.1 end
+    if rootA.Anchored then return massB end
+    if rootB.Anchored then return massA end
+    return (massA * massB) / (massA + massB)
+end
+
 function DamageController.DamageHumanoid(humanoid, amount)
     if humanoid and humanoid.Parent and humanoid.Health > 0 then
         humanoid:TakeDamage(math.max(0, amount))
@@ -112,9 +123,7 @@ function DamageController.BindCharacter(character, arenaFloor)
 
                 if (hitFloor or isVehicle) and speed >= ImpactThreshold then
                     lastHitAt[humanoid] = now
-                    local bodyMass = math.max(part.AssemblyMass, 0.1)
-                    local obstacleMass = math.max(otherPart.AssemblyMass, 0.1)
-                    local effectiveMass = (bodyMass * obstacleMass) / (bodyMass + obstacleMass)
+                    local effectiveMass = effectiveCollisionMass(part, otherPart)
                     local impactEnergy = 0.5 * effectiveMass * speed * speed
                     local severity = math.clamp((speed - ImpactThreshold) * 0.35
                         + impactEnergy / 1800, 5, 45)
@@ -146,9 +155,7 @@ function DamageController.BindVehicle(vehicle)
             if not chassis.Parent or not otherPart:IsDescendantOf(workspace) then return end
             local relativeSpeed = (chassis.AssemblyLinearVelocity - otherPart.AssemblyLinearVelocity).Magnitude
             if relativeSpeed < ImpactThreshold then return end
-            local vehicleMass = math.max(chassis.AssemblyMass, 0.1)
-            local obstacleMass = math.max(otherPart.AssemblyMass, 0.1)
-            local effectiveMass = (vehicleMass * obstacleMass) / (vehicleMass + obstacleMass)
+            local effectiveMass = effectiveCollisionMass(chassis, otherPart)
             local impactEnergy = 0.5 * effectiveMass * relativeSpeed * relativeSpeed
             local resistance = math.max(vehicle:GetAttribute("VehicleImpactResistance") or 1, 0.25)
             local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.35
@@ -174,9 +181,7 @@ function DamageController.BindVehicle(vehicle)
 
         -- Native Roblox collision physics supplies the actual impulse/knockback.
         -- Durability damage additionally accounts for both assemblies' effective mass.
-        local massA = math.max(chassis.AssemblyMass, 0.1)
-        local massB = math.max(otherChassis.AssemblyMass, 0.1)
-        local effectiveMass = (massA * massB) / (massA + massB)
+        local effectiveMass = effectiveCollisionMass(chassis, otherChassis)
         local impactEnergy = 0.5 * effectiveMass * relativeSpeed * relativeSpeed
         local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.35
             + impactEnergy / 2200, 4, 70)
