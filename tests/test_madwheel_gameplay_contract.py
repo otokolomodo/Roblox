@@ -42,7 +42,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         tune = (ROOT / "src/shared/RaycerConfigs/Lawnmower.lua").read_text()
         self.assertIn("MAX_SPEED = 36", tune)
         self.assertIn("ACCELERATION = 18", tune)
-        self.assertIn("SUSPENSION_TRAVEL = 0.55", tune)
+        self.assertIn("SUSPENSION_TRAVEL = 0.35", tune)
         self.assertIn("SUSPENSION_DAMPING = 1.05", tune)
         self.assertNotIn("SUSPENSION_TRAVEL = 2.2", tune)
 
