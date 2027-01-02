@@ -891,3 +891,8 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("anchor.CFrame = CFrame.new(focus.Position)", client)
         self.assertIn('elseif mode == "active" then', client)
         self.assertIn("camera.CameraSubject = createUprightCameraAnchor(character, humanoid)", client)
+    def test_lawnmower_deck_visual_stays_above_bowl_surface(self):
+        factory = (SERVER / "VehicleFactory.lua").read_text()
+        probe = (ROOT / "tests/luau/rustudio_live_gameplay_probe.server.lua").read_text()
+        self.assertIn("Vector3.new(0, 0.9, -0.15)", factory)
+        self.assertIn("deckClearance >= -0.05", probe)
