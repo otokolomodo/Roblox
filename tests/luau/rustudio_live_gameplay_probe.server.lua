@@ -106,6 +106,28 @@ for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
         "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " is not seated on the bowl ramp")
 end
 
+local botFolder = Workspace:FindFirstChild("GeneratedArena") and Workspace.GeneratedArena:FindFirstChild("MadWheelBots")
+assert(botFolder, "[LIVE GAMEPLAY FAIL] Six-bot arena folder is missing")
+local botVehicles = {}
+for _, botVehicle in ipairs(botFolder:GetChildren()) do
+    if botVehicle:IsA("Model") and botVehicle:GetAttribute("IsMadWheelBot") == true then
+        local botSeat = botVehicle:FindFirstChild("DriveSeat")
+        local botDriver = botSeat and botSeat.Occupant
+        assert(botSeat and botDriver, "[LIVE GAMEPLAY FAIL] Bot vehicle has no mounted NPC driver: " .. botVehicle.Name)
+        assert(botDriver.Parent:GetAttribute("IsMadWheelBot") == true,
+            "[LIVE GAMEPLAY FAIL] Bot seat occupant is not marked as an NPC driver")
+        assert((botVehicle:GetAttribute("BotDriveUpdates") or 0) >= 5,
+            "[LIVE GAMEPLAY FAIL] Bot AI did not issue repeated driving updates: " .. botVehicle.Name)
+        local initial = botVehicle:GetAttribute("BotInitialPosition")
+        assert(typeof(initial) == "Vector3" and (botSeat.Position - initial).Magnitude > 1,
+            "[LIVE GAMEPLAY FAIL] Bot vehicle did not physically move from its spawn: " .. botVehicle.Name)
+        table.insert(botVehicles, botVehicle)
+    end
+end
+assert(#botVehicles == 6,
+    "[LIVE GAMEPLAY FAIL] Expected six active vehicle bots, found " .. tostring(#botVehicles))
+print("[SIX BOT PASS] Six NPC drivers mounted in six distinct vehicle models and physically moving")
+
 local serverFolder = game:GetService("ServerScriptService"):WaitForChild("MadWheelServer")
 local CombatController = require(serverFolder:WaitForChild("CombatController"))
 CombatController.Equip(player, character, "Lasso")
