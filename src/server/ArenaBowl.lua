@@ -8,6 +8,7 @@ local RINGS = 10
 local INNER_RADIUS = 18
 local OUTER_RADIUS = 100
 local RIM_HEIGHT = 24
+local CENTRE_THICKNESS = 2
 
 local function surfaceHeight(radius)
     local t = math.clamp((radius - INNER_RADIUS) / (OUTER_RADIUS - INNER_RADIUS), 0, 1)
