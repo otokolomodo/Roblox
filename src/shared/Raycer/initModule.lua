@@ -565,7 +565,7 @@ end
 local function readDriveInput(input: DriveInput): (number, number)
 	local player = Players.LocalPlayer
 	if UserInputService.TouchEnabled then
-		-- MadWheel's single on-screen joystick writes local-only axis attributes.
+		-- MadWheel's invisible left-side touch zone writes local-only drive-axis attributes.
 		-- Keep the Raycer physics/input pipeline; this is only its touch adapter.
 		local throttle = player:GetAttribute("MadWheelTouchY") or 0
 		local steer = player:GetAttribute("MadWheelTouchX") or 0
