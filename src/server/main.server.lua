@@ -49,6 +49,7 @@ local jumpTimes = {}
 local deathActionPending = {}
 local activeVehicles = {}
 SkillController.Init(activeVehicles)
+CombatController.BindLassoEvent(activeVehicles)
 
 inputEvent.OnServerEvent:Connect(function(player, action, value)
     local character = player.Character
