@@ -93,9 +93,10 @@ function DamageController.BindCharacter(character, arenaFloor)
                 local otherModel = otherPart:FindFirstAncestorOfClass("Model")
                 local isVehicle = otherModel and otherModel:GetAttribute("VehicleName") ~= nil
                 local driver = Players:GetPlayerFromCharacter(character)
+                local driverUserId = driver and driver.UserId or character:GetAttribute("DriverUserId")
                 if otherModel == character then return end
-                if isVehicle and driver and otherModel:GetAttribute("DriverUserId") == driver.UserId then
-                    return -- Do not damage a driver for hitting their own chassis/wheels.
+                if isVehicle and driverUserId and otherModel:GetAttribute("DriverUserId") == driverUserId then
+                    return -- Do not damage a driver for hitting their own chassis/wheels, including NPC bots.
                 end
                 local hitFloor = arenaFloor ~= nil and (otherPart == arenaFloor or otherPart:IsDescendantOf(arenaFloor))
 
