@@ -1,6 +1,5 @@
-Publish the current MadWheel candidate for private Roblox Android testing.
-Source commit: 6e5a211feeb2d51d4ab26a940aa860de24836629.
-88 structural regression tests passed; Roblox place build passed; Roblox Engine active-ragdoll and weapon-mass tests passed; Rustudio visual playtest passed.
-This publication is requested by the user for Android gameplay testing.
-
-Publish trigger refreshed after enabling the workflow on the default branch. Candidate source remains 6e5a211feeb2d51d4ab26a940aa860de24836629.
+Publish the current MadWheel candidate for private Roblox Android gameplay testing.
+Source commit: 86ad0729d7931cccd026bd761f875588292b63de.
+94 structural regression tests passed; Roblox place build passed; Roblox Engine active-ragdoll and weapon-mass tests passed; Rustudio live visual playtest passed.
+Live playtest verified: continuous bowl surface without stepped floor; six NPC drivers remain mounted; player torso stays attached; four Lawnmower wheels remain planted through throttle/reverse/steering; visible tire assemblies spin without duplicate physics wheels; player and NPC drivers survive vehicle destruction and enter active on-foot ragdoll; on-foot camera follows the body without rolling its horizon.
+This publication is requested by the user so the candidate can be played and tested on Roblox Android.
