@@ -254,9 +254,13 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     align.Mode = Enum.PositionAlignmentMode.TwoAttachment
     align.Attachment0 = torsoAttachment
     align.Attachment1 = seatAttachment
-    align.Responsiveness = 32
-    align.MaxForce = math.max(driveSeat.AssemblyMass * workspace.Gravity * 8, 50000)
-    align.MaxVelocity = 80
+    -- A rigid positional constraint keeps the pelvis seated without locking
+    -- torso rotation; head and limbs remain fully articulated and floppy.
+    align.RigidityEnabled = true
+    align.ApplyAtCenterOfMass = true
+    align.Responsiveness = 100
+    align.MaxForce = math.max(driveSeat.AssemblyMass * workspace.Gravity * 40, 500000)
+    align.MaxVelocity = 180
     align.Parent = torso
 
     local noCollision = Instance.new("NoCollisionConstraint")
