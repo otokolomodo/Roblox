@@ -234,19 +234,62 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     if not character or not character.Parent or not driveSeat or not driveSeat.Parent then
         return false
     end
-    local torso = character:FindFirstChild("LowerTorso")
+    if character:GetAttribute("MadWheelMountedSecure") then
+        return true
+    end
+    local pelvis = character:FindFirstChild("LowerTorso")
         or character:FindFirstChild("Torso")
         or character:FindFirstChild("UpperTorso")
-    if not torso or not torso:IsA("BasePart") then return false end
+    if not pelvis or not pelvis:IsA("BasePart") then return false end
 
-    -- Keep the pelvis seated on the chassis with compliant physical alignment.
-    -- Limbs and head remain articulated; no rigid weld or body animation is used.
+    -- Seat:Sit establishes the vehicle-specific seated pose before this runs.
+    -- Preserve that pose, then make the complete lower body one rigid passenger
+    -- assembly. The waist and every upper-body AJU socket remain untouched.
+    local lowerBody = {pelvis}
+    for _, name in ipairs({
+        "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
+        "RightUpperLeg", "RightLowerLeg", "RightFoot",
+    }) do
+        local part = character:FindFirstChild(name)
+        if part and part:IsA("BasePart") then
+            table.insert(lowerBody, part)
+        end
+    end
+    local lowerSet = {}
+    for _, part in ipairs(lowerBody) do lowerSet[part] = true end
+
+    -- Remove only joints wholly inside the lower-body set. This stops hips,
+    -- knees and ankles from flopping while preserving the floppy waist,
+    -- shoulders, elbows, wrists and neck.
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BallSocketConstraint") and object.Attachment0 and object.Attachment1 then
+            local part0 = object.Attachment0.Parent
+            local part1 = object.Attachment1.Parent
+            if lowerSet[part0] and lowerSet[part1] then
+                object.Enabled = false
+            end
+        end
+    end
+
+    for _, part in ipairs(lowerBody) do
+        if part ~= pelvis then
+            local weld = Instance.new("WeldConstraint")
+            weld.Name = "MW_MountedLowerBodyWeld"
+            weld.Part0 = pelvis
+            weld.Part1 = part
+            weld.Parent = character
+        end
+    end
+
+    -- Keep the planted pelvis at the seat's current local pose. Because the
+    -- pose is captured after Seat:Sit, each vehicle retains its own leg/foot
+    -- placement instead of sharing a generic scripted animation.
     local torsoAttachment = Instance.new("Attachment")
     torsoAttachment.Name = "MW_MountedTorsoAttachment"
-    torsoAttachment.Parent = torso
+    torsoAttachment.Parent = pelvis
     local seatAttachment = Instance.new("Attachment")
     seatAttachment.Name = "MW_MountedSeatAttachment"
-    seatAttachment.CFrame = driveSeat.CFrame:ToObjectSpace(torso.CFrame)
+    seatAttachment.CFrame = driveSeat.CFrame:ToObjectSpace(pelvis.CFrame)
     seatAttachment.Parent = driveSeat
 
     local align = Instance.new("AlignPosition")
@@ -254,20 +297,37 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     align.Mode = Enum.PositionAlignmentMode.TwoAttachment
     align.Attachment0 = torsoAttachment
     align.Attachment1 = seatAttachment
-    -- A rigid positional constraint keeps the pelvis seated without locking
-    -- torso rotation; head and limbs remain fully articulated and floppy.
     align.RigidityEnabled = true
     align.ApplyAtCenterOfMass = true
     align.Responsiveness = 100
     align.MaxForce = math.max(driveSeat.AssemblyMass * workspace.Gravity * 40, 500000)
     align.MaxVelocity = 180
-    align.Parent = torso
+    align.Parent = pelvis
 
     local noCollision = Instance.new("NoCollisionConstraint")
     noCollision.Name = "MW_MountedSeatNoCollision"
-    noCollision.Part0 = torso
+    noCollision.Part0 = pelvis
     noCollision.Part1 = driveSeat
     noCollision.Parent = character
+
+    -- Keep lower-body segments from snagging on the vehicle's physical wheels
+    -- or chassis while remaining fully collidable with opponents and arena.
+    local vehicle = driveSeat:FindFirstAncestorOfClass("Model")
+    if vehicle then
+        for _, bodyPart in ipairs(lowerBody) do
+            for _, vehiclePart in ipairs(vehicle:GetDescendants()) do
+                if vehiclePart:IsA("BasePart") and vehiclePart.CanCollide then
+                    local pair = Instance.new("NoCollisionConstraint")
+                    pair.Name = "MW_MountedVehicleNoCollision"
+                    pair.Part0 = bodyPart
+                    pair.Part1 = vehiclePart
+                    pair.Parent = character
+                end
+            end
+        end
+    end
+
+    character:SetAttribute("MadWheelMountedLowerBodyPlanted", true)
     character:SetAttribute("MadWheelMountedSecure", true)
     return true
 end
@@ -283,10 +343,15 @@ function RagdollController.ReleaseMountedDriver(character)
             object:Destroy()
         elseif object:IsA("Attachment") and object.Name == "MW_MountedTorsoAttachment" then
             object:Destroy()
-        elseif object:IsA("NoCollisionConstraint") and object.Name == "MW_MountedSeatNoCollision" then
+        elseif object:IsA("NoCollisionConstraint")
+            and (object.Name == "MW_MountedSeatNoCollision"
+                or object.Name == "MW_MountedVehicleNoCollision") then
+            object:Destroy()
+        elseif object:IsA("WeldConstraint") and object.Name == "MW_MountedLowerBodyWeld" then
             object:Destroy()
         end
     end
+    character:SetAttribute("MadWheelMountedLowerBodyPlanted", false)
     character:SetAttribute("MadWheelMountedSecure", false)
     return true
 end
