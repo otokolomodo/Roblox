@@ -44,7 +44,7 @@ class MadWheelRespawnAndPhysicsContractTests(unittest.TestCase):
     def test_vehicle_collision_damage_ignores_its_own_driver(self):
         damage = (SERVER / "DamageController.lua").read_text()
         self.assertIn("hitDriverId == ownDriverId", damage)
-        self.assertIn("driverUserId == driverId", damage)
+        self.assertIn('otherModel:GetAttribute("DriverUserId") == driverUserId', damage)
 
     def test_vehicle_mass_and_stats_are_exposed_as_runtime_attributes(self):
         factory = (SERVER / "VehicleFactory.lua").read_text()
