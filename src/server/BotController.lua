@@ -139,6 +139,11 @@ function BotController.Init(arena)
             if character then character:Destroy() end
             continue
         end
+        local driverCharacter = Instance.new("ObjectValue")
+        driverCharacter.Name = "DriverCharacter"
+        driverCharacter.Value = character
+        driverCharacter.Parent = vehicle
+
         -- NPCs can need several physics frames before VehicleSeat accepts
         -- their Humanoid. Retry the seat handshake before activating ragdoll.
         local mounted = false
