@@ -51,10 +51,17 @@ function DamageController.DamageVehicle(vehicle, amount)
     if driver then driver:SetAttribute("VehicleDurability", remaining) end
     if remaining <= 0 then
         if driver then driver:SetAttribute("VehicleDestroyed", true) end
+        local driverReference = vehicle:FindFirstChild("DriverCharacter")
         local character = driver and driver.Character
-        -- Destroying the Raycer seat removes its SeatWeld. The driver's existing
-        -- BallSocket graph stays intact, then the active-ragdoll balance controller
-        -- takes over so the surviving driver can crawl and fight on foot.
+            or (driverReference and driverReference:IsA("ObjectValue") and driverReference.Value)
+        if character and character:IsA("Model") then
+            character:SetAttribute("VehicleDestroyed", true)
+        end
+        -- Remove the seat tether before deleting the vehicle. Both players and
+        -- NPC drivers survive vehicle destruction as an active on-foot ragdoll.
+        if character and character.Parent then
+            RagdollController.ReleaseMountedDriver(character)
+        end
         VehicleFactory.destroy(vehicle)
         if character and character.Parent then
             local humanoid = character:FindFirstChildOfClass("Humanoid")
