@@ -865,6 +865,8 @@ class ArenaBotTests(unittest.TestCase):
             "function RagdollController.ReleaseMountedDriver", 1
         )[0]
         self.assertIn('object.Enabled = false', secure)
+        self.assertIn('object:SetAttribute("MW_MountedDisabled", true)', secure)
+        self.assertIn('object:GetAttribute("MW_MountedDisabled") == true', ragdoll)
         self.assertIn('weld.Name = "MW_MountedLowerBodyWeld"', secure)
         self.assertIn('orientation.Name = "MW_MountedLowerBodyOrientation"', secure)
         self.assertIn('object.Name == "MW_MountedLowerBodyOrientation"', ragdoll)
