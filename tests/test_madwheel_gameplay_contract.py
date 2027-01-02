@@ -769,3 +769,23 @@ if __name__ == "__main__":
         self.assertIn("ARM_MAX_ANGULAR_SPEED", active)
         self.assertIn("limb.AssemblyAngularVelocity = angularVelocity.Unit * ARM_MAX_ANGULAR_SPEED", active)
         self.assertNotIn("LeftUpperArmPose", active)
+
+
+class ArenaBotTests(unittest.TestCase):
+    def test_six_vehicle_bots_are_initialized_with_the_arena(self):
+        main = (SERVER / "main.server.lua").read_text()
+        self.assertIn('local BotController = require(script.Parent:WaitForChild("BotController"))', main)
+        self.assertIn("BotController.Init(arena, activeVehicles)", main)
+
+    def test_bot_controller_spawns_one_bot_for_every_vehicle_and_drives_them(self):
+        source = (SERVER / "BotController.lua").read_text()
+        self.assertIn("VehicleDefinitions.Names", source)
+        self.assertIn("BOT_COUNT = 6", source)
+        self.assertIn("VehicleFactory.create", source)
+        self.assertIn("RagdollController.EnableRagdoll", source)
+        self.assertIn("DamageController.BindCharacter", source)
+        self.assertIn("DamageController.BindVehicle", source)
+        self.assertIn("ApplyImpulse", source)
+        self.assertIn("ApplyAngularImpulse", source)
+        self.assertIn("ArenaBowl.SurfaceNormalAt", source)
+        self.assertIn('bot:SetAttribute("IsMadWheelBot", true)', source)
