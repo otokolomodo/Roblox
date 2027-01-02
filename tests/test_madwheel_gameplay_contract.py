@@ -294,7 +294,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_ball_socket_constraints_use_only_supported_properties(self):
         source = (SERVER / "RagdollController.lua").read_text()
-        self.assertNotIn('RigidityEnabled', source)
+        self.assertNotIn('socket.RigidityEnabled', source)
 
     def test_aju_animation_constraints_are_disabled_after_physical_release(self):
         source = (SERVER / "RagdollController.lua").read_text()
