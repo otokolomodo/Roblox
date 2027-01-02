@@ -1,8 +1,10 @@
 -- Faceted concave bowl arena. Wedge surfaces form a continuous radial descent to a flat centre.
 local ArenaBowl = {}
 
-local SEGMENTS = 48
-local RINGS = 6
+-- Dense tessellation keeps the radial slope visually continuous on mobile.
+-- Each ring is a shallow ramp segment, not a horizontal terrace.
+local SEGMENTS = 96
+local RINGS = 16
 local INNER_RADIUS = 18
 local OUTER_RADIUS = 100
 local RIM_HEIGHT = 24
