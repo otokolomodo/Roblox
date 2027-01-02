@@ -842,3 +842,17 @@ class ArenaBotTests(unittest.TestCase):
         fall_out = source.split("local function driveBot", 1)[1].split("local angle =", 1)[0]
         self.assertIn("record.humanoid.Health = 0", fall_out)
         self.assertNotRegex(fall_out, r"(?<![.\\w])humanoid\\.Health = 0")
+    def test_mounted_driver_torso_is_secured_to_vehicle_after_ragdoll_activation(self):
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        server = (SERVER / "main.server.lua").read_text()
+        bots = (SERVER / "BotController.lua").read_text()
+        self.assertIn("function RagdollController.SecureMountedDriver", ragdoll)
+        self.assertIn('weld.Name = "MW_MountedTorsoAnchor"', ragdoll)
+        self.assertIn("RagdollController.SecureMountedDriver(character, driveSeat)", server)
+        self.assertIn("RagdollController.SecureMountedDriver(character, seat)", bots)
+
+    def test_raycer_physics_wheels_are_hidden_behind_single_visible_wheel_detail_set(self):
+        factory = (SERVER / "VehicleFactory.lua").read_text()
+        self.assertIn("wheel.Transparency = 1", factory)
+        self.assertIn("wheel.Name = corner.name", factory)
+        self.assertIn('weld.Name = "MW_SpinningWheelVisual"', factory)
