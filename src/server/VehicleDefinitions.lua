@@ -22,7 +22,7 @@ local VehicleDefinitions = {
         Mass = 95,
         Durability = 75, BodyColor = Color3.fromRGB(65, 175, 75),
         CanJump = true, Skill = {Name = "Jump", Cooldown = 8},
-        ChassisSize = Vector3.new(6, 1.25, 6), SeatOffsetY = 1.25,
+        ChassisSize = Vector3.new(4.8, 1.25, 4.0), SeatOffsetY = 1.25,
     },
     GamingChair = {
         WheelRadius = 0.58, WheelWidth = 0.38,
