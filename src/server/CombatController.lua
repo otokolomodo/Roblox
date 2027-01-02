@@ -165,6 +165,38 @@ function CombatController.Equip(player, character, weaponName)
         gripJoint.LimitsEnabled = false
         gripJoint.Parent = staff
         bindWeaponHit(staff, player, character)
+    elseif weaponName == "Lasso" then
+        -- A compact rope loop is held by the right hand; the server-side
+        -- UseLasso action creates the longer tether to the nearest opponent.
+        local loopRadius = 0.42
+        local segmentCount = 10
+        for index = 1, segmentCount do
+            local angle0 = (index - 1) * (2 * math.pi / segmentCount)
+            local angle1 = index * (2 * math.pi / segmentCount)
+            local startPoint = Vector3.new(math.cos(angle0) * loopRadius, math.sin(angle0) * loopRadius, -0.18)
+            local endPoint = Vector3.new(math.cos(angle1) * loopRadius, math.sin(angle1) * loopRadius, -0.18)
+            local delta = endPoint - startPoint
+            local axis = delta.Unit
+            local reference = Vector3.zAxis
+            local up = (reference - axis * reference:Dot(axis)).Unit
+            local segment = weldWeapon(
+                right,
+                "LassoLoopSegment",
+                Vector3.new(delta.Magnitude + 0.04, 0.12, 0.12),
+                (startPoint + endPoint) * 0.5,
+                Color3.fromRGB(157, 112, 66),
+                Enum.Material.Fabric,
+                1.2
+            )
+            segment.Shape = Enum.PartType.Cylinder
+            segment.CFrame = right.CFrame * CFrame.fromMatrix(
+                (startPoint + endPoint) * 0.5,
+                axis,
+                up,
+                axis:Cross(up)
+            )
+            segment.Parent = folder
+        end
     end
     character:SetAttribute("WeaponLoadout", weaponName)
 end
