@@ -794,3 +794,6 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn('character:SetAttribute("DriverUserId", -9000 - index)', source)
         self.assertIn("record.orbitDirection", source)
         self.assertIn("radius >= 98.5 or position.Y < -8", source)
+        fall_out = source.split("local function driveBot", 1)[1].split("local angle =", 1)[0]
+        self.assertIn("record.humanoid.Health = 0", fall_out)
+        self.assertNotRegex(fall_out, r"(?<![.\\w])humanoid\\.Health = 0")
