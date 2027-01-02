@@ -860,8 +860,8 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn('weld.Name = "MW_SpinningWheelVisual"', factory)
     def test_bowl_surface_has_dense_radial_geometry_and_owns_ground_collision(self):
         bowl = (SERVER / "ArenaBowl.lua").read_text()
-        self.assertIn("local SEGMENTS = 96", bowl)
-        self.assertIn("local RINGS = 16", bowl)
+        self.assertIn("local SEGMENTS = 48", bowl)
+        self.assertIn("local RINGS = 10", bowl)
         self.assertIn("wedge.CanCollide = true", bowl)
         self.assertIn('wedge.CollisionGroup = "Default"', bowl)
         self.assertIn("centre.CanCollide = true", bowl)
