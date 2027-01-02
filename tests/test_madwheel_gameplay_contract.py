@@ -771,6 +771,24 @@ if __name__ == "__main__":
         self.assertNotIn("LeftUpperArmPose", active)
 
 
+    def test_vehicle_touch_controls_only_disable_on_foot_touch_controls_when_seated(self):
+        client = (CLIENT / "VehicleControls.client.lua").read_text()
+        driving = client.split("local function isDriving()", 1)[1].split("\nend", 1)[0]
+        self.assertIn('humanoid and humanoid.SeatPart', driving)
+        self.assertIn('seat:IsA("VehicleSeat")', driving)
+        self.assertIn('seat.Name == "DriveSeat"', driving)
+        self.assertIn('seat.Occupant == humanoid', driving)
+        self.assertIn("GuiService.TouchControlsEnabled = not active", client)
+
+    def test_raycer_consumes_mobile_touch_axes_only_for_the_local_driver(self):
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        self.assertIn('player:GetAttribute("MadWheelTouchY")', raycer)
+        self.assertIn('player:GetAttribute("MadWheelTouchX")', raycer)
+        self.assertIn('vehicle.seat.Occupant == humanoid', raycer)
+        self.assertIn("vehicle.seat.ThrottleFloat = driverThrottle", raycer)
+        self.assertIn("vehicle.seat.SteerFloat = driverSteer", raycer)
+
+
 class ArenaBotTests(unittest.TestCase):
     def test_six_vehicle_bots_are_initialized_with_the_arena(self):
         main = (SERVER / "main.server.lua").read_text()
