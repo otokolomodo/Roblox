@@ -23,7 +23,7 @@ function ArenaBowl.Create(parent)
     local centre = Instance.new("Part")
     centre.Name = "BowlCentre"
     centre.Shape = Enum.PartType.Cylinder
-    centre.Size = Vector3.new(SURFACE_THICKNESS, INNER_RADIUS * 2, INNER_RADIUS * 2)
+    centre.Size = Vector3.new(CENTRE_THICKNESS, INNER_RADIUS * 2, INNER_RADIUS * 2)
     centre.CFrame = CFrame.new(0, -SURFACE_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
     centre.Anchored = true
     centre.CanCollide = true
