@@ -863,7 +863,7 @@ class ArenaBotTests(unittest.TestCase):
         secure = ragdoll.split("function RagdollController.SecureMountedDriver", 1)[1].split(
             "function RagdollController.ReleaseMountedDriver", 1
         )[0]
-        self.assertIn('socket.Enabled = false', secure)
+        self.assertIn('object.Enabled = false', secure)
         self.assertIn('weld.Name = "MW_MountedLowerBodyWeld"', secure)
         self.assertIn('orientation.Name = "MW_MountedLowerBodyOrientation"', secure)
         self.assertIn('object.Name == "MW_MountedLowerBodyOrientation"', ragdoll)
