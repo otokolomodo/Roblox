@@ -91,7 +91,7 @@ warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=
     seat.Position.Y, mowerDeck.Position.Y, deckBottom,
     deckGround and deckGround.Position.Y or -999, deckClearance,
     seat.CFrame.UpVector:Dot(expectedNormal)))
-assert(deckGround and deckClearance >= -0.2,
+assert(deckGround and deckClearance >= -0.05,
     "[LIVE GAMEPLAY FAIL] Lawnmower deck clips through the bowl surface")
 
 local wheels = vehicle:FindFirstChild("Wheels")
