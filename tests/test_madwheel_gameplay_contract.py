@@ -788,7 +788,7 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("ApplyImpulse", source)
         self.assertIn("ApplyAngularImpulse", source)
         self.assertIn("ArenaBowl.SurfaceNormalAt", source)
-        self.assertIn('bot:SetAttribute("IsMadWheelBot", true)', source)
+        self.assertIn('character:SetAttribute("IsMadWheelBot", true)', source)
         self.assertIn('vehicle:SetAttribute("IsMadWheelBot", true)', source)
         self.assertIn('seat:Sit(humanoid)', source)
         self.assertIn('character:SetAttribute("DriverUserId", -9000 - index)', source)
