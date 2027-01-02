@@ -29,7 +29,9 @@ local function useWaterSpill(player, chassis)
     local forward = chassis.CFrame.LookVector
     forward = forward - surfaceNormal * forward:Dot(surfaceNormal)
     if forward.Magnitude < 0.01 then
-        forward = Vector3.new(0, 0, -1) - surfaceNormal * Vector3.new(0, 0, -1):Dot(surfaceNormal)
+        local fallbackAxis = if math.abs(surfaceNormal:Dot(Vector3.xAxis)) < 0.9
+            then Vector3.xAxis else Vector3.zAxis
+        forward = fallbackAxis - surfaceNormal * fallbackAxis:Dot(surfaceNormal)
     end
     puddle.CFrame = CFrame.lookAt(surfacePoint, surfacePoint + forward.Unit, surfaceNormal)
     puddle.Anchored = true
