@@ -223,7 +223,7 @@ local function spawnRagdoll(player, character)
         end
     end
 
-    if RagdollController.EnableRagdoll(character) then
+    if RagdollController.EnableRagdoll(character, driveSeat and driveSeat.Occupant == humanoid and driveSeat or nil) then
         DamageController.BindCharacter(character, arena)
         CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")
 
