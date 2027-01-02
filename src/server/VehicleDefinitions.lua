@@ -9,12 +9,12 @@ local VehicleDefinitions = {
         ChassisSize = Vector3.new(4.5, 1.35, 5), SeatOffsetY = 1.8,
     },
     TrashCan = {
-        WheelRadius = 1.2, WheelWidth = 0.62,
+        WheelRadius = 0.45, WheelWidth = 0.3,
         DisplayName = "Dumpster",
         Mass = 240,
         Durability = 260, BodyColor = Color3.fromRGB(105, 112, 120),
         CanJump = false, Skill = nil,
-        ChassisSize = Vector3.new(6.5, 1.8, 6.5), SeatOffsetY = 2.0,
+        ChassisSize = Vector3.new(6, 1.4, 5), SeatOffsetY = 2.0,
     },
     Lawnmower = {
         WheelRadius = 0.85, WheelWidth = 0.42,
