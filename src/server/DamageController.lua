@@ -98,7 +98,7 @@ function DamageController.BindCharacter(character, arenaFloor)
                         severity *= 1.6
                     end
                     if speed >= ImpactThreshold * 1.5 then
-                        ActiveRagdollController.FractureBone(character, part.Name)
+                        DamageController.FractureBone(character, part.Name)
                     end
                     DamageController.DamageHumanoid(humanoid, severity)
                 end
