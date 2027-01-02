@@ -43,7 +43,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("MAX_SPEED = 36", tune)
         self.assertIn("ACCELERATION = 18", tune)
         self.assertIn("SUSPENSION_TRAVEL = 0.35", tune)
-        self.assertIn("SUSPENSION_DAMPING = 1.05", tune)
+        self.assertIn("SUSPENSION_DAMPING = 1.2", tune)
         self.assertNotIn("SUSPENSION_TRAVEL = 2.2", tune)
 
     def test_on_foot_touch_zone_is_invisible_and_keeps_jump_as_the_only_movement_button(self):
