@@ -25,7 +25,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('local SPAWN_HEIGHT = 4.0', source)
         self.assertIn('ArenaBowl.SurfaceHeight(SPAWN_RADIUS) + SPAWN_HEIGHT', source)
         self.assertIn('spawnPoint.Name = "MadWheelSpawnPoint"', source)
-        self.assertIn('RagdollController.EnableRagdoll(character)', source)
+        self.assertIn('RagdollController.EnableRagdoll(character, driveSeat and driveSeat.Occupant == humanoid and driveSeat or nil)', source)
         self.assertIn('Players.CharacterAutoLoads = false', source)
 
     def test_lobby_loadout_and_shared_systems_are_in_runtime_tree(self):
@@ -99,7 +99,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('ArenaBowl.SurfaceHeight', skill)
         self.assertIn('CFrame.lookAt(surfacePoint, surfacePoint + forward.Unit, surfaceNormal)', skill)
         self.assertIn('driveSeat:Sit(humanoid)', source)
-        self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character)'))
+        self.assertLess(source.index('driveSeat:Sit(humanoid)'), source.index('RagdollController.EnableRagdoll(character,'))
         self.assertIn('vehicle.Destroying:Connect', source)
         self.assertIn('character:SetAttribute("MadWheelRagdollMode", "passive")', source)
         self.assertIn('ActiveRagdollController.Start(character)', damage)
@@ -159,3 +159,9 @@ class ArenaOnlyBuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_npc_ragdoll_activation_preserves_confirmed_vehicle_seat(self):
+        ragdoll = (ROOT / "src/server/RagdollController.lua").read_text()
+        bots = (ROOT / "src/server/BotController.lua").read_text()
+        self.assertIn("function RagdollController.EnableRagdoll(character, mountedSeat)", ragdoll)
+        self.assertIn("mountedSeat.Occupant == humanoid", ragdoll)
+        self.assertIn("RagdollController.EnableRagdoll(character, seat.Occupant == humanoid and seat or nil)", bots)
