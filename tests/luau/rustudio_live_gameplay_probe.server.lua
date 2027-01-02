@@ -185,5 +185,25 @@ assert(game:GetService("ReplicatedStorage"):FindFirstChild("UseLasso"),
     "[LIVE GAMEPLAY FAIL] Lasso server remote was not initialized")
 print("[LASSO LOADOUT PASS] 10 physical loop segments welded to the driver hand; server remote ready")
 
+task.wait(1)
+assert(seat.Occupant == humanoid and humanoid.SeatPart == seat,
+    "[LIVE GAMEPLAY FAIL] Player detached from the vehicle after ragdoll initialization")
+assert(mountedAnchor.Enabled and (torsoAttachment.WorldPosition - seatAttachment.WorldPosition).Magnitude < 2.0,
+    "[LIVE GAMEPLAY FAIL] Player torso drifted away from the vehicle seat")
+for _, botVehicle in ipairs(botVehicles) do
+    local botSeat = botVehicle:FindFirstChild("DriveSeat")
+    local botHumanoid = botSeat and botSeat.Occupant
+    local botCharacter = botHumanoid and botHumanoid.Parent
+    local botTorso = botCharacter and (botCharacter:FindFirstChild("LowerTorso") or botCharacter:FindFirstChild("Torso"))
+    local botAnchor = botTorso and botTorso:FindFirstChild("MW_MountedTorsoAnchor")
+    local botSeatAttachment = botSeat and botSeat:FindFirstChild("MW_MountedSeatAttachment")
+    local botTorsoAttachment = botTorso and botTorso:FindFirstChild("MW_MountedTorsoAttachment")
+    assert(botHumanoid and botHumanoid.SeatPart == botSeat and botAnchor and botAnchor.Enabled
+        and botSeatAttachment and botTorsoAttachment
+        and (botTorsoAttachment.WorldPosition - botSeatAttachment.WorldPosition).Magnitude < 2.0,
+        "[LIVE GAMEPLAY FAIL] Bot detached or drifted off its vehicle seat: " .. botVehicle.Name)
+end
+print("[MOUNT RETENTION PASS] Player and all six bot drivers remained seated after physical ragdoll activation")
+
 print(string.format("[LIVE GAMEPLAY PASS] player=%s vehicle=%s wheels=4 mountedRagdoll=true",
     player.Name, tostring(vehicle:GetAttribute("VehicleName"))))
