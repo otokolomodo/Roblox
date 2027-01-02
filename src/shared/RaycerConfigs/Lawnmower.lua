@@ -13,8 +13,8 @@ return {
 	-- More suspension travel keeps the rear wheels planted as the chassis
 	-- crosses the bowl's changing tangent; lower frequency and higher damping
 	-- reduce the sharp spring rebound seen in the live playtest.
-	SUSPENSION_TRAVEL = 1.4,
-	SUSPENSION_FREQUENCY = 2.8,
-	SUSPENSION_DAMPING = 0.92,
+	SUSPENSION_TRAVEL = 2.2,
+	SUSPENSION_FREQUENCY = 2.6,
+	SUSPENSION_DAMPING = 0.96,
 	FLIP_DELAY = 9999,
 }
