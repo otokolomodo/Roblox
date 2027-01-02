@@ -266,14 +266,10 @@ end
 
 local function addVehicleBody(model, visualRoot, config, isPreview)
     local name = config.DisplayName
-    -- Lobby previews use the fast procedural model so third-party asset
-    -- requests cannot stall the lobby or race with the Play transition.
-    if not isPreview and CREATOR_STORE_ASSETS[name] and attachCreatorStoreVisual(model, visualRoot, config) then
-        return
-    elseif not isPreview and CREATOR_STORE_ASSETS[name] then
-        warn("[MadWheel] Creator Store visual unavailable for " .. name .. "; using detailed procedural fallback.")
-    end
-
+    -- Use the same deterministic procedural vehicle shell in lobby and live
+    -- gameplay. Creator Store assets may require private inventory permissions,
+    -- which otherwise make vehicle appearance vary between test and production.
+    -- Final art can replace these shells without changing the Raycer chassis.
     local steel = Color3.fromRGB(75, 83, 91)
     local darkSteel = Color3.fromRGB(38, 43, 50)
     local rubber = Color3.fromRGB(24, 25, 29)
