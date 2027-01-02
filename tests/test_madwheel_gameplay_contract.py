@@ -858,6 +858,19 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("RagdollController.SecureMountedDriver(character, driveSeat)", server)
         self.assertIn("RagdollController.SecureMountedDriver(character, seat)", bots)
 
+    def test_mounted_lower_body_is_planted_as_one_vehicle_passenger(self):
+        ragdoll = (SERVER / "RagdollController.lua").read_text()
+        secure = ragdoll.split("function RagdollController.SecureMountedDriver", 1)[1].split(
+            "function RagdollController.ReleaseMountedDriver", 1
+        )[0]
+        self.assertIn('socket.Enabled = false', secure)
+        self.assertIn('weld.Name = "MW_MountedLowerBodyWeld"', secure)
+        self.assertIn('object.Name == "MW_MountedLowerBodyWeld"', ragdoll)
+        self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", true)', secure)
+        self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", false)', ragdoll)
+        self.assertIn('character:GetAttribute("MadWheelRagdollMode") ~= "active"', 
+                      (SERVER / "main.server.lua").read_text())
+
     def test_raycer_physics_wheels_are_hidden_behind_single_visible_wheel_detail_set(self):
         factory = (SERVER / "VehicleFactory.lua").read_text()
         self.assertIn("wheel.Transparency = 1", factory)
