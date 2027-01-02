@@ -452,9 +452,16 @@ local function stepVehicle(
 		totalTorque += frame.RightVector * mass * 8
 	end
 
-	-- Recover only after remaining inverted while grounded. Aerial flips and
-	-- deliberate tumbles keep their momentum instead of being teleported upright.
-	vehicle.flipTime = if up.Y < 0.2 and groundedCount >= 2 then vehicle.flipTime + dt else 0
+	-- A rolled vehicle can have its chassis resting on the arena while all four
+	-- wheels are lifted clear of the surface. In that state a wheel-count-only
+	-- gate can never recover it. Accept a nearby chassis-to-ground ray as support,
+	-- but keep the range short so genuinely airborne flips retain their momentum.
+	local chassisGround = workspace:Raycast(seat.Position, -Vector3.yAxis * 4.5, rayParams)
+	local chassisSupported = chassisGround ~= nil
+	-- Recover only after remaining inverted while supported by a wheel or the
+	-- nearby chassis. Aerial flips and deliberate tumbling keep their momentum.
+	vehicle.flipTime = if up.Y < 0.2 and (groundedCount >= 1 or chassisSupported)
+		then vehicle.flipTime + dt else 0
 	if vehicle.flipTime > config.FLIP_DELAY then
 		vehicle.flipTime = 0
 		flipUpright(vehicle)
