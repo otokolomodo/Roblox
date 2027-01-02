@@ -115,6 +115,49 @@ print("[BONE TEST PASS] Broken arm is physically detached; crushed skull is fata
 driverRig:Destroy()
 vehicle:Destroy()
 
+-- Every roster vehicle must construct the same working Raycer chassis and
+-- place all four wheels against the bowl before any vehicle-specific tuning.
+for _, vehicleKey in ipairs(VehicleDefinitions.Names) do
+    local config = VehicleDefinitions.get(vehicleKey)
+    local radius = 28
+    local position = Vector3.new(radius, ArenaBowl.SurfaceHeight(radius) + config.SeatOffsetY, 0)
+    local normal = ArenaBowl.SurfaceNormalAt(position.X, position.Z)
+    local forward = Vector3.new(-1, 0, 0)
+    forward = forward - normal * forward:Dot(normal)
+    local spawn = CFrame.lookAt(position, position + forward.Unit, normal)
+    local testVehicle, testSeat = VehicleFactory.create(previewDriver, spawn, config, false)
+    assert(testVehicle and testVehicle.Parent == Workspace,
+        "[ROSTER TEST FAIL] Vehicle failed to spawn: " .. vehicleKey)
+    assert(testSeat and testVehicle.PrimaryPart == testSeat,
+        "[ROSTER TEST FAIL] VehicleSeat/PrimaryPart missing: " .. vehicleKey)
+    assert(testVehicle:HasTag("Raycer"),
+        "[ROSTER TEST FAIL] Raycer tag missing: " .. vehicleKey)
+    local testBody = testVehicle:FindFirstChild("Body")
+    assert(testBody and testBody:FindFirstChild("#Hull"),
+        "[ROSTER TEST FAIL] Collision hull missing: " .. vehicleKey)
+    local testWheels = testVehicle:FindFirstChild("Wheels")
+    assert(testWheels, "[ROSTER TEST FAIL] Wheel folder missing: " .. vehicleKey)
+    for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
+        local wheel = testWheels:FindFirstChild(wheelName)
+        assert(wheel, "[ROSTER TEST FAIL] " .. vehicleKey .. " missing wheel " .. wheelName)
+        local wheelNormal = ArenaBowl.SurfaceNormalAt(wheel.Position.X, wheel.Position.Z)
+        local ground = Workspace:Raycast(wheel.Position + wheelNormal * 5,
+            -wheelNormal * 10, wheelParams)
+        assert(ground and ground.Instance:IsDescendantOf(bowl),
+            "[ROSTER TEST FAIL] " .. vehicleKey .. " wheel " .. wheelName .. " cannot reach bowl")
+        local normalGap = (wheel.Position - ground.Position):Dot(ground.Normal)
+        local radiusError = normalGap - wheel.Size.Y * 0.5
+        assert(math.abs(radiusError) < 0.65 and ground.Normal:Dot(wheelNormal) > 0.9,
+            string.format("[ROSTER TEST FAIL] %s wheel %s not seated: error=%.3f",
+                vehicleKey, wheelName, radiusError))
+    end
+    assert(testSeat.AssemblyMass > 0,
+        "[ROSTER TEST FAIL] " .. vehicleKey .. " chassis has no physical mass")
+    print(string.format("[ROSTER TEST PASS] %s four wheels grounded mass=%.1f",
+        config.DisplayName, testSeat.AssemblyMass))
+    VehicleFactory.destroy(testVehicle)
+end
+print("[ROSTER TEST PASS] all six vehicles construct with grounded Raycer chassis")
 
 local Players = game:GetService("Players")
 
