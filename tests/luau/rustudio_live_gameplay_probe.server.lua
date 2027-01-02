@@ -106,5 +106,24 @@ for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
         "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " is not seated on the bowl ramp")
 end
 
+local serverFolder = game:GetService("ServerScriptService"):WaitForChild("MadWheelServer")
+local CombatController = require(serverFolder:WaitForChild("CombatController"))
+CombatController.Equip(player, character, "Lasso")
+local weaponFolder = character:FindFirstChild("MadWheelWeapons")
+assert(weaponFolder, "[LIVE GAMEPLAY FAIL] Lasso loadout folder was not created")
+local lassoSegments = 0
+for _, item in ipairs(weaponFolder:GetChildren()) do
+    if item.Name == "LassoLoopSegment" then
+        lassoSegments += 1
+        assert(item:IsA("BasePart") and item:FindFirstChildOfClass("WeldConstraint"),
+            "[LIVE GAMEPLAY FAIL] Lasso loop segment is not physically attached to the hand")
+    end
+end
+assert(lassoSegments == 10,
+    "[LIVE GAMEPLAY FAIL] Lasso visual loop is incomplete: " .. tostring(lassoSegments) .. "/10 segments")
+assert(game:GetService("ReplicatedStorage"):FindFirstChild("UseLasso"),
+    "[LIVE GAMEPLAY FAIL] Lasso server remote was not initialized")
+print("[LASSO LOADOUT PASS] 10 physical loop segments welded to the driver hand; server remote ready")
+
 print(string.format("[LIVE GAMEPLAY PASS] player=%s vehicle=%s wheels=4 mountedRagdoll=true",
     player.Name, tostring(vehicle:GetAttribute("VehicleName"))))
