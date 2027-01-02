@@ -102,7 +102,7 @@ local function attachCreatorStoreVisual(model, visualRoot, config)
     local pivotToBounds = pivot:ToObjectSpace(boundsCFrame)
     -- The visual root is on the ground plane, so centre the asset at half its
     -- target height instead of offsetting it upward from the driver's seat.
-    local targetBounds = chassis.CFrame * CFrame.new(0, targetSize.Y * 0.5, 0)
+    local targetBounds = visualRoot.CFrame * CFrame.new(0, targetSize.Y * 0.5, 0)
     visual:PivotTo(targetBounds * pivotToBounds:Inverse())
     visual.Parent = model:FindFirstChild("Body") or model
 
