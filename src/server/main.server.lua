@@ -225,6 +225,9 @@ local function spawnRagdoll(player, character)
 
         local mounted = vehicle and driveSeat and driveSeat.Occupant == humanoid
         if mounted then
+            if not RagdollController.SecureMountedDriver(character, driveSeat) then
+                warn("[MadWheel] Could not secure mounted driver torso to vehicle")
+            end
             activeVehicles[player] = {model = vehicle, config = vehicleConfig}
             vehicle.Destroying:Connect(function()
                 local current = activeVehicles[player]
