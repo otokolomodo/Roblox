@@ -81,6 +81,37 @@ task.wait(0.35)
 assert(driveSeat.Occupant == driverHumanoid,
     "[MOUNT TEST FAIL] Ragdoll activation released the driver from the seat")
 print("[MOUNT TEST PASS] Driver seats first, then stays attached through ragdoll activation")
+
+-- Breakable-bone contract: a fractured limb must lose its physical joints,
+-- while a crushed skull must kill the character immediately.
+local ActiveRagdollController = require(server:WaitForChild("ActiveRagdollController"))
+local upperArm = driverRig:FindFirstChild("LeftUpperArm")
+assert(upperArm and upperArm:IsA("BasePart"),
+    "[BONE TEST FAIL] R15 upper-arm segment is missing")
+local function enabledSocketTouches(character, bodyPart)
+    for _, item in ipairs(character:GetDescendants()) do
+        if item:IsA("BallSocketConstraint") and item.Enabled then
+            local a0, a1 = item.Attachment0, item.Attachment1
+            if (a0 and a0.Parent == bodyPart) or (a1 and a1.Parent == bodyPart) then
+                return true
+            end
+        end
+    end
+    return false
+end
+assert(enabledSocketTouches(driverRig, upperArm),
+    "[BONE TEST FAIL] Upper arm has no enabled physical joint before fracture")
+assert(ActiveRagdollController.FractureBone(driverRig, "LeftUpperArm"),
+    "[BONE TEST FAIL] Upper-arm fracture was rejected")
+assert(upperArm:GetAttribute("MadWheelBoneBroken") == true,
+    "[BONE TEST FAIL] Upper-arm fracture state was not recorded")
+assert(not enabledSocketTouches(driverRig, upperArm),
+    "[BONE TEST FAIL] Broken upper arm remains connected by an enabled physical joint")
+assert(ActiveRagdollController.FractureBone(driverRig, "Head"),
+    "[BONE TEST FAIL] Skull fracture was rejected")
+assert(driverHumanoid.Health <= 0,
+    "[BONE TEST FAIL] Crushed skull did not kill the character immediately")
+print("[BONE TEST PASS] Broken arm is physically detached; crushed skull is fatal")
 driverRig:Destroy()
 vehicle:Destroy()
 
