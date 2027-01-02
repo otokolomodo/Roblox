@@ -266,6 +266,7 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
             local part0 = object.Attachment0.Parent
             local part1 = object.Attachment1.Parent
             if lowerSet[part0] and lowerSet[part1] then
+                object:SetAttribute("MW_MountedDisabled", true)
                 object.Enabled = false
             end
         end
@@ -349,6 +350,10 @@ function RagdollController.ReleaseMountedDriver(character)
             object:Destroy()
         elseif object:IsA("WeldConstraint") and object.Name == "MW_MountedLowerBodyWeld" then
             object:Destroy()
+        elseif object:IsA("BallSocketConstraint")
+            and object:GetAttribute("MW_MountedDisabled") == true then
+            object.Enabled = true
+            object:SetAttribute("MW_MountedDisabled", nil)
         end
     end
     character:SetAttribute("MadWheelMountedLowerBodyPlanted", false)
