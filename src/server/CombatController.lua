@@ -93,7 +93,10 @@ local function bindWeaponHit(weapon, ownerPlayer, ownerCharacter)
         if targetVehicle then
             DamageController.DamageVehicle(target, damage)
         else
-            if speed >= 20 then
+            -- Ordinary limb fractures use the lower impact threshold;
+            -- skull crushing requires a much harder hit and is instantly fatal.
+            local fractureThreshold = otherPart.Name == "Head" and 42 or 20
+            if speed >= fractureThreshold then
                 DamageController.FractureBone(target, otherPart.Name)
             end
             DamageController.DamageHumanoid(targetHumanoid, damage)
