@@ -43,6 +43,13 @@ params.FilterDescendantsInstances = {bowl}
 params.RespectCanCollide = true
 local VehicleDefinitions = require(game:GetService("ServerScriptService"):WaitForChild("MadWheelServer"):WaitForChild("VehicleDefinitions"))
 local mowerConfig = VehicleDefinitions.get("Lawnmower")
+assert(mowerConfig.SeatOffsetY <= 1.3,
+    "[LIVE GAMEPLAY FAIL] Lawnmower driver seat is not low enough compared with other vehicles")
+for _, otherName in ipairs({"Wheelchair", "TrashCan", "GamingChair", "SittingCloset", "ShoppingCart"}) do
+    local otherConfig = VehicleDefinitions.get(otherName)
+    assert(otherConfig.SeatOffsetY - mowerConfig.SeatOffsetY >= 0.4,
+        "[LIVE GAMEPLAY FAIL] Lawnmower driver seat is not at least 0.4 studs lower than " .. otherName)
+end
 local deckGround = Workspace:Raycast(mowerDeck.Position + Vector3.new(0, 8, 0),
     Vector3.new(0, -16, 0), params)
 local deckVerticalSize = math.abs(mowerDeck.CFrame.RightVector.Y) * mowerDeck.Size.X
