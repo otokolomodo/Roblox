@@ -265,6 +265,25 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     return true
 end
 
+function RagdollController.ReleaseMountedDriver(character)
+    if not character or not character.Parent then return false end
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("AlignPosition") and object.Name == "MW_MountedTorsoAnchor" then
+            local seatAttachment = object.Attachment1
+            if seatAttachment and seatAttachment.Name == "MW_MountedSeatAttachment" then
+                seatAttachment:Destroy()
+            end
+            object:Destroy()
+        elseif object:IsA("Attachment") and object.Name == "MW_MountedTorsoAttachment" then
+            object:Destroy()
+        elseif object:IsA("NoCollisionConstraint") and object.Name == "MW_MountedSeatNoCollision" then
+            object:Destroy()
+        end
+    end
+    character:SetAttribute("MadWheelMountedSecure", false)
+    return true
+end
+
 function RagdollController.ApplySpawnCollapse(character, seed)
     if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
         return false
