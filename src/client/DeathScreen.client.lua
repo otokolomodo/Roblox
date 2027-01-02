@@ -85,14 +85,15 @@ lobby.Activated:Connect(function()
 end)
 
 local serverDeathSignal = false
+local refresh
 actionRemote.OnClientEvent:Connect(function(action)
     if action == "died" then
         serverDeathSignal = true
-        refresh()
+        if refresh then refresh() end
     end
 end)
 
-local function refresh()
+refresh = function()
     gui.Enabled = (serverDeathSignal or player:GetAttribute("Eliminated") == true)
         and player:GetAttribute("InLobby") ~= true
     if gui.Enabled then
