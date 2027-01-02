@@ -251,7 +251,6 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     align.Mode = Enum.PositionAlignmentMode.TwoAttachment
     align.Attachment0 = torsoAttachment
     align.Attachment1 = seatAttachment
-    align.RigidityEnabled = false
     align.Responsiveness = 32
     align.MaxForce = math.max(driveSeat.AssemblyMass * workspace.Gravity * 8, 50000)
     align.MaxVelocity = 80
@@ -262,7 +261,6 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
     orientation.Attachment0 = torsoAttachment
     orientation.Attachment1 = seatAttachment
-    orientation.RigidityEnabled = false
     orientation.Responsiveness = 24
     orientation.MaxTorque = math.max(driveSeat.AssemblyMass * 8000, 40000)
     orientation.MaxAngularVelocity = math.rad(360)
