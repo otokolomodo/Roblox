@@ -7,7 +7,12 @@ local ActiveRagdollController = require(script.Parent.ActiveRagdollController)
 local DamageController = {}
 
 function DamageController.FractureBone(character, boneName)
-    return ActiveRagdollController.FractureBone(character, boneName)
+    local fractured = ActiveRagdollController.FractureBone(character, boneName)
+    if fractured and boneName == "Head" then
+        local player = Players:GetPlayerFromCharacter(character)
+        if player then player:SetAttribute("DriverHP", 0) end
+    end
+    return fractured
 end
 local ImpactThreshold = 28
 local lastHitAt = setmetatable({}, {__mode = "k"})
