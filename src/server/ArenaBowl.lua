@@ -26,6 +26,10 @@ function ArenaBowl.Create(parent)
     centre.Size = Vector3.new(SURFACE_THICKNESS, INNER_RADIUS * 2, INNER_RADIUS * 2)
     centre.CFrame = CFrame.new(0, -SURFACE_THICKNESS / 2, 0) * CFrame.Angles(0, 0, math.rad(90))
     centre.Anchored = true
+    centre.CanCollide = true
+    centre.CanTouch = false
+    centre.CanQuery = true
+    centre.CollisionGroup = "Default"
     centre.Material = Enum.Material.Concrete
     centre.Color = Color3.fromRGB(82, 88, 100)
     centre.TopSurface = Enum.SurfaceType.Smooth
