@@ -616,6 +616,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('requestPlay.OnServerEvent:Connect', server)
         self.assertIn('CombatController.Equip(player, character, player:GetAttribute("SelectedWeapon") or "DualSwords")', server)
 
+    def test_lasso_loadout_has_a_visible_physical_loop_in_the_driver_hand(self):
+        combat = (SERVER / "CombatController.lua").read_text()
+        self.assertIn('elseif weaponName == "Lasso" then', combat)
+        self.assertIn('"LassoLoopSegment"', combat)
+        self.assertIn("bindWeaponHit", combat)
+        self.assertIn("CombatController.TryLasso", combat)
+
     def test_melee_weapons_physically_collide_with_all_bodies_without_self_damage(self):
         combat = (SERVER / "CombatController.lua").read_text()
         self.assertIn("weapon.CanCollide = true", combat)
