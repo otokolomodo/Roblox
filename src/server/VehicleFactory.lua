@@ -264,6 +264,44 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     end)
 end
 
+local function bindVisibleWheelParts(model)
+    local wheels = model:FindFirstChild("Wheels")
+    local body = model:FindFirstChild("Body")
+    if not wheels or not body then return end
+
+    for _, visualPart in ipairs(body:GetDescendants()) do
+        if not visualPart:IsA("BasePart") then continue end
+        local isWheelDetail = visualPart.Name:match("Tire$")
+            or visualPart.Name:match("Rim$")
+            or visualPart.Name:match("Hub$")
+            or visualPart.Name == "WheelchairSpoke"
+        if not isWheelDetail then continue end
+
+        local nearestWheel, nearestDistance
+        for _, wheel in ipairs(wheels:GetChildren()) do
+            if wheel:IsA("BasePart") then
+                local distance = (visualPart.Position - wheel.Position).Magnitude
+                if not nearestDistance or distance < nearestDistance then
+                    nearestWheel, nearestDistance = wheel, distance
+                end
+            end
+        end
+
+        -- Visual tire/rim pieces must follow the actual Raycer suspension
+        -- Motor6D, not the static chassis root, or the wheels appear frozen.
+        if nearestWheel and nearestDistance <= 3.5 then
+            for _, joint in ipairs(visualPart:GetChildren()) do
+                if joint:IsA("WeldConstraint") then joint:Destroy() end
+            end
+            local weld = Instance.new("WeldConstraint")
+            weld.Name = "MW_SpinningWheelVisual"
+            weld.Part0 = nearestWheel
+            weld.Part1 = visualPart
+            weld.Parent = visualPart
+        end
+    end
+end
+
 local function addVehicleBody(model, visualRoot, config, isPreview)
     local name = config.DisplayName
     -- Use the same deterministic procedural vehicle shell in lobby and live
@@ -583,6 +621,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         end
     else
         Raycer.new(model):Init()
+        bindVisibleWheelParts(model)
         local hull = body:FindFirstChild("#Hull")
         if hull and hull:IsA("BasePart") then
             local volume = math.max(hull.Size.X * hull.Size.Y * hull.Size.Z, 0.01)
