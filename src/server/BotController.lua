@@ -189,9 +189,6 @@ function BotController.Init(arena)
         }
         table.insert(records, record)
 
-        vehicle.Destroying:Connect(function()
-            if humanoid.Parent and humanoid.Health > 0 then humanoid.Health = 0 end
-        end)
         humanoid.Died:Connect(function()
             VehicleFactory.destroy(vehicle)
             task.delay(3, function()
