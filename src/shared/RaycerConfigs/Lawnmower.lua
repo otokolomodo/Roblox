@@ -10,8 +10,11 @@ return {
 	STEER_SPEED = 4.8,
 	GRIP = 1.1,
 	SLIP_RATE = 24,
-	SUSPENSION_TRAVEL = 0.38,
-	SUSPENSION_FREQUENCY = 3.2,
-	SUSPENSION_DAMPING = 0.68,
+	-- More suspension travel keeps the rear wheels planted as the chassis
+	-- crosses the bowl's changing tangent; lower frequency and higher damping
+	-- reduce the sharp spring rebound seen in the live playtest.
+	SUSPENSION_TRAVEL = 0.68,
+	SUSPENSION_FREQUENCY = 2.8,
+	SUSPENSION_DAMPING = 0.86,
 	FLIP_DELAY = 9999,
 }
