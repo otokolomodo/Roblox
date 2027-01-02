@@ -775,7 +775,7 @@ class ArenaBotTests(unittest.TestCase):
     def test_six_vehicle_bots_are_initialized_with_the_arena(self):
         main = (SERVER / "main.server.lua").read_text()
         self.assertIn('local BotController = require(script.Parent:WaitForChild("BotController"))', main)
-        self.assertIn("BotController.Init(arena, activeVehicles)", main)
+        self.assertIn("BotController.Init(arena)", main)
 
     def test_bot_controller_spawns_one_bot_for_every_vehicle_and_drives_them(self):
         source = (SERVER / "BotController.lua").read_text()
@@ -789,3 +789,7 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("ApplyAngularImpulse", source)
         self.assertIn("ArenaBowl.SurfaceNormalAt", source)
         self.assertIn('bot:SetAttribute("IsMadWheelBot", true)', source)
+        self.assertIn('vehicle:SetAttribute("IsMadWheelBot", true)', source)
+        self.assertIn('seat:Sit(humanoid)', source)
+        self.assertIn('character:SetAttribute("DriverUserId", -9000 - index)', source)
+        self.assertIn("record.orbitDirection", source)
