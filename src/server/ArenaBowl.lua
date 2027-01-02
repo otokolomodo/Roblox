@@ -8,7 +8,6 @@ local RINGS = 10
 local INNER_RADIUS = 18
 local OUTER_RADIUS = 100
 local RIM_HEIGHT = 24
-local SURFACE_THICKNESS = 2
 
 local function surfaceHeight(radius)
     local t = math.clamp((radius - INNER_RADIUS) / (OUTER_RADIUS - INNER_RADIUS), 0, 1)
@@ -52,7 +51,7 @@ function ArenaBowl.Create(parent)
             local midpoint = radial * middleRadius
             local wedge = Instance.new("WedgePart")
             wedge.Name = string.format("BowlRamp_%02d_%02d", ring, segment)
-            wedge.Size = Vector3.new(arcWidth, rise + SURFACE_THICKNESS, radialDepth + 0.12)
+            wedge.Size = Vector3.new(arcWidth, rise, radialDepth + 0.12)
             wedge.Anchored = true
             wedge.CanCollide = true
             wedge.CanTouch = false
@@ -65,7 +64,7 @@ function ArenaBowl.Create(parent)
             -- Keep the wedge's local +Z edge at the outer, higher radius.
             -- The extra 180-degree roll inverted its vertical face and caused
             -- raycasts to hit the wrong side of the ramp.
-            local position = Vector3.new(midpoint.X, (y0 + y1) * 0.5 - SURFACE_THICKNESS * 0.5, midpoint.Z)
+            local position = Vector3.new(midpoint.X, (y0 + y1) * 0.5, midpoint.Z)
             wedge.CFrame = CFrame.lookAt(position, position - radial)
             wedge.Parent = folder
         end
