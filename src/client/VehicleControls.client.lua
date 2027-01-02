@@ -1,5 +1,5 @@
 -- Invisible dynamic touch steering for mounted MadWheel drivers.
--- The first touch on the left side becomes the virtual stick origin.
+-- The first touch on the left side becomes the invisible touch-zone origin.
 -- No joystick base, knob, labels, or other movement art is rendered.
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
