@@ -852,6 +852,8 @@ class ArenaBotTests(unittest.TestCase):
         bots = (SERVER / "BotController.lua").read_text()
         self.assertIn("function RagdollController.SecureMountedDriver", ragdoll)
         self.assertIn('align.Name = "MW_MountedTorsoAnchor"', ragdoll)
+        self.assertIn("align.RigidityEnabled = true", ragdoll)
+        self.assertIn("align.ApplyAtCenterOfMass = true", ragdoll)
         self.assertNotIn('MW_MountedTorsoOrientation', ragdoll)
         self.assertIn("RagdollController.SecureMountedDriver(character, driveSeat)", server)
         self.assertIn("RagdollController.SecureMountedDriver(character, seat)", bots)
