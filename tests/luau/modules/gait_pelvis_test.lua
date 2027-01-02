@@ -244,7 +244,9 @@ expect(pelvisGroundHeight >= 2.2 and pelvisGroundHeight <= 4.0,
 expect(pelvisVerticalError < 0.9,
     string.format("Physical pelvis is sagging too far below its target: verticalError=%.3f", pelvisVerticalError))
 expect(leftFloor ~= nil and rightFloor ~= nil and leftClearance <= 0.55 and rightClearance <= 0.55,
-    "Neutral gait does not settle both feet on the ground")
+    string.format("Neutral gait does not settle both feet: leftHit=%s rightHit=%s leftClearance=%.3f rightClearance=%.3f groundedFeet=%s",
+        tostring(leftFloor ~= nil), tostring(rightFloor ~= nil), leftClearance, rightClearance,
+        tostring(rig:GetAttribute("MadWheelFootGroundedCount"))))
 
 -- Verify an actual physical airborne body rotation, not just an enabled input
 -- window. The test drives pitch while the torso/leg assemblies are airborne.
