@@ -162,6 +162,33 @@ local function spawnRagdoll(player, character)
     humanoid.Health = 100
     player:SetAttribute("DriverHP", 100)
     character:SetAttribute("MadWheelDeathHandled", false)
+    humanoid.Died:Connect(function()
+        ActiveRagdollController.Stop(character)
+        local record = activeVehicles[player]
+        if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
+        if character:GetAttribute("MadWheelDeathHandled") then return end
+        character:SetAttribute("MadWheelDeathHandled", true)
+        player:SetAttribute("DriverHP", 0)
+        player:SetAttribute("Eliminated", true)
+        player:SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())
+        deathActionEvent:FireClient(player, "died")
+        -- Server-owned fallback: the client countdown is presentation only.
+        task.delay(10, function()
+            if player.Parent ~= Players or player.Character ~= character
+                or player:GetAttribute("Eliminated") ~= true or deathActionPending[player] then
+                return
+            end
+            deathActionPending[player] = true
+            player:SetAttribute("Eliminated", false)
+            player:SetAttribute("EliminatedAt", nil)
+            player:SetAttribute("InLobby", false)
+            if character.Parent then character:Destroy() end
+            if player.Character == character then player.Character = nil end
+            if player.Parent == Players then
+                task.spawn(loadAvatarRagdollCharacter, player)
+            end
+        end)
+    end)
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     RunService.Heartbeat:Wait()
     if player.Character ~= character or humanoid.Health <= 0 then return end
@@ -258,33 +285,7 @@ local function spawnRagdoll(player, character)
         warn("[MadWheel] Physical ragdoll activation failed for " .. player.Name)
     end
 
-    humanoid.Died:Connect(function()
-        ActiveRagdollController.Stop(character)
-        local record = activeVehicles[player]
-        if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
-        if character:GetAttribute("MadWheelDeathHandled") then return end
-        character:SetAttribute("MadWheelDeathHandled", true)
-        player:SetAttribute("DriverHP", 0)
-        player:SetAttribute("Eliminated", true)
-        player:SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())
-        deathActionEvent:FireClient(player, "died")
-        -- Server-owned fallback: the client countdown is presentation only.
-        task.delay(10, function()
-            if player.Parent ~= Players or player.Character ~= character
-                or player:GetAttribute("Eliminated") ~= true or deathActionPending[player] then
-                return
-            end
-            deathActionPending[player] = true
-            player:SetAttribute("Eliminated", false)
-            player:SetAttribute("EliminatedAt", nil)
-            player:SetAttribute("InLobby", false)
-            if character.Parent then character:Destroy() end
-            if player.Character == character then player.Character = nil end
-            if player.Parent == Players then
-                task.spawn(loadAvatarRagdollCharacter, player)
-            end
-        end)
-    end)
+
 end
 
 -- Replace the default spawn model with a freshly generated per-player avatar model.
