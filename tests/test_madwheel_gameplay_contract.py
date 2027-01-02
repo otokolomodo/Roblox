@@ -623,11 +623,15 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("bindWeaponHit", combat)
         self.assertIn("CombatController.TryLasso", combat)
 
-    def test_lasso_is_activated_by_the_existing_mobile_skill_action(self):
-        skill = (SERVER / "SkillController.lua").read_text()
-        self.assertIn('player:GetAttribute("SelectedWeapon") == "Lasso"', skill)
-        self.assertIn("CombatController.TryLasso(player, vehicles)", skill)
-        self.assertLess(skill.index('player:GetAttribute("SelectedWeapon") == "Lasso"'), skill.index("local skill = config and config.Skill"))
+    def test_lasso_touch_button_has_a_bound_server_remote(self):
+        server = (SERVER / "main.server.lua").read_text()
+        combat = (SERVER / "CombatController.lua").read_text()
+        client = (CLIENT / "CombatControls.client.lua").read_text()
+        self.assertIn("CombatController.BindLassoEvent(activeVehicles)", server)
+        self.assertIn('event.Name = "UseLasso"', combat)
+        self.assertIn("CombatController.TryLasso(player, vehicles)", combat)
+        self.assertIn('ReplicatedStorage:WaitForChild("UseLasso")', client)
+        self.assertIn("lassoEvent:FireServer()", client)
 
     def test_melee_weapons_physically_collide_with_all_bodies_without_self_damage(self):
         combat = (SERVER / "CombatController.lua").read_text()
