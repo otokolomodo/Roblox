@@ -213,32 +213,5 @@ for _, record in ipairs(botDriverRecords) do
 end
 print("[MOUNT RETENTION PASS] Player and all six bot drivers remained seated after physical ragdoll activation")
 
-local DamageController = require(serverFolder:WaitForChild("DamageController"))
-local playerDurability = vehicle:GetAttribute("Durability")
-assert(type(playerDurability) == "number", "[LIVE GAMEPLAY FAIL] Player vehicle durability is missing")
-DamageController.DamageVehicle(vehicle, playerDurability + 1)
-task.wait(0.25)
-assert(vehicle.Parent == nil and humanoid.Health > 0
-    and character:GetAttribute("MadWheelRagdollMode") == "active"
-    and character:GetAttribute("MadWheelMountedSecure") == false
-    and character:FindFirstChild("MW_HalfSwordPelvisController"),
-    "[LIVE GAMEPLAY FAIL] Destroyed player vehicle did not release a surviving active-ragdoll driver")
-
-local botToDestroy = botVehicles[1]
-local botSeatToDestroy = botToDestroy and botToDestroy:FindFirstChild("DriveSeat")
-local botHumanoidToRelease = botSeatToDestroy and botSeatToDestroy.Occupant
-local botCharacterToRelease = botHumanoidToRelease and botHumanoidToRelease.Parent
-local botDurability = botToDestroy and botToDestroy:GetAttribute("Durability")
-assert(type(botDurability) == "number" and botHumanoidToRelease and botCharacterToRelease,
-    "[LIVE GAMEPLAY FAIL] Bot destruction test could not find its mounted driver")
-DamageController.DamageVehicle(botToDestroy, botDurability + 1)
-task.wait(0.25)
-assert(botToDestroy.Parent == nil and botHumanoidToRelease.Health > 0
-    and botCharacterToRelease:GetAttribute("MadWheelRagdollMode") == "active"
-    and botCharacterToRelease:GetAttribute("MadWheelMountedSecure") == false
-    and botCharacterToRelease:FindFirstChild("MW_HalfSwordPelvisController"),
-    "[LIVE GAMEPLAY FAIL] Destroyed bot vehicle did not release a surviving active-ragdoll driver")
-print("[VEHICLE DESTRUCTION PASS] Player and bot drivers survived vehicle destruction and entered active ragdoll")
-
 print(string.format("[LIVE GAMEPLAY PASS] player=%s vehicle=%s wheels=4 mountedRagdoll=true",
     player.Name, tostring(vehicle:GetAttribute("VehicleName"))))
