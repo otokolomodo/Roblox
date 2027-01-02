@@ -10,10 +10,16 @@ assert(player:GetAttribute("InLobby") == false,
 
 local character = player.Character
 local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-local vehicle = Workspace:FindFirstChild("MadWheelVehicle_" .. player.UserId)
+local vehicleName = "MadWheelVehicle_" .. player.UserId
+local vehicle = Workspace:FindFirstChild(vehicleName)
+local deadline = os.clock() + 10
+while (not vehicle or not vehicle:FindFirstChild("DriveSeat")) and os.clock() < deadline do
+    task.wait(0.1)
+    vehicle = Workspace:FindFirstChild(vehicleName)
+end
 local seat = vehicle and vehicle:FindFirstChild("DriveSeat")
 assert(vehicle and seat and seat:IsA("VehicleSeat"),
-    "[LIVE GAMEPLAY FAIL] Play did not create the selected Raycer vehicle")
+    "[LIVE GAMEPLAY FAIL] Play did not create the selected Raycer vehicle within 10 seconds")
 assert(humanoid and seat.Occupant == humanoid,
     "[LIVE GAMEPLAY FAIL] Player is not mounted in the selected vehicle")
 assert(character:GetAttribute("MadWheelRagdoll") == true,
