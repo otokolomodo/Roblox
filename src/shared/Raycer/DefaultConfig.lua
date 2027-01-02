@@ -18,6 +18,8 @@ return table.freeze({
 
 	--- Max tire force, in multiples of the load on that wheel.
 	GRIP = 1.8,
+	--- Damping applied to chassis roll/pitch angular velocity; higher values feel more planted.
+	STABILITY = 0.85,
 	--- How fast each tire cancels its sideways sliding, per second.
 	SLIP_RATE = 25,
 
