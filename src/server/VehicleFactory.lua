@@ -254,7 +254,7 @@ local function attachBowlSurfaceAlignment(model, driveSeat, config)
     end)
 end
 
-local function addVehicleBody(model, visualRoot, config)
+local function addVehicleBody(model, visualRoot, config, isPreview)
     local name = config.DisplayName
     -- Lobby previews use the fast procedural model so third-party asset
     -- requests cannot stall the lobby or race with the Play transition.
@@ -563,7 +563,7 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     visualRoot.Massless = true
     visualRoot.Parent = body
 
-    addVehicleBody(model, visualRoot, config)
+    addVehicleBody(model, visualRoot, config, isPreview)
 
     if isPreview then
         model.Parent = workspace
