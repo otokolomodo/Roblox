@@ -6,7 +6,15 @@ local ActiveRagdollController = require(script.Parent.ActiveRagdollController)
 
 local DamageController = {}
 
-function DamageController.FractureBone(character, boneName)
+local CONTACT_TO_BONE = {
+    LeftHand = "LeftLowerArm",
+    RightHand = "RightLowerArm",
+    LeftFoot = "LeftLowerLeg",
+    RightFoot = "RightLowerLeg",
+}
+
+function DamageController.FractureBone(character, contactPartName)
+    local boneName = CONTACT_TO_BONE[contactPartName] or contactPartName
     local fractured = ActiveRagdollController.FractureBone(character, boneName)
     if fractured and boneName == "Head" then
         local player = Players:GetPlayerFromCharacter(character)
