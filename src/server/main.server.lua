@@ -293,8 +293,7 @@ loadAvatarRagdollCharacter = function(player)
         player.Name, player.UserId))
 end
 
--- The hidden collision deck is square for reliable ragdoll contacts; enforce
--- the real circular arena boundary in gameplay so its corners are never playable.
+-- Enforce the circular arena boundary so no vehicle or ragdoll can use the outer corners.
 RunService.Heartbeat:Connect(function()
     for _, player in ipairs(Players:GetPlayers()) do
         local character = player.Character
