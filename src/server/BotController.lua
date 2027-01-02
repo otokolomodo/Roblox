@@ -97,12 +97,13 @@ local function driveBot(record, deltaTime)
     local yawError = math.atan2(normal:Dot(forward:Cross(desired)), forward:Dot(desired))
     chassis:ApplyAngularImpulse(normal * mass * math.clamp(yawError * 2.2, -1.8, 1.8) * deltaTime * 2.4)
 
+    -- Correct toward the target orbit: inside the ring pushes outward,
+    -- outside the ring pushes inward. The old inward*radialError sign did the
+    -- opposite and accelerated bots off the bowl toward the elimination rim.
     local radialError = ORBIT_RADIUS - radius
-    if math.abs(radialError) > 4 then
-        local inward = Vector3.new(-position.X, 0, -position.Z)
-        if inward.Magnitude > 0.01 then
-            chassis:ApplyImpulse(inward.Unit * radialError * 0.7 * mass * deltaTime)
-        end
+    local radial = Vector3.new(position.X, 0, position.Z)
+    if math.abs(radialError) > 4 and radial.Magnitude > 0.01 then
+        chassis:ApplyImpulse(radial.Unit * radialError * 0.7 * mass * deltaTime)
     end
 end
 
