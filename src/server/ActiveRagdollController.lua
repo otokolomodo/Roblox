@@ -964,8 +964,17 @@ local function disconnectBrokenSegment(character, part)
     end
 end
 
+local FRACTURABLE_BONES = {
+    LeftUpperArm = true, LeftLowerArm = true,
+    RightUpperArm = true, RightLowerArm = true,
+    LeftUpperLeg = true, LeftLowerLeg = true,
+    RightUpperLeg = true, RightLowerLeg = true,
+    Head = true, UpperTorso = true, LowerTorso = true, Torso = true,
+}
+
 function ActiveRagdollController.FractureBone(character, boneName)
-    if not character or not character.Parent or type(boneName) ~= "string" then return false end
+    if not character or not character.Parent or type(boneName) ~= "string"
+        or not FRACTURABLE_BONES[boneName] then return false end
     local state = activeStates[character]
     local part = character:FindFirstChild(boneName, true)
     if not part or not part:IsA("BasePart") then return false end
