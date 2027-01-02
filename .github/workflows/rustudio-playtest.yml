@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: madwheel-rustudio-visual-playtest-v6
+  group: madwheel-rustudio-visual-playtest-v7
   cancel-in-progress: true
 
 jobs:
@@ -85,6 +85,7 @@ jobs:
             --luau server tests/luau/rustudio_visual_probe.server.lua@0.5 \
             --luau server tests/luau/rustudio_lobby_preview_probe.server.lua@1 \
             --luau server tests/luau/rustudio_live_gameplay_probe.server.lua@4 \
+          --luau server tests/luau/rustudio_settled_vehicle_probe.server.lua@14 \
               --fixed-dt 1/60 \
             --screenshot build/madwheel-rustudio.png \
             --log build/rustudio-play.log \
