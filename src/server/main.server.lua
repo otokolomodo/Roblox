@@ -192,10 +192,25 @@ local function spawnRagdoll(player, character)
         warn("[MadWheel] Vehicle creation failed; using on-foot ragdoll: " .. tostring(vehicle))
         vehicle, driveSeat = nil, nil
     elseif vehicle and driveSeat then
+        -- The avatar is initially staged several studs above the bowl so its
+        -- feet can clear the ramp. VehicleSeat:Sit can silently reject a
+        -- Humanoid that is outside its activation radius, even when both
+        -- instances are already in Workspace. Stage the root directly above
+        -- the seat before asking Roblox to create the seat weld.
+        character:PivotTo(driveSeat.CFrame * CFrame.new(0, 2.25, 0))
+        RunService.Heartbeat:Wait()
         driveSeat:Sit(humanoid)
         RunService.Heartbeat:Wait()
         if driveSeat.Occupant ~= humanoid then
-            warn("[MadWheel] Vehicle seat rejected the driver before ragdoll activation; using on-foot ragdoll.")
+            -- Retry once after a fresh physics step; do not activate the
+            -- mounted ragdoll until the seat confirms its actual occupant.
+            character:PivotTo(driveSeat.CFrame * CFrame.new(0, 1.75, 0))
+            RunService.Heartbeat:Wait()
+            driveSeat:Sit(humanoid)
+            RunService.Heartbeat:Wait()
+        end
+        if driveSeat.Occupant ~= humanoid then
+            warn("[MadWheel] Vehicle seat rejected the driver after two staged sit attempts; using on-foot ragdoll.")
             VehicleFactory.destroy(vehicle)
             vehicle, driveSeat = nil, nil
         end
