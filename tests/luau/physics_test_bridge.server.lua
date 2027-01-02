@@ -28,6 +28,13 @@ local function ensureTestArena()
         local ArenaBowl = require(server:WaitForChild("ArenaBowl"))
         ArenaBowl.Create(arena)
     end
+    -- The bowl is the only physical ground. Keep the legacy named floor as a
+    -- non-colliding marker so engine tests cannot accidentally run on a flat deck.
+    local legacyFloor = arena:FindFirstChild("ArenaCollisionFloor")
+    if legacyFloor and legacyFloor:IsA("BasePart") then
+        legacyFloor.CanCollide = false
+        legacyFloor.CanQuery = false
+    end
 end
 
 local tests = {
