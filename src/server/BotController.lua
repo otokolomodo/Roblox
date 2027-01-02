@@ -139,10 +139,33 @@ function BotController.Init(arena)
             if character then character:Destroy() end
             continue
         end
-        seat:Sit(humanoid)
-        RunService.Heartbeat:Wait()
-        if seat.Occupant ~= humanoid or not RagdollController.EnableRagdoll(character) then
-            warn("[MadWheel Bots] Driver mount failed for " .. vehicleName)
+        -- NPCs can need several physics frames before VehicleSeat accepts
+        -- their Humanoid. Retry the seat handshake before activating ragdoll.
+        local mounted = false
+        for _ = 1, 20 do
+            if seat.Occupant == humanoid then
+                mounted = true
+                break
+            end
+            if seat.Occupant == nil then
+                seat:Sit(humanoid)
+                humanoid.Sit = true
+            end
+            RunService.Heartbeat:Wait()
+        end
+        if not mounted and seat.Occupant == humanoid then mounted = true end
+        if not mounted then
+            warn("[MadWheel Bots] Driver mount failed for " .. vehicleName
+                .. " | occupant=" .. tostring(seat.Occupant)
+                .. " | sit=" .. tostring(humanoid.Sit)
+                .. " | seatDisabled=" .. tostring(seat.Disabled))
+            VehicleFactory.destroy(vehicle)
+            character:Destroy()
+            continue
+        end
+        local ragdollEnabled = RagdollController.EnableRagdoll(character)
+        if not ragdollEnabled then
+            warn("[MadWheel Bots] Ragdoll activation failed for " .. vehicleName)
             VehicleFactory.destroy(vehicle)
             character:Destroy()
             continue
