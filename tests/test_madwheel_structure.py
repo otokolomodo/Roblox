@@ -47,7 +47,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         bowl = (ROOT / "src/server/ArenaBowl.lua").read_text()
         self.assertIn('ArenaBowl.Create(arena)', source)
         self.assertIn('ArenaBowl.SurfaceHeight(SPAWN_RADIUS)', source)
-        self.assertIn('local SEGMENTS = 48', bowl)
+        self.assertIn('local SEGMENTS = 96', bowl)
         self.assertIn('2 * r1 * math.tan(math.pi / SEGMENTS) * 1.08', bowl)
         self.assertIn('function ArenaBowl.SurfaceNormalAt(x, z)', bowl)
         self.assertIn('ArenaBowl.SurfaceNormalAt(vehiclePosition.X, vehiclePosition.Z)', source)
