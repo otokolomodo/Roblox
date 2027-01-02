@@ -82,6 +82,8 @@ local function driveBot(record, deltaTime)
     if forward.Magnitude < 0.01 then forward = desired end
     forward = forward.Unit
 
+    vehicle:SetAttribute("BotDriveUpdates", (vehicle:GetAttribute("BotDriveUpdates") or 0) + 1)
+
     local mass = chassis.AssemblyMass
     if mass <= 0 or mass == math.huge then return end
     local forwardSpeed = chassis.AssemblyLinearVelocity:Dot(desired)
@@ -124,6 +126,7 @@ function BotController.Init(arena)
         end
         vehicle.Name = "MadWheelBotVehicle_" .. vehicleName:gsub("%s+", "")
         vehicle:SetAttribute("IsMadWheelBot", true)
+        vehicle:SetAttribute("BotInitialPosition", seat.Position)
         vehicle.Parent = folder
 
         local character, humanoid = createBotCharacter(index, seat.CFrame * CFrame.new(0, 2.25, 0))
