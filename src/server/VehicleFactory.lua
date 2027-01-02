@@ -486,6 +486,22 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
     local model = Instance.new("Model")
     model.Name = (isPreview and "MadWheelShowcase_" or "MadWheelVehicle_") .. player.UserId
     model:SetAttribute("VehicleName", config.DisplayName)
+    model:SetAttribute("VehicleMass", config.Mass)
+    model:SetAttribute("VehicleTopSpeed", config.TopSpeed)
+    model:SetAttribute("VehicleAcceleration", config.Acceleration)
+    model:SetAttribute("VehicleBraking", config.Braking)
+    model:SetAttribute("VehicleSteering", config.Steering)
+    model:SetAttribute("VehicleGrip", config.Grip)
+    model:SetAttribute("VehicleStability", config.Stability)
+    model:SetAttribute("VehicleImpactResistance", config.ImpactResistance)
+    player:SetAttribute("VehicleMass", config.Mass)
+    player:SetAttribute("VehicleTopSpeed", config.TopSpeed)
+    player:SetAttribute("VehicleAcceleration", config.Acceleration)
+    player:SetAttribute("VehicleBraking", config.Braking)
+    player:SetAttribute("VehicleSteering", config.Steering)
+    player:SetAttribute("VehicleGrip", config.Grip)
+    player:SetAttribute("VehicleStability", config.Stability)
+    player:SetAttribute("VehicleImpactResistance", config.ImpactResistance)
     if not isPreview then
         model:SetAttribute("DriverUserId", player.UserId)
         model:SetAttribute("Durability", config.Durability)
@@ -636,6 +652,40 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         attachBowlSurfaceAlignment(model, driveSeat, config)
     end
     return model, driveSeat
+end
+
+function VehicleFactory.ApplyDamageVisual(vehicleModel, damageFraction)
+    if not vehicleModel or not vehicleModel.Parent then return end
+    local fraction = math.clamp(tonumber(damageFraction) or 0, 0, 1)
+    local stage = math.clamp(math.floor(fraction * 4), 0, 4)
+    local previousStage = vehicleModel:GetAttribute("MW_DamageVisualStage") or 0
+    if stage <= previousStage then return end
+    vehicleModel:SetAttribute("MW_DamageVisualStage", stage)
+
+    -- Progressive dents are lightweight mesh-part deformations, not extra physics bodies.
+    for _, part in ipairs(vehicleModel:GetDescendants()) do
+        if not part:IsA("BasePart") or part:GetAttribute("MW_Dentable") == false then
+            continue
+        end
+        local name = string.lower(part.Name)
+        local structural = string.find(name, "wall") or string.find(name, "door")
+            or string.find(name, "deck") or string.find(name, "lid")
+            or string.find(name, "body") or string.find(name, "cabin")
+            or string.find(name, "base") or string.find(name, "cushion")
+        if not structural or string.find(name, "wheel") or string.find(name, "caster") then
+            continue
+        end
+        local original = part:GetAttribute("MW_OriginalSize")
+        if typeof(original) ~= "Vector3" then
+            original = part.Size
+            part:SetAttribute("MW_OriginalSize", original)
+        end
+        local dent = 1 - stage * 0.035
+        part.Size = Vector3.new(original.X * dent, original.Y * (1 - stage * 0.065), original.Z * dent)
+        if part.Material == Enum.Material.Metal or part.Material == Enum.Material.DiamondPlate then
+            part.Color = part.Color:Lerp(Color3.fromRGB(55, 58, 62), stage * 0.045)
+        end
+    end
 end
 
 function VehicleFactory.destroy(vehicleModel)
