@@ -67,7 +67,7 @@ for _, part in ipairs(vehicle:GetDescendants()) do
     end
 end
 assert(dentablePart, "[LIVE GAMEPLAY FAIL] No structural vehicle panel is available for deformation test")
-local originalPanelSize = dentablePart.Size
+local originalPanelSize = dentablePart:GetAttribute("MW_OriginalSize") or dentablePart.Size
 DamageController.DamageVehicle(vehicle, playerDurability * 0.5)
 assert((vehicle:GetAttribute("MW_DamageVisualStage") or 0) >= 2
     and dentablePart.Size ~= originalPanelSize,
