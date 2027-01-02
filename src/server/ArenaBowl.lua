@@ -3,8 +3,8 @@ local ArenaBowl = {}
 
 -- Dense tessellation keeps the radial slope visually continuous on mobile.
 -- Each ring is a shallow ramp segment, not a horizontal terrace.
-local SEGMENTS = 96
-local RINGS = 16
+local SEGMENTS = 48
+local RINGS = 10
 local INNER_RADIUS = 18
 local OUTER_RADIUS = 100
 local RIM_HEIGHT = 24
