@@ -51,7 +51,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('2 * r1 * math.tan(math.pi / SEGMENTS) * 1.08', bowl)
         self.assertIn('function ArenaBowl.SurfaceNormalAt(x, z)', bowl)
         self.assertIn('ArenaBowl.SurfaceNormalAt(vehiclePosition.X, vehiclePosition.Z)', source)
-        self.assertIn('local RINGS = 6', bowl)
+        self.assertIn('local RINGS = 16', bowl)
         self.assertIn('local INNER_RADIUS = 18', bowl)
         self.assertIn('local OUTER_RADIUS = 100', bowl)
         self.assertIn('Instance.new("WedgePart")', bowl)
