@@ -83,7 +83,6 @@ jumpStroke.Transparency = 0.35
 jumpStroke.Thickness = 1.5
 jumpStroke.Parent = jumpButton
 
-local hideDeathScreen
 
 local cameraAnchor = nil
 local cameraFollowConnection = nil
@@ -138,7 +137,6 @@ local function configureCharacter(character)
     if not humanoid then return end
     local animate = character:FindFirstChild("Animate")
     if animate and animate:IsA("LocalScript") then animate.Disabled = true end
-    hideDeathScreen()
 
     local function refreshCameraSubject()
         local camera = Workspace.CurrentCamera
@@ -301,155 +299,6 @@ ContextActionService:BindAction("MadWheelJump", function(_, inputState)
     if inputState == Enum.UserInputState.Begin then requestJump() end
     return Enum.ContextActionResult.Sink
 end, false, Enum.KeyCode.Space)
-
-
--- Death flow: monochrome overlay, explicit Respawn/Lobby choices, and a
--- ten-second automatic respawn. A generation token prevents duplicate actions.
-local DEATH_COUNTDOWN_SECONDS = 10
-local deathGeneration = 0
-local deathChoiceMade = false
-local deathGui = Instance.new("ScreenGui")
-deathGui.Name = "MadWheelDeathScreen"
-deathGui.ResetOnSpawn = false
-deathGui.DisplayOrder = 100
-deathGui.IgnoreGuiInset = true
-deathGui.Enabled = false
-deathGui.Parent = playerGui
-
-local deathFilter = Instance.new("ColorCorrectionEffect")
-deathFilter.Name = "MadWheelDeathMonochrome"
-deathFilter.Saturation = -1
-deathFilter.Contrast = 0.12
-deathFilter.Brightness = -0.08
-deathFilter.Enabled = false
-deathFilter.Parent = Lighting
-
-local deathShade = Instance.new("Frame")
-deathShade.Name = "DeathShade"
-deathShade.Size = UDim2.fromScale(1, 1)
-deathShade.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
-deathShade.BackgroundTransparency = 0.18
-deathShade.BorderSizePixel = 0
-deathShade.Active = true
-deathShade.Parent = deathGui
-
-local deathPanel = Instance.new("Frame")
-deathPanel.Name = "DeathPanel"
-deathPanel.AnchorPoint = Vector2.new(0.5, 0.5)
-deathPanel.Position = UDim2.fromScale(0.5, 0.5)
-deathPanel.Size = UDim2.new(0.82, 0, 0, 250)
-deathPanel.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
-deathPanel.BorderSizePixel = 0
-deathPanel.Parent = deathShade
-local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 14)
-panelCorner.Parent = deathPanel
-local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = Color3.fromRGB(115, 115, 115)
-panelStroke.Transparency = 0.35
-panelStroke.Parent = deathPanel
-
-local deathTitle = Instance.new("TextLabel")
-deathTitle.BackgroundTransparency = 1
-deathTitle.Position = UDim2.new(0, 12, 0, 14)
-deathTitle.Size = UDim2.new(1, -24, 0, 42)
-deathTitle.Font = Enum.Font.GothamBlack
-deathTitle.Text = "YOU DIED"
-deathTitle.TextColor3 = Color3.fromRGB(245, 245, 245)
-deathTitle.TextSize = 28
-deathTitle.Parent = deathPanel
-
-local countdownLabel = Instance.new("TextLabel")
-countdownLabel.BackgroundTransparency = 1
-countdownLabel.Position = UDim2.new(0, 12, 0, 58)
-countdownLabel.Size = UDim2.new(1, -24, 0, 32)
-countdownLabel.Font = Enum.Font.GothamMedium
-countdownLabel.Text = "Respawning in 10..."
-countdownLabel.TextColor3 = Color3.fromRGB(190, 190, 190)
-countdownLabel.TextSize = 16
-countdownLabel.Parent = deathPanel
-
-local function makeDeathButton(name, label, position, color)
-    local button = Instance.new("TextButton")
-    button.Name = name
-    button.AnchorPoint = Vector2.new(0.5, 0)
-    button.Position = position
-    button.Size = UDim2.new(0.78, 0, 0, 54)
-    button.BackgroundColor3 = color
-    button.BorderSizePixel = 0
-    button.AutoButtonColor = true
-    button.Font = Enum.Font.GothamBold
-    button.Text = label
-    button.TextColor3 = Color3.fromRGB(255, 255, 255)
-    button.TextSize = 17
-    button.Modal = true
-    button.Parent = deathPanel
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, 9)
-    corner.Parent = button
-    return button
-end
-
-local respawnButton = makeDeathButton(
-    "RespawnButton", "RESPAWN", UDim2.new(0.5, 0, 0, 104), Color3.fromRGB(230, 230, 230))
-respawnButton.TextColor3 = Color3.fromRGB(20, 20, 20)
-local lobbyButton = makeDeathButton(
-    "LobbyButton", "LOBBY", UDim2.new(0.5, 0, 0, 170), Color3.fromRGB(65, 65, 65))
-
-hideDeathScreen = function()
-    deathGeneration += 1
-    deathChoiceMade = false
-    if deathGui then deathGui.Enabled = false end
-    if deathFilter then deathFilter.Enabled = false end
-end
-
-local function chooseDeathAction(action)
-    if deathChoiceMade then return end
-    deathChoiceMade = true
-    deathGeneration += 1
-    countdownLabel.Text = action == "lobby" and "Returning to lobby..." or "Respawning..."
-    respawnButton.Active = false
-    lobbyButton.Active = false
-    deathActionEvent:FireServer(action)
-end
-
-respawnButton.Activated:Connect(function() chooseDeathAction("respawn") end)
-lobbyButton.Activated:Connect(function() chooseDeathAction("lobby") end)
-
-local function showDeathScreen()
-    if deathGui.Enabled then return end
-    deathGeneration += 1
-    local generation = deathGeneration
-    deathChoiceMade = false
-    respawnButton.Active = true
-    lobbyButton.Active = true
-    deathGui.Enabled = true
-    deathFilter.Enabled = true
-    task.spawn(function()
-        for remaining = DEATH_COUNTDOWN_SECONDS, 0, -1 do
-            if generation ~= deathGeneration or deathChoiceMade or not deathGui.Enabled then
-                return
-            end
-            countdownLabel.Text = "Respawning in " .. tostring(remaining) .. "..."
-            if remaining == 0 then
-                chooseDeathAction("respawn")
-                return
-            end
-            task.wait(1)
-        end
-    end)
-end
-
-deathActionEvent.OnClientEvent:Connect(function(action)
-    if action == "died" then showDeathScreen() end
-end)
-
-local function bindDeath(character)
-    local humanoid = character:WaitForChild("Humanoid", 10)
-    if humanoid then humanoid.Died:Connect(showDeathScreen) end
-end
-player.CharacterAdded:Connect(bindDeath)
-if player.Character then task.spawn(bindDeath, player.Character) end
 
 
 -- Temporary QA control. Remove this button and its RemoteEvent action before
