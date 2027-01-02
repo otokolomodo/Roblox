@@ -698,6 +698,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('not state.fracturedBones[foot.part.Name]', active)
         self.assertIn('DEBUG: FULL BODY FLOPPY', client)
         self.assertIn('SkullFractured', active)
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        self.assertIn('up.Y < 0.2 and groundedCount >= 2', raycer)
+        self.assertIn('ground.Position + normal * 3', raycer)
+        for tune in ("Wheelchair.lua", "Dumpster.lua", "Lawnmower.lua",
+                     "GamingChair.lua", "SittingCloset.lua", "ShoppingCart.lua"):
+            source = (ROOT / "src/shared/RaycerConfigs" / tune).read_text()
+            self.assertRegex(source, r"FLIP_DELAY = [0-4](?:\\.[0-9]+)?")
         self.assertIn('Skull-only camera response', client)
 
     def test_on_foot_input_drives_controller_immediately_and_airborne_jump_keeps_flip_window(self):
