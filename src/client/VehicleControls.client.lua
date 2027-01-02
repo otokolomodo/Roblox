@@ -104,9 +104,22 @@ lockButton.Activated:Connect(function()
 end)
 
 local function isDriving()
-    return player:GetAttribute("InLobby") ~= true
-        and player:GetAttribute("VehicleDestroyed") ~= true
-        and (player:GetAttribute("DriverHP") or 100) > 0
+    if player:GetAttribute("InLobby") == true
+        or player:GetAttribute("VehicleDestroyed") == true
+        or (player:GetAttribute("DriverHP") or 100) <= 0 then
+        return false
+    end
+
+    -- Match state alone is not proof that the local player is driving.
+    -- Requiring the actual DriveSeat occupant prevents this script from
+    -- disabling Roblox's on-foot mobile controls during spawn/release frames.
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local seat = humanoid and humanoid.SeatPart
+    return seat ~= nil
+        and seat:IsA("VehicleSeat")
+        and seat.Name == "DriveSeat"
+        and seat.Occupant == humanoid
 end
 
 RunService.RenderStepped:Connect(function()
