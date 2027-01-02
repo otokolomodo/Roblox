@@ -164,6 +164,9 @@ function BotController.Init(arena)
             continue
         end
         local ragdollEnabled = RagdollController.EnableRagdoll(character)
+        if ragdollEnabled then
+            RagdollController.SecureMountedDriver(character, seat)
+        end
         if not ragdollEnabled then
             warn("[MadWheel Bots] Ragdoll activation failed for " .. vehicleName)
             VehicleFactory.destroy(vehicle)
