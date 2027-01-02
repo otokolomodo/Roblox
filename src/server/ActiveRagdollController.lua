@@ -935,21 +935,53 @@ function ActiveRagdollController.SetFullFloppy(character, enabled)
     return true
 end
 
+local function disconnectBrokenSegment(character, part)
+    -- A fracture is a physical break, not just a damage flag. Disconnect every
+    -- ragdoll joint touching the segment so it can no longer be carried or
+    -- stabilized by the neighbouring body parts.
+    for _, object in ipairs(character:GetDescendants()) do
+        if object:IsA("BallSocketConstraint") then
+            local a0, a1 = object.Attachment0, object.Attachment1
+            if (a0 and a0.Parent == part) or (a1 and a1.Parent == part) then
+                object.Enabled = false
+            end
+        elseif object:IsA("AnimationConstraint") then
+            local a0, a1 = object.Attachment0, object.Attachment1
+            if (a0 and a0.Parent == part) or (a1 and a1.Parent == part) then
+                object.Enabled = false
+                object.IsKinematic = false
+                object.MaxForce = 0
+                object.MaxTorque = 0
+            end
+        elseif object:IsA("Motor6D") and (object.Part0 == part or object.Part1 == part) then
+            object:Destroy()
+        elseif object:IsA("AlignPosition") or object:IsA("AlignOrientation") then
+            local attachment = object.Attachment0
+            if attachment and attachment.Parent == part then
+                object.Enabled = false
+            end
+        end
+    end
+end
+
 function ActiveRagdollController.FractureBone(character, boneName)
     if not character or not character.Parent or type(boneName) ~= "string" then return false end
     local state = activeStates[character]
     local part = character:FindFirstChild(boneName, true)
     if not part or not part:IsA("BasePart") then return false end
-    if state and state.fracturedBones[boneName] then return false end
+    if part:GetAttribute("MadWheelBoneBroken") or (state and state.fracturedBones[boneName]) then
+        return false
+    end
     if state then state.fracturedBones[boneName] = true end
     part:SetAttribute("MadWheelBoneBroken", true)
     character:SetAttribute("MadWheelBoneBroken_" .. boneName, true)
 
+    disconnectBrokenSegment(character, part)
+
     if state then
-        local brokenName = boneName
-        local brokenSide = brokenName:match("^(Left)") or brokenName:match("^(Right)")
-        local brokenSegment = brokenName:match("UpperLeg") and "Upper"
-            or brokenName:match("LowerLeg") and "Lower"
+        local brokenSide = boneName:match("^(Left)") or boneName:match("^(Right)")
+        local brokenSegment = boneName:match("UpperLeg") and "Upper"
+            or boneName:match("LowerLeg") and "Lower"
         for _, leg in ipairs(state.legs) do
             if leg.part == part or (brokenSide and brokenSegment == "Upper"
                 and leg.side == brokenSide and leg.segment == "Lower") then
@@ -963,9 +995,14 @@ function ActiveRagdollController.FractureBone(character, boneName)
             end
         end
     end
+
     if boneName == "Head" then
         character:SetAttribute("SkullFractured", true)
         if state and state.headLook then state.headLook.align.Enabled = false end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if humanoid and humanoid.Health > 0 then
+            humanoid.Health = 0
+        end
     elseif state and (boneName == "LowerTorso" or boneName == "UpperTorso" or boneName == "Torso") then
         if state.torsoStabilizer and state.torsoStabilizer.part == part then
             state.torsoStabilizer.spring.Enabled = false
