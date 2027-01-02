@@ -25,6 +25,7 @@ end
 local ImpactThreshold = 28
 local lastHitAt = setmetatable({}, {__mode = "k"})
 local lastVehicleHitAt = setmetatable({}, {__mode = "k"})
+local lastWorldHitAt = setmetatable({}, {__mode = "k"})
 
 function DamageController.DamageHumanoid(humanoid, amount)
     if humanoid and humanoid.Parent and humanoid.Health > 0 then
@@ -137,7 +138,23 @@ function DamageController.BindVehicle(vehicle)
     local function onVehicleTouched(otherPart)
         if not otherPart or not otherPart.Parent then return end
         local otherVehicle = otherPart:FindFirstAncestorOfClass("Model")
-        if not otherVehicle or otherVehicle == vehicle or not otherVehicle:GetAttribute("VehicleName") then
+        if otherVehicle == vehicle then return end
+
+        local now = os.clock()
+        if not otherVehicle or not otherVehicle:GetAttribute("VehicleName") then
+            if now - (lastWorldHitAt[vehicle] or 0) < 0.65 then return end
+            if not chassis.Parent or not otherPart:IsDescendantOf(workspace) then return end
+            local relativeSpeed = (chassis.AssemblyLinearVelocity - otherPart.AssemblyLinearVelocity).Magnitude
+            if relativeSpeed < ImpactThreshold then return end
+            local vehicleMass = math.max(chassis.AssemblyMass, 0.1)
+            local obstacleMass = math.max(otherPart.AssemblyMass, 0.1)
+            local effectiveMass = (vehicleMass * obstacleMass) / (vehicleMass + obstacleMass)
+            local impactEnergy = 0.5 * effectiveMass * relativeSpeed * relativeSpeed
+            local resistance = math.max(vehicle:GetAttribute("VehicleImpactResistance") or 1, 0.25)
+            local damage = math.clamp((relativeSpeed - ImpactThreshold) * 0.35
+                + impactEnergy / 2200, 3, 65) / resistance
+            lastWorldHitAt[vehicle] = now
+            DamageController.DamageVehicle(vehicle, damage)
             return
         end
 
