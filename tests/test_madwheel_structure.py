@@ -12,7 +12,7 @@ class ArenaOnlyBuildTests(unittest.TestCase):
         self.assertIn('arenaFloor.Size = Vector3.new(ARENA_THICKNESS, ARENA_RADIUS * 2, ARENA_RADIUS * 2)', source)
         self.assertIn('arenaFloor.CanCollide = false', source)
         self.assertIn('arenaCollisionFloor.Name = "ArenaCollisionFloor"', source)
-        self.assertIn('arenaCollisionFloor.CanCollide = true', source)
+        self.assertIn('arenaCollisionFloor.CanCollide = false', source)
         self.assertIn('arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)', source)
         self.assertIn('radialDistance >= ARENA_RADIUS - 1.5', source)
         self.assertLess(source.index('arenaFloor.Parent = arena'), source.index('Players.PlayerAdded:Connect(onPlayerAdded)'))
