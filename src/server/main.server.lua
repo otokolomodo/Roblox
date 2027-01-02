@@ -22,6 +22,7 @@ local DamageController = require(script.Parent:WaitForChild("DamageController"))
 local SkillController = require(script.Parent:WaitForChild("SkillController"))
 local CombatController = require(script.Parent:WaitForChild("CombatController"))
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"))
+local BotController = require(script.Parent:WaitForChild("BotController"))
 
 local function ensureInstance(className, name)
     local object = ReplicatedStorage:FindFirstChild(name)
@@ -115,6 +116,7 @@ arenaCollisionFloor.TopSurface = Enum.SurfaceType.Smooth
 arenaCollisionFloor.BottomSurface = Enum.SurfaceType.Smooth
 arenaCollisionFloor.Parent = arena
 ArenaBowl.Create(arena)
+BotController.Init(arena)
 
 -- Explicit spawn marker; non-collidable so it cannot snag ragdoll feet.
 local spawnPoint = Instance.new("SpawnLocation")
