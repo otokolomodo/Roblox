@@ -558,6 +558,10 @@ function VehicleFactory.create(player, spawnCFrame, config, isPreview)
         wheel.Material = Enum.Material.Rubber
         wheel.Color = Color3.fromRGB(24, 25, 29)
         wheel.Anchored = false
+        -- Raycer wheel parts are suspension/physics proxies. The visible tire,
+        -- rim and hub set is welded to each proxy below; hiding the proxy avoids
+        -- the doubled front-wheel appearance while retaining contact geometry.
+        wheel.Transparency = 1
         wheel.CanCollide = false
         wheel.CanTouch = false
         wheel.CanQuery = false
