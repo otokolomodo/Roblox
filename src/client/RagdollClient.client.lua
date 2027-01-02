@@ -9,8 +9,6 @@ local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local Lighting = game:GetService("Lighting")
-local deathActionEvent = ReplicatedStorage:WaitForChild("MadWheelDeathAction")
 local inputEvent = ReplicatedStorage:WaitForChild("MadWheelRagdollInput")
 local SEND_INTERVAL = 0.033
 local INPUT_DEADZONE = 0.035
