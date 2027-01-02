@@ -691,15 +691,13 @@ class PhysicalRagdollTests(unittest.TestCase):
 
 
     def test_death_screen_has_two_actions_and_ten_second_respawn_fallback(self):
-        client = (CLIENT / "RagdollClient.client.lua").read_text()
-        self.assertIn('deathGui.Name = "MadWheelDeathScreen"', client)
-        self.assertIn('makeDeathButton(\n    "RespawnButton", "RESPAWN"', client)
-        self.assertIn('makeDeathButton(\n    "LobbyButton", "LOBBY"', client)
-        self.assertIn('DEATH_COUNTDOWN_SECONDS = 10', client)
-        self.assertIn('deathActionEvent:FireServer(action)', client)
-        self.assertIn('chooseDeathAction("respawn")', client)
-        self.assertIn('chooseDeathAction("lobby")', client)
-        self.assertIn('chooseDeathAction("respawn")', client.split('if remaining == 0', 1)[1])
+        client = (CLIENT / "DeathScreen.client.lua").read_text()
+        ragdoll_client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('gui.Name = "MadWheelDeathScreen"', client)
+        self.assertIn('actionRemote:FireServer("respawn")', client)
+        self.assertIn('actionRemote:FireServer("lobby")', client)
+        self.assertIn('10 - (Workspace:GetServerTimeNow() - eliminatedAt)', client)
+        self.assertNotIn('deathGui.Name = "MadWheelDeathScreen"', ragdoll_client)
 
     def test_server_death_actions_replace_dead_avatar_and_choose_lobby_or_arena(self):
         server = (SERVER / "main.server.lua").read_text()
