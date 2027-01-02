@@ -158,7 +158,7 @@ class PhysicalRagdollTests(unittest.TestCase):
     def test_humanoid_controller_cannot_hold_rig_upright(self):
         source = (SERVER / "RagdollController.lua").read_text()
         self.assertIn('humanoid.AutoRotate = false', source)
-        self.assertIn('if not humanoid.SeatPart then', source)
+        self.assertIn('if not confirmedMountedSeat and not humanoid.SeatPart then', source)
         self.assertIn('humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)', source)
         self.assertIn('humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)', source)
         self.assertIn('animate.Disabled = true', source)
