@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: madwheel-rustudio-visual-playtest-v3
+  group: madwheel-rustudio-visual-playtest-v4
   cancel-in-progress: true
 
 jobs:
@@ -48,11 +48,10 @@ jobs:
 
       - name: Install Rustudio runtime dependencies
         run: |
+          # Rustudio runs in headless mode; no compositor/game-scope is needed.
+          # Use Ubuntu's native packages to avoid adding an external PPA to CI.
           sudo apt-get update
-          sudo apt-get install -y software-properties-common
-          sudo add-apt-repository -y ppa:3v1n0/gamescope
-          sudo apt-get update
-          sudo apt-get install -y gamescope libasound2t64 libudev1 libvulkan1 mesa-vulkan-drivers
+          sudo apt-get install -y libasound2t64 libudev1 libvulkan1 mesa-vulkan-drivers
 
       - name: Download Rustudio
         run: |
