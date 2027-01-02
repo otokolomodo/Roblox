@@ -305,6 +305,20 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     align.MaxVelocity = 180
     align.Parent = pelvis
 
+    -- The planted lower body follows the vehicle's orientation as well as its
+    -- position. This constraint is on the pelvis only; the waist socket above
+    -- it remains free, so chest, arms and head still react to momentum.
+    local orientation = Instance.new("AlignOrientation")
+    orientation.Name = "MW_MountedLowerBodyOrientation"
+    orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
+    orientation.Attachment0 = torsoAttachment
+    orientation.Attachment1 = seatAttachment
+    orientation.RigidityEnabled = true
+    orientation.Responsiveness = 100
+    orientation.MaxTorque = math.max(driveSeat.AssemblyMass * 20000, 500000)
+    orientation.MaxAngularVelocity = math.rad(720)
+    orientation.Parent = pelvis
+
     local noCollision = Instance.new("NoCollisionConstraint")
     noCollision.Name = "MW_MountedSeatNoCollision"
     noCollision.Part0 = pelvis
@@ -337,10 +351,10 @@ function RagdollController.ReleaseMountedDriver(character)
     if not character or not character.Parent then return false end
     for _, object in ipairs(character:GetDescendants()) do
         if object:IsA("AlignPosition") and object.Name == "MW_MountedTorsoAnchor" then
-            local seatAttachment = object.Attachment1
-            if seatAttachment and seatAttachment.Name == "MW_MountedSeatAttachment" then
-                seatAttachment:Destroy()
-            end
+            object:Destroy()
+        elseif object:IsA("AlignOrientation") and object.Name == "MW_MountedLowerBodyOrientation" then
+            object:Destroy()
+        elseif object:IsA("Attachment") and object.Name == "MW_MountedSeatAttachment" then
             object:Destroy()
         elseif object:IsA("Attachment") and object.Name == "MW_MountedTorsoAttachment" then
             object:Destroy()
