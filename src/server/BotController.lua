@@ -168,7 +168,7 @@ function BotController.Init(arena)
             character:Destroy()
             continue
         end
-        local ragdollEnabled = RagdollController.EnableRagdoll(character)
+        local ragdollEnabled = RagdollController.EnableRagdoll(character, seat.Occupant == humanoid and seat or nil)
         if ragdollEnabled then
             RagdollController.SecureMountedDriver(character, seat)
         end
