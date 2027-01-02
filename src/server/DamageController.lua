@@ -151,6 +151,12 @@ function DamageController.BindVehicle(vehicle)
 
         local now = os.clock()
         if not otherVehicle or not otherVehicle:GetAttribute("VehicleName") then
+            local hitCharacter = otherPart:FindFirstAncestorOfClass("Model")
+            local hitPlayer = hitCharacter and Players:GetPlayerFromCharacter(hitCharacter)
+            local ownDriverId = vehicle:GetAttribute("DriverUserId")
+            local hitDriverId = hitPlayer and hitPlayer.UserId
+                or (hitCharacter and hitCharacter:GetAttribute("DriverUserId"))
+            if ownDriverId and hitDriverId == ownDriverId then return end
             if now - (lastWorldHitAt[vehicle] or 0) < 0.65 then return end
             if not chassis.Parent or not otherPart:IsDescendantOf(workspace) then return end
             local relativeSpeed = (chassis.AssemblyLinearVelocity - otherPart.AssemblyLinearVelocity).Magnitude
