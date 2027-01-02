@@ -3,8 +3,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
-local skillEvent = ReplicatedStorage:FindFirstChild("UseVehicleSkill")
-local lassoEvent = ReplicatedStorage:FindFirstChild("UseLasso")
+local skillEvent = ReplicatedStorage:WaitForChild("UseVehicleSkill")
+local lassoEvent = ReplicatedStorage:WaitForChild("UseLasso")
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "MadWheelCombatControls"
