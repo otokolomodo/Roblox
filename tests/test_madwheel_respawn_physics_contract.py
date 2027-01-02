@@ -41,6 +41,15 @@ class MadWheelRespawnAndPhysicsContractTests(unittest.TestCase):
                           "VehicleSteering", "VehicleGrip", "VehicleStability", "VehicleImpactResistance"):
             self.assertIn(attribute, factory)
 
+    def test_vehicle_stability_stat_changes_physical_roll_damping(self):
+        raycer = (ROOT / "src/shared/Raycer/initModule.lua").read_text()
+        defaults = (ROOT / "src/shared/Raycer/DefaultConfig.lua").read_text()
+        self.assertIn("config.STABILITY", raycer)
+        self.assertIn("STABILITY = 0.85", defaults)
+        for tune in ("Wheelchair.lua", "Dumpster.lua", "Lawnmower.lua", "GamingChair.lua",
+                     "SittingCloset.lua", "ShoppingCart.lua"):
+            self.assertIn("STABILITY =", (TUNES / tune).read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
