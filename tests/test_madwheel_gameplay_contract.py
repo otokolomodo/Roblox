@@ -38,6 +38,14 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertIn('object:IsA("BallSocketConstraint")', source)
 
+    def test_lawnmower_tune_limits_bounce_and_uncontrolled_acceleration(self):
+        tune = (ROOT / "src/shared/RaycerConfigs/Lawnmower.lua").read_text()
+        self.assertIn("MAX_SPEED = 36", tune)
+        self.assertIn("ACCELERATION = 18", tune)
+        self.assertIn("SUSPENSION_TRAVEL = 0.55", tune)
+        self.assertIn("SUSPENSION_DAMPING = 1.05", tune)
+        self.assertNotIn("SUSPENSION_TRAVEL = 2.2", tune)
+
     def test_on_foot_touch_zone_is_invisible_and_keeps_jump_as_the_only_movement_button(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('movementTouchShield.Name = "MovementTouchShield"', client)
