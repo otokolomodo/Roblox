@@ -26,6 +26,15 @@ assert(character:GetAttribute("MadWheelRagdoll") == true,
     "[LIVE GAMEPLAY FAIL] Mounted player is not a physical ragdoll")
 assert(character:GetAttribute("MadWheelSpawnReady") == true,
     "[LIVE GAMEPLAY FAIL] Spawn readiness was set before gameplay initialization")
+assert(character:GetAttribute("MadWheelMountedSecure") == true,
+    "[LIVE GAMEPLAY FAIL] Mounted player torso was not secured to the vehicle")
+local mountedTorso = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
+local mountedAnchor = mountedTorso and mountedTorso:FindFirstChild("MW_MountedTorsoAnchor")
+local seatAttachment = seat:FindFirstChild("MW_MountedSeatAttachment")
+local torsoAttachment = mountedTorso and mountedTorso:FindFirstChild("MW_MountedTorsoAttachment")
+assert(mountedAnchor and mountedAnchor:IsA("AlignPosition") and mountedAnchor.Enabled
+    and seatAttachment and torsoAttachment,
+    "[LIVE GAMEPLAY FAIL] Mounted torso-to-seat physical alignment is incomplete")
 local body = vehicle:FindFirstChild("Body")
 local mowerDeck = body and body:FindFirstChild("MowerDeck")
 assert(mowerDeck and mowerDeck.Position.Y < seat.Position.Y,
@@ -124,6 +133,13 @@ for _, botVehicle in ipairs(botFolder:GetChildren()) do
         assert(botSeat and botDriver, "[LIVE GAMEPLAY FAIL] Bot vehicle has no mounted NPC driver: " .. botVehicle.Name)
         assert(botDriver.Parent:GetAttribute("IsMadWheelBot") == true,
             "[LIVE GAMEPLAY FAIL] Bot seat occupant is not marked as an NPC driver")
+        local botCharacter = botDriver.Parent
+        assert(botCharacter:GetAttribute("MadWheelMountedSecure") == true,
+            "[LIVE GAMEPLAY FAIL] Bot ragdoll torso was not secured to its vehicle")
+        local botTorso = botCharacter:FindFirstChild("LowerTorso") or botCharacter:FindFirstChild("Torso")
+        assert(botTorso and botTorso:FindFirstChild("MW_MountedTorsoAnchor")
+            and botSeat:FindFirstChild("MW_MountedSeatAttachment"),
+            "[LIVE GAMEPLAY FAIL] Bot torso-to-seat alignment is incomplete")
         assert((botVehicle:GetAttribute("BotDriveUpdates") or 0) >= 5,
             "[LIVE GAMEPLAY FAIL] Bot AI did not issue repeated driving updates: " .. botVehicle.Name)
         local initial = botVehicle:GetAttribute("BotInitialPosition")
