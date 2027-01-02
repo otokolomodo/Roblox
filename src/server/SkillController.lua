@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local ArenaBowl = require(script.Parent.ArenaBowl)
 
 local SkillController = {}
 local cooldownUntil = {}
@@ -22,7 +23,15 @@ local function useWaterSpill(player, chassis)
     puddle.Size = Vector3.new(8, 0.12, 8)
     local spillOffset = chassis.CFrame:VectorToWorldSpace(Vector3.new(0, 0, 5))
     local spillPosition = chassis.Position + spillOffset
-    puddle.CFrame = CFrame.new(spillPosition.X, 0.06, spillPosition.Z)
+    local surfaceNormal = ArenaBowl.SurfaceNormalAt(spillPosition.X, spillPosition.Z)
+    local surfaceY = ArenaBowl.SurfaceHeight(Vector3.new(spillPosition.X, 0, spillPosition.Z).Magnitude)
+    local surfacePoint = Vector3.new(spillPosition.X, surfaceY + 0.08, spillPosition.Z)
+    local forward = chassis.CFrame.LookVector
+    forward = forward - surfaceNormal * forward:Dot(surfaceNormal)
+    if forward.Magnitude < 0.01 then
+        forward = Vector3.new(0, 0, -1) - surfaceNormal * Vector3.new(0, 0, -1):Dot(surfaceNormal)
+    end
+    puddle.CFrame = CFrame.lookAt(surfacePoint, surfacePoint + forward.Unit, surfaceNormal)
     puddle.Anchored = true
     puddle.CanCollide = false
     puddle.CanTouch = true
