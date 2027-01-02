@@ -252,10 +252,23 @@ local function getWorldMoveVector()
 end
 RunService.RenderStepped:Connect(function(dt)
     local character = player.Character
+    local mode = character and character:GetAttribute("MadWheelRagdollMode")
+    local onFoot = character ~= nil
+        and character:GetAttribute("MadWheelRagdoll") == true
+        and mode == "active"
+    -- Mounted drivers get vehicle steering only. Do not display or capture the
+    -- on-foot movement/jump controls while the passenger is attached to a car.
+    jumpButton.Visible = onFoot
+    movementTouchShield.Visible = onFoot
+    movementTouchShield.Active = onFoot
+    if not onFoot then
+        activeTouch = nil
+        touchOrigin = nil
+        touchVector = Vector2.zero
+    end
     elapsed += dt
     if elapsed < SEND_INTERVAL then return end
     elapsed = 0
-    local character = player.Character
     if character and character:GetAttribute("MadWheelRagdoll") then
         inputEvent:FireServer("move", getWorldMoveVector())
         local camera = Workspace.CurrentCamera
