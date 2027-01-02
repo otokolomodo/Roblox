@@ -236,22 +236,43 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
         or character:FindFirstChild("UpperTorso")
     if not torso or not torso:IsA("BasePart") then return false end
 
-    -- VehicleSeat's built-in weld is not reliable after AJU switches the avatar
-    -- into physical constraints. Keep the pelvis/torso attached to the chassis;
-    -- arms, legs and head remain fully articulated and floppy.
-    local existing = torso:FindFirstChild("MW_MountedTorsoAnchor")
-    if existing then existing:Destroy() end
+    -- Keep the pelvis seated on the chassis with compliant physical alignment.
+    -- Limbs and head remain articulated; no rigid weld or body animation is used.
+    local torsoAttachment = Instance.new("Attachment")
+    torsoAttachment.Name = "MW_MountedTorsoAttachment"
+    torsoAttachment.Parent = torso
+    local seatAttachment = Instance.new("Attachment")
+    seatAttachment.Name = "MW_MountedSeatAttachment"
+    seatAttachment.CFrame = driveSeat.CFrame:ToObjectSpace(torso.CFrame)
+    seatAttachment.Parent = driveSeat
+
+    local align = Instance.new("AlignPosition")
+    align.Name = "MW_MountedTorsoAnchor"
+    align.Mode = Enum.PositionAlignmentMode.TwoAttachment
+    align.Attachment0 = torsoAttachment
+    align.Attachment1 = seatAttachment
+    align.RigidityEnabled = false
+    align.Responsiveness = 32
+    align.MaxForce = math.max(driveSeat.AssemblyMass * workspace.Gravity * 8, 50000)
+    align.MaxVelocity = 80
+    align.Parent = torso
+
+    local orientation = Instance.new("AlignOrientation")
+    orientation.Name = "MW_MountedTorsoOrientation"
+    orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
+    orientation.Attachment0 = torsoAttachment
+    orientation.Attachment1 = seatAttachment
+    orientation.RigidityEnabled = false
+    orientation.Responsiveness = 24
+    orientation.MaxTorque = math.max(driveSeat.AssemblyMass * 8000, 40000)
+    orientation.MaxAngularVelocity = math.rad(360)
+    orientation.Parent = torso
+
     local noCollision = Instance.new("NoCollisionConstraint")
     noCollision.Name = "MW_MountedSeatNoCollision"
     noCollision.Part0 = torso
     noCollision.Part1 = driveSeat
     noCollision.Parent = character
-
-    local weld = Instance.new("WeldConstraint")
-    weld.Name = "MW_MountedTorsoAnchor"
-    weld.Part0 = torso
-    weld.Part1 = driveSeat
-    weld.Parent = torso
     character:SetAttribute("MadWheelMountedSecure", true)
     return true
 end
