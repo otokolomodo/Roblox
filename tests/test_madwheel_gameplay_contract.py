@@ -346,7 +346,7 @@ class PhysicalRagdollTests(unittest.TestCase):
 
     def test_active_pelvis_tracks_support_foot_and_smooths_between_feet(self):
         active = (SERVER / "ActiveRagdollController.lua").read_text()
-        self.assertIn("STEP_STANCE_WIDTH = 0.34", active)
+        self.assertIn("STEP_STANCE_WIDTH = 0.42", active)
         self.assertIn("HIP_STANCE_SPLAY = math.rad(3)", active)
         self.assertIn("local easedAlpha = alpha * alpha * (3 - 2 * alpha)", active)
         self.assertIn("local stanceSplay = leg.segment == \"Upper\" and sideSign * HIP_STANCE_SPLAY or 0", active)
