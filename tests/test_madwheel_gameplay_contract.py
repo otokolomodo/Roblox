@@ -376,6 +376,7 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn("tether.MaxVelocity = 80", active)
         self.assertIn("local function updatePelvisTetherTarget(state, deltaTime)", active)
         self.assertIn("local PELVIS_SUPPORT_FRACTION = 0.4", active)
+        self.assertIn("local PELVIS_TARGET_HEIGHT_OFFSET = 0.25", active)
         self.assertIn("local supportPosition = supportSpan > 0.15", active)
         self.assertIn("rearPosition:Lerp(frontPosition, PELVIS_SUPPORT_FRACTION)", active)
         self.assertIn("leftPosition:Lerp(rightPosition, 0.5)", active)
