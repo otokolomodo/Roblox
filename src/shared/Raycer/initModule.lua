@@ -411,8 +411,10 @@ local function stepVehicle(
 
 		if hit then
 			offset = travel - (hit.Distance - wheel.radius)
-			-- Springs push along the ground normal, so a pitched chassis can't push itself forward
+			-- Translate the wheel along its local contact normal, not the chassis
+			-- up axis, so all four suspension strokes remain seated on curved ramps.
 			local normal = hit.Normal
+			wheel.localUp = wheel.motor.C0.Rotation:VectorToObjectSpace(normal)
 			local pointVelocity = seat:GetVelocityAtPosition(hit.Position)
 			local load =
 				math.max(wheelMass * workspace.Gravity + stiffness * offset - damping * normal:Dot(pointVelocity), 0)
@@ -431,6 +433,9 @@ local function stepVehicle(
 			totalTorque += (hit.Position - centerOfMass):Cross(normal * load) + (tirePoint - centerOfMass):Cross(tire)
 		end
 
+		if not hit then
+			wheel.localUp = wheel.motor.C0.Rotation:VectorToObjectSpace(up)
+		end
 		wheel.spin -= speed / wheel.radius * dt
 		wheel.motor.Transform = CFrame.new(wheel.localUp * math.clamp(offset, -travel, travel))
 			* CFrame.fromAxisAngle(wheel.localUp, wheelSteer)
