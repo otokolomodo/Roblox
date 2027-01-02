@@ -256,16 +256,6 @@ function RagdollController.SecureMountedDriver(character, driveSeat)
     align.MaxVelocity = 80
     align.Parent = torso
 
-    local orientation = Instance.new("AlignOrientation")
-    orientation.Name = "MW_MountedTorsoOrientation"
-    orientation.Mode = Enum.OrientationAlignmentMode.TwoAttachment
-    orientation.Attachment0 = torsoAttachment
-    orientation.Attachment1 = seatAttachment
-    orientation.Responsiveness = 24
-    orientation.MaxTorque = math.max(driveSeat.AssemblyMass * 8000, 40000)
-    orientation.MaxAngularVelocity = math.rad(360)
-    orientation.Parent = torso
-
     local noCollision = Instance.new("NoCollisionConstraint")
     noCollision.Name = "MW_MountedSeatNoCollision"
     noCollision.Part0 = torso
