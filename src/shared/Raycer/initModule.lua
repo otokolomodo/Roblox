@@ -373,11 +373,29 @@ local function stepVehicle(
 	const hits: { [Wheel]: RaycastResult } = {}
 	local groundedCount = 0
 	for _, wheel in vehicle.wheels do
-		local origin = frame * wheel.rest + up * travel
-		local hit = workspace:Raycast(origin, -up * (travel * 2 + wheel.radius), rayParams)
-		if hit then
-			hits[wheel] = hit
-			groundedCount += 1
+		-- Probe along chassis-up first, then cast the actual suspension stroke
+		-- along the local ground normal. On a concave bowl, the rear wheels can
+		-- sit on a noticeably different tangent from the chassis centre; a
+		-- chassis-parallel ray otherwise measures the wrong spring gap.
+		local restOrigin = frame * wheel.rest
+		local probeOrigin = restOrigin + up * travel
+		local probe = workspace:Raycast(
+			probeOrigin,
+			-up * (travel * 2 + wheel.radius),
+			rayParams
+		)
+		if probe then
+			local wheelNormal = probe.Normal
+			local wheelOrigin = restOrigin + wheelNormal * travel
+			local hit = workspace:Raycast(
+				wheelOrigin,
+				-wheelNormal * (travel * 2 + wheel.radius),
+				rayParams
+			)
+			if hit then
+				hits[wheel] = hit
+				groundedCount += 1
+			end
 		end
 	end
 
