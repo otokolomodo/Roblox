@@ -29,7 +29,7 @@ local function jointLimits(name)
     return 150, -140, 140
 end
 
-function RagdollController.EnableRagdoll(character)
+function RagdollController.EnableRagdoll(character, mountedSeat)
     if not character or not character.Parent or character:GetAttribute("MadWheelRagdoll") then
         return false
     end
@@ -200,10 +200,13 @@ function RagdollController.EnableRagdoll(character)
         root:SetNetworkOwner(nil)
     end)
 
-    -- Keep a mounted driver in the Seated state: forcing Ragdoll here makes
-    -- Roblox release the VehicleSeat weld. The physical sockets already provide
-    -- the limp body; only unmounted characters need the Ragdoll state transition.
-    if not humanoid.SeatPart then
+    -- Keep mounted drivers in the seated state. NPC Humanoids can report a nil
+    -- SeatPart even while VehicleSeat.Occupant is correct, so callers pass the
+    -- confirmed seat explicitly instead of forcing a Ragdoll transition.
+    local confirmedMountedSeat = mountedSeat
+        and mountedSeat:IsA("VehicleSeat")
+        and mountedSeat.Occupant == humanoid
+    if not confirmedMountedSeat and not humanoid.SeatPart then
         humanoid:ChangeState(Enum.HumanoidStateType.Ragdoll)
     end
     humanoid:SetStateEnabled(Enum.HumanoidStateType.GettingUp, false)
