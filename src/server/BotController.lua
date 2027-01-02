@@ -65,7 +65,7 @@ local function driveBot(record, deltaTime)
     local position = chassis.Position
     local radius = Vector3.new(position.X, 0, position.Z).Magnitude
     if radius >= 98.5 or position.Y < -8 then
-        humanoid.Health = 0
+        record.humanoid.Health = 0
         return
     end
     local angle = math.atan2(position.Z, position.X)
