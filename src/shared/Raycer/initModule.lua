@@ -448,6 +448,13 @@ local function stepVehicle(
 
 	if not driving then return end
 
+	-- Vehicle-specific roll/pitch damping makes heavy stable vehicles resist tumbling
+	-- while light carts and chairs retain more chaotic, playful rotation.
+	const angularVelocity = seat.AssemblyAngularVelocity
+	const rollPitchVelocity = frame.RightVector * angularVelocity:Dot(frame.RightVector)
+		+ frame.LookVector * angularVelocity:Dot(frame.LookVector)
+	totalTorque -= rollPitchVelocity * mass * config.STABILITY * 2.5
+
 	if now < (vehicle.car:GetAttribute("WheelieGuardUntil") or 0) then
 		totalTorque += frame.RightVector * mass * 8
 	end
