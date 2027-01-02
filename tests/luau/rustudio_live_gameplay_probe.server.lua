@@ -65,7 +65,8 @@ warn(string.format("[DRIVE INPUT DIAG] throttle=%.2f steer=%.2f speed=%.2f forwa
     (function()
         local count = 0
         for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
-            local wheel = wheels and wheels:FindFirstChild(wheelName)
+            local wheelFolder = vehicle:FindFirstChild("Wheels")
+            local wheel = wheelFolder and wheelFolder:FindFirstChild(wheelName)
             if wheel and wheel:FindFirstChild("Suspension") then count += 1 end
         end
         return count
