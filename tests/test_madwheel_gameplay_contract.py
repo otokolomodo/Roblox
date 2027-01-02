@@ -865,6 +865,8 @@ class ArenaBotTests(unittest.TestCase):
         )[0]
         self.assertIn('socket.Enabled = false', secure)
         self.assertIn('weld.Name = "MW_MountedLowerBodyWeld"', secure)
+        self.assertIn('orientation.Name = "MW_MountedLowerBodyOrientation"', secure)
+        self.assertIn('object.Name == "MW_MountedLowerBodyOrientation"', ragdoll)
         self.assertIn('object.Name == "MW_MountedLowerBodyWeld"', ragdoll)
         self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", true)', secure)
         self.assertIn('character:SetAttribute("MadWheelMountedLowerBodyPlanted", false)', ragdoll)
