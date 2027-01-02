@@ -47,7 +47,7 @@ function DamageController.DamageVehicle(vehicle, amount)
     local remaining = math.max(0, durability - math.max(0, amount))
     vehicle:SetAttribute("Durability", remaining)
     local driverId = vehicle:GetAttribute("DriverUserId")
-    local driver = type(driverId) == "number" and Players:GetPlayerByUserId(driverId)
+    local driver = type(driverId) == "number" and driverId > 0 and Players:GetPlayerByUserId(driverId) or nil
     if driver then driver:SetAttribute("VehicleDurability", remaining) end
     if remaining <= 0 then
         if driver then driver:SetAttribute("VehicleDestroyed", true) end
