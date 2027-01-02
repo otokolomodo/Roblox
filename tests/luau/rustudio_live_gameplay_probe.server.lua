@@ -57,6 +57,19 @@ warn(string.format("[BOWL SUPPORT DIAG] targetY=%.3f error=%.3f forceY=%.1f enab
     surfaceTargetY, surfaceTargetY - seat.Position.Y,
     support and support.Force.Y or 0, tostring(support and support.Enabled),
     seat.AssemblyMass, seat.AssemblyLinearVelocity.Y))
+local driveSpeed = seat.AssemblyLinearVelocity.Magnitude
+warn(string.format("[DRIVE INPUT DIAG] throttle=%.2f steer=%.2f speed=%.2f forwardSpeed=%.2f angular=%.2f wheelSpinTransforms=%d",
+    seat.ThrottleFloat, seat.SteerFloat, driveSpeed,
+    seat.CFrame.LookVector:Dot(seat.AssemblyLinearVelocity),
+    seat.AssemblyAngularVelocity.Magnitude,
+    (function()
+        local count = 0
+        for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
+            local wheel = wheels and wheels:FindFirstChild(wheelName)
+            if wheel and wheel:FindFirstChild("Suspension") then count += 1 end
+        end
+        return count
+    end)()))
 warn(string.format("[LIVE VISUAL] seatY=%.3f deckY=%.3f deckBottom=%.3f groundY=%.3f clearance=%.3f upDot=%.3f",
     seat.Position.Y, mowerDeck.Position.Y, deckBottom,
     deckGround and deckGround.Position.Y or -999, deckClearance,
