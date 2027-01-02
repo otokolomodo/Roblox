@@ -369,7 +369,7 @@ local function addVehicleBody(model, visualRoot, config, isPreview)
     elseif name == "Lawnmower" then
         -- Walk-behind push mower: low cutting deck, compact engine, rear grass catcher, four small wheels and a long U-shaped push handle. No riding seat, steering wheel or tractor chassis.
         makeVisualPart(model, visualRoot, "MowerDeck", Vector3.new(0.85, 5.7, 4.6),
-            Vector3.new(0, 0.85, -0.15), config.BodyColor, Enum.Material.Metal,
+            Vector3.new(0, 0.65, -0.15), config.BodyColor, Enum.Material.Metal,
             Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
         makeVisualPart(model, visualRoot, "MowerEngine", Vector3.new(2.5, 1.55, 2.25),
             Vector3.new(0, 1.8, -0.15), Color3.fromRGB(38, 54, 39), Enum.Material.Metal, Enum.PartType.Ball)
