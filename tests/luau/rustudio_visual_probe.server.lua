@@ -140,6 +140,23 @@ for _, vehicleKey in ipairs(VehicleDefinitions.Names) do
     for _, wheelName in ipairs({"FL", "FR", "RL", "RR"}) do
         local wheel = testWheels:FindFirstChild(wheelName)
         assert(wheel, "[ROSTER TEST FAIL] " .. vehicleKey .. " missing wheel " .. wheelName)
+        assert(wheel:FindFirstChild("Suspension") ~= nil,
+            "[ROSTER TEST FAIL] " .. vehicleKey .. " wheel " .. wheelName .. " has no Raycer suspension motor")
+        if vehicleKey ~= "SittingCloset" then
+            local visibleWheelBound = false
+            for _, visualPart in ipairs(testBody:GetDescendants()) do
+                if visualPart:IsA("BasePart") then
+                    local visualJoint = visualPart:FindFirstChild("MW_SpinningWheelVisual")
+                    if visualJoint and visualJoint:IsA("WeldConstraint")
+                        and (visualJoint.Part0 == wheel or visualJoint.Part1 == wheel) then
+                        visibleWheelBound = true
+                        break
+                    end
+                end
+            end
+            assert(visibleWheelBound,
+                "[ROSTER TEST FAIL] " .. vehicleKey .. " visible wheel " .. wheelName .. " does not follow suspension spin")
+        end
         local wheelNormal = ArenaBowl.SurfaceNormalAt(wheel.Position.X, wheel.Position.Z)
         local ground = Workspace:Raycast(wheel.Position + wheelNormal * 5,
             -wheelNormal * 10, wheelParams)
