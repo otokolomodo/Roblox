@@ -28,7 +28,9 @@ description:Destroy()
 expect(rig ~= nil, "Roblox Engine failed to create an R15 test rig")
 rig.Name = "MadWheelGaitPelvisTestRig"
 rig.Parent = Workspace
-rig:PivotTo(CFrame.new(0, 4.5, 35))
+-- Start on the bowl's flat central landing to isolate locomotion mechanics;
+-- the separate arena probe validates the sloped ramp surface.
+rig:PivotTo(CFrame.new(0, 4.5, 10))
 
 local lowerTorso = rig:FindFirstChild("LowerTorso")
 local root = rig:FindFirstChild("HumanoidRootPart")
