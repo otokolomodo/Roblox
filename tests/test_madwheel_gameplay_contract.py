@@ -38,6 +38,16 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('joint.MaxTorque = 0', source)
         self.assertIn('object:IsA("BallSocketConstraint")', source)
 
+    def test_on_foot_touch_zone_is_invisible_and_keeps_jump_as_the_only_movement_button(self):
+        client = (CLIENT / "RagdollClient.client.lua").read_text()
+        self.assertIn('movementTouchShield.Name = "MovementTouchShield"', client)
+        self.assertIn('movementTouchShield.BackgroundTransparency = 1', client)
+        self.assertIn('movementTouchShield.Text = ""', client)
+        self.assertIn('movementTouchShield.Size = UDim2.new(0.55, 0, 1, 0)', client)
+        self.assertIn('jumpButton.Name = "JumpButton"', client)
+        self.assertNotIn('Visible left-side virtual joystick', client)
+        self.assertNotIn('virtual joystick', client.lower())
+
     def test_ragdoll_uses_live_player_module_controls_not_disabled_humanoid_movedirection(self):
         client = (CLIENT / "RagdollClient.client.lua").read_text()
         self.assertIn('UserInputService.TouchStarted:Connect(beginTouch)', client)
