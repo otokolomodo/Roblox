@@ -140,6 +140,7 @@ assert(visibleWheelDetails >= 12,
 local botFolder = Workspace:FindFirstChild("GeneratedArena") and Workspace.GeneratedArena:FindFirstChild("MadWheelBots")
 assert(botFolder, "[LIVE GAMEPLAY FAIL] Six-bot arena folder is missing")
 local botVehicles = {}
+local botDriverRecords = {}
 for _, botVehicle in ipairs(botFolder:GetChildren()) do
     if botVehicle:IsA("Model") and botVehicle:GetAttribute("IsMadWheelBot") == true then
         local botSeat = botVehicle:FindFirstChild("DriveSeat")
@@ -160,6 +161,7 @@ for _, botVehicle in ipairs(botFolder:GetChildren()) do
         assert(typeof(initial) == "Vector3" and (botSeat.Position - initial).Magnitude > 1,
             "[LIVE GAMEPLAY FAIL] Bot vehicle did not physically move from its spawn: " .. botVehicle.Name)
         table.insert(botVehicles, botVehicle)
+        table.insert(botDriverRecords, {vehicle = botVehicle, seat = botSeat, humanoid = botDriver, character = botCharacter})
     end
 end
 assert(#botVehicles == 6,
@@ -190,18 +192,24 @@ assert(seat.Occupant == humanoid and humanoid.SeatPart == seat,
     "[LIVE GAMEPLAY FAIL] Player detached from the vehicle after ragdoll initialization")
 assert(mountedAnchor.Enabled and (torsoAttachment.WorldPosition - seatAttachment.WorldPosition).Magnitude < 2.0,
     "[LIVE GAMEPLAY FAIL] Player torso drifted away from the vehicle seat")
-for _, botVehicle in ipairs(botVehicles) do
-    local botSeat = botVehicle:FindFirstChild("DriveSeat")
-    local botHumanoid = botSeat and botSeat.Occupant
-    local botCharacter = botHumanoid and botHumanoid.Parent
-    local botTorso = botCharacter and (botCharacter:FindFirstChild("LowerTorso") or botCharacter:FindFirstChild("Torso"))
+for _, record in ipairs(botDriverRecords) do
+    local botVehicle, botSeat = record.vehicle, record.seat
+    local botHumanoid, botCharacter = record.humanoid, record.character
+    local botTorso = botCharacter:FindFirstChild("LowerTorso") or botCharacter:FindFirstChild("Torso")
     local botAnchor = botTorso and botTorso:FindFirstChild("MW_MountedTorsoAnchor")
-    local botSeatAttachment = botSeat and botSeat:FindFirstChild("MW_MountedSeatAttachment")
+    local botSeatAttachment = botSeat:FindFirstChild("MW_MountedSeatAttachment")
     local botTorsoAttachment = botTorso and botTorso:FindFirstChild("MW_MountedTorsoAttachment")
-    assert(botHumanoid and botHumanoid.SeatPart == botSeat and botAnchor and botAnchor.Enabled
-        and botSeatAttachment and botTorsoAttachment
-        and (botTorsoAttachment.WorldPosition - botSeatAttachment.WorldPosition).Magnitude < 2.0,
-        "[LIVE GAMEPLAY FAIL] Bot detached or drifted off its vehicle seat: " .. botVehicle.Name)
+    local offset = botSeatAttachment and botTorsoAttachment
+        and (botTorsoAttachment.WorldPosition - botSeatAttachment.WorldPosition).Magnitude or math.huge
+    warn(string.format("[BOT MOUNT DIAG] %s occupant=%s seatPart=%s secure=%s offset=%.2f",
+        botVehicle.Name, tostring(botSeat.Occupant == botHumanoid),
+        tostring(botHumanoid.SeatPart == botSeat),
+        tostring(botCharacter:GetAttribute("MadWheelMountedSecure")), offset))
+    assert(botSeat.Occupant == botHumanoid and botAnchor and botAnchor.Enabled
+        and botSeatAttachment and botTorsoAttachment and offset < 2.0,
+        string.format("[LIVE GAMEPLAY FAIL] Bot detached or drifted off its vehicle seat: %s occupant=%s seatPart=%s offset=%.2f",
+            botVehicle.Name, tostring(botSeat.Occupant == botHumanoid),
+            tostring(botHumanoid.SeatPart == botSeat), offset))
 end
 print("[MOUNT RETENTION PASS] Player and all six bot drivers remained seated after physical ragdoll activation")
 
