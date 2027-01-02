@@ -1,4 +1,4 @@
--- Visible left-side virtual joystick for physical on-foot ragdoll movement.
+-- Invisible left-side touch zone for physical on-foot ragdoll movement.
 -- The right side of the screen remains dedicated to camera dragging.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,7 @@ local touchVector = Vector2.zero
 local keysDown = {}
 
 -- Hide Roblox's stock touch controls. Movement uses a dynamic invisible
--- left-side touch joystick; the touch origin follows the player's first touch.
+-- left-side touch zone; the touch origin follows the player's first touch.
 local function hideStockTouchGui()
     local touchGui = playerGui:FindFirstChild("TouchGui")
     if touchGui then
