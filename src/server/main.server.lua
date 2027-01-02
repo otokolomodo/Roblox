@@ -160,6 +160,8 @@ local function spawnRagdoll(player, character)
     humanoid.RequiresNeck = false
     humanoid.MaxHealth = 100
     humanoid.Health = 100
+    player:SetAttribute("DriverHP", 100)
+    character:SetAttribute("MadWheelDeathHandled", false)
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     RunService.Heartbeat:Wait()
     if player.Character ~= character or humanoid.Health <= 0 then return end
@@ -260,7 +262,11 @@ local function spawnRagdoll(player, character)
         ActiveRagdollController.Stop(character)
         local record = activeVehicles[player]
         if record then VehicleFactory.destroy(record.model); activeVehicles[player] = nil end
+        if character:GetAttribute("MadWheelDeathHandled") then return end
         character:SetAttribute("MadWheelDeathHandled", true)
+        player:SetAttribute("DriverHP", 0)
+        player:SetAttribute("Eliminated", true)
+        player:SetAttribute("EliminatedAt", Workspace:GetServerTimeNow())
         deathActionEvent:FireClient(player, "died")
     end)
 end
@@ -287,6 +293,9 @@ loadAvatarRagdollCharacter = function(player)
     character:PivotTo(spawnCFrames[(player.UserId % #spawnCFrames) + 1])
     character.Parent = Workspace
     player.Character = character
+    player:SetAttribute("DriverHP", 100)
+    player:SetAttribute("Eliminated", false)
+    player:SetAttribute("EliminatedAt", nil)
     deathActionPending[player] = nil
     -- Explicit activation is required for this manually-created Character;
     -- CharacterAdded remains as a safe secondary path on Roblox.
@@ -318,6 +327,8 @@ end)
 
 local function onPlayerAdded(player)
     player:SetAttribute("InLobby", true)
+    player:SetAttribute("Eliminated", false)
+    player:SetAttribute("DriverHP", 100)
     player:SetAttribute("SelectedVehicle", player:GetAttribute("SelectedVehicle") or VehicleDefinitions.DefaultVehicle)
     local initialVehicleConfig = VehicleDefinitions.get(player:GetAttribute("SelectedVehicle"))
     player:SetAttribute("ActiveSkill", initialVehicleConfig.Skill and initialVehicleConfig.Skill.Name or nil)
@@ -341,6 +352,8 @@ requestPlay.OnServerEvent:Connect(function(player)
 end)
 
 deathActionEvent.OnServerEvent:Connect(function(player, action)
+    if type(action) ~= "string" then return end
+    action = string.lower(action)
     if action ~= "respawn" and action ~= "lobby" then return end
     local character = player.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -351,6 +364,8 @@ deathActionEvent.OnServerEvent:Connect(function(player, action)
     end
 
     deathActionPending[player] = true
+    player:SetAttribute("Eliminated", false)
+    player:SetAttribute("EliminatedAt", nil)
     player:SetAttribute("InLobby", action == "lobby")
     if character then
         character:Destroy()
