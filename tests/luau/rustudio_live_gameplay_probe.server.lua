@@ -63,18 +63,19 @@ assert(wheels, "[LIVE GAMEPLAY FAIL] Raycer wheel folder missing")
 for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
     local wheel = wheels:FindFirstChild(name)
     assert(wheel, "[LIVE GAMEPLAY FAIL] Missing live wheel " .. name)
-    -- Raycer's wheel suspension follows the chassis/surface normal. A world-
-    -- vertical ray and Y-only radius check falsely report lifted wheels on a
-    -- sloped bowl even when the wheel is correctly seated against the ramp.
-    local rayOrigin = wheel.Position + expectedNormal * 5
-    local ground = Workspace:Raycast(rayOrigin, -expectedNormal * 10, params)
+    -- The bowl is curved: each corner has its own surface normal. Using
+    -- the seat-centre normal for all four wheel probes creates a false gap
+    -- on the rear wheels as their local ramp tangent diverges from the centre.
+    local wheelNormal = ArenaBowl.SurfaceNormalAt(wheel.Position.X, wheel.Position.Z)
+    local rayOrigin = wheel.Position + wheelNormal * 5
+    local ground = Workspace:Raycast(rayOrigin, -wheelNormal * 10, params)
     assert(ground and ground.Instance:IsDescendantOf(bowl),
         "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " lost bowl contact")
     local normalGap = (wheel.Position - ground.Position):Dot(ground.Normal)
     local radiusError = normalGap - wheel.Size.Y * 0.5
     warn(string.format("[WHEEL CONTACT] %s gap=%.3f radius=%.3f error=%.3f normalDot=%.3f",
-        name, normalGap, wheel.Size.Y * 0.5, radiusError, ground.Normal:Dot(expectedNormal)))
-    assert(math.abs(radiusError) < 0.65 and ground.Normal:Dot(expectedNormal) > 0.9,
+        name, normalGap, wheel.Size.Y * 0.5, radiusError, ground.Normal:Dot(wheelNormal)))
+    assert(math.abs(radiusError) < 0.65 and ground.Normal:Dot(wheelNormal) > 0.9,
         "[LIVE GAMEPLAY FAIL] Live wheel " .. name .. " is not seated on the bowl ramp")
 end
 
