@@ -200,12 +200,13 @@ class PhysicalRagdollTests(unittest.TestCase):
         self.assertIn('Workspace:Raycast(root.Position, Vector3.new(0, -32, 0), groundParams)', server)
         self.assertIn('not groundHit.Instance:IsDescendantOf(arena)', server)
 
-    def test_round_arena_uses_hidden_stable_deck_bowl_ramps_and_radial_elimination(self):
+    def test_round_arena_uses_one_continuous_bowl_surface_and_radial_elimination(self):
         server = (SERVER / "main.server.lua").read_text()
         self.assertIn('arenaFloor.Shape = Enum.PartType.Cylinder', server)
         self.assertIn('arenaFloor.CanCollide = false', server)
         self.assertIn('arenaCollisionFloor.Size = Vector3.new(ARENA_RADIUS * 2, ARENA_THICKNESS, ARENA_RADIUS * 2)', server)
         self.assertIn('arenaCollisionFloor.Transparency = 1', server)
+        self.assertIn('arenaCollisionFloor.CanCollide = false', server)
         self.assertIn('ArenaBowl.Create(arena)', server)
         self.assertIn('radialDistance >= ARENA_RADIUS - 1.5', server)
         self.assertIn('humanoid.Health = 0', server)
@@ -857,3 +858,10 @@ class ArenaBotTests(unittest.TestCase):
         self.assertIn("wheel.Transparency = 1", factory)
         self.assertIn("wheel.Name = corner.name", factory)
         self.assertIn('weld.Name = "MW_SpinningWheelVisual"', factory)
+    def test_bowl_surface_has_dense_radial_geometry_and_owns_ground_collision(self):
+        bowl = (SERVER / "ArenaBowl.lua").read_text()
+        self.assertIn("local SEGMENTS = 96", bowl)
+        self.assertIn("local RINGS = 16", bowl)
+        self.assertIn("wedge.CanCollide = true", bowl)
+        self.assertIn('wedge.CollisionGroup = "Default"', bowl)
+        self.assertIn("centre.CanCollide = true", bowl)
