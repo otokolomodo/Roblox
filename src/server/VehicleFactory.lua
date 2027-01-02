@@ -139,6 +139,11 @@ local function makeVisualPart(model, root, name, size, offset, color, material, 
     part.Massless = true
     part.CFrame = root.CFrame * CFrame.new(offset) * (rotation or CFrame.identity)
     part.Parent = model:FindFirstChild("Body") or model
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "MW_VisualWeld"
+    weld.Part0 = root
+    weld.Part1 = part
+    weld.Parent = part
     return part
 end
 
@@ -162,6 +167,11 @@ local function makeBeam(model, root, name, startOffset, endOffset, diameter, col
     part.Massless = true
     part.CFrame = root.CFrame * CFrame.fromMatrix((startOffset + endOffset) * 0.5, axis, up, back)
     part.Parent = model:FindFirstChild("Body") or model
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "MW_VisualWeld"
+    weld.Part0 = root
+    weld.Part1 = part
+    weld.Parent = part
     return part
 end
 
@@ -357,7 +367,7 @@ local function addVehicleBody(model, visualRoot, config, isPreview)
         end
 
     elseif name == "Lawnmower" then
-        -- Rounded mower deck, engine housing, exhaust, catcher and tubular push handle.
+        -- Walk-behind push mower: low cutting deck, compact engine, rear grass catcher, four small wheels and a long U-shaped push handle. No riding seat, steering wheel or tractor chassis.
         makeVisualPart(model, visualRoot, "MowerDeck", Vector3.new(0.85, 5.7, 4.6),
             Vector3.new(0, 0.85, -0.15), config.BodyColor, Enum.Material.Metal,
             Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
