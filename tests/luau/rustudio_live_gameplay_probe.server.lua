@@ -99,6 +99,8 @@ assert(wheels, "[LIVE GAMEPLAY FAIL] Raycer wheel folder missing")
 for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
     local wheel = wheels:FindFirstChild(name)
     assert(wheel, "[LIVE GAMEPLAY FAIL] Missing live wheel " .. name)
+    assert(wheel.Transparency >= 0.99,
+        "[LIVE GAMEPLAY FAIL] Raycer physics proxy is visible and duplicates the tire: " .. name)
     -- The bowl is curved: each corner has its own surface normal. Using
     -- the seat-centre normal for all four wheel probes creates a false gap
     -- on the rear wheels as their local ramp tangent diverges from the centre.
@@ -122,6 +124,18 @@ for _, name in ipairs({"FL", "FR", "RL", "RR"}) do
         warn(string.format("[WHEEL CONTACT TRANSIENT] %s sampled while moving at %.2f", name, driveSpeed))
     end
 end
+
+local visibleWheelDetails = 0
+for _, item in ipairs(body:GetDescendants()) do
+    if item:IsA("BasePart") and (item.Name:match("Tire$") or item.Name:match("Rim$") or item.Name:match("Hub$")) then
+        visibleWheelDetails += 1
+        local visualWeld = item:FindFirstChild("MW_SpinningWheelVisual")
+        assert(visualWeld and visualWeld:IsA("WeldConstraint"),
+            "[LIVE GAMEPLAY FAIL] Visible wheel detail is not attached to a spinning wheel: " .. item.Name)
+    end
+end
+assert(visibleWheelDetails >= 12,
+    "[LIVE GAMEPLAY FAIL] Lawnmower does not have four complete visible wheel assemblies")
 
 local botFolder = Workspace:FindFirstChild("GeneratedArena") and Workspace.GeneratedArena:FindFirstChild("MadWheelBots")
 assert(botFolder, "[LIVE GAMEPLAY FAIL] Six-bot arena folder is missing")
