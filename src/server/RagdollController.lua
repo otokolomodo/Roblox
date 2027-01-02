@@ -227,6 +227,35 @@ function RagdollController.EnableRagdoll(character)
     return true
 end
 
+function RagdollController.SecureMountedDriver(character, driveSeat)
+    if not character or not character.Parent or not driveSeat or not driveSeat.Parent then
+        return false
+    end
+    local torso = character:FindFirstChild("LowerTorso")
+        or character:FindFirstChild("Torso")
+        or character:FindFirstChild("UpperTorso")
+    if not torso or not torso:IsA("BasePart") then return false end
+
+    -- VehicleSeat's built-in weld is not reliable after AJU switches the avatar
+    -- into physical constraints. Keep the pelvis/torso attached to the chassis;
+    -- arms, legs and head remain fully articulated and floppy.
+    local existing = torso:FindFirstChild("MW_MountedTorsoAnchor")
+    if existing then existing:Destroy() end
+    local noCollision = Instance.new("NoCollisionConstraint")
+    noCollision.Name = "MW_MountedSeatNoCollision"
+    noCollision.Part0 = torso
+    noCollision.Part1 = driveSeat
+    noCollision.Parent = character
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Name = "MW_MountedTorsoAnchor"
+    weld.Part0 = torso
+    weld.Part1 = driveSeat
+    weld.Parent = torso
+    character:SetAttribute("MadWheelMountedSecure", true)
+    return true
+end
+
 function RagdollController.ApplySpawnCollapse(character, seed)
     if not character or not character.Parent or not character:GetAttribute("MadWheelRagdoll") then
         return false
